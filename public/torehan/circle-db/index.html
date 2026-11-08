@@ -245,6 +245,7 @@
     <p class="sm" id="r_missing" hidden></p>
     <a class="imp" id="r_open" href="#"><span class="ic">📲</span><span id="r_open_t">とれはんっ！で開く</span></a>
     <p class="sm" id="r_noapp">アプリをお持ちでない方・開かない方</p>
+    <p class="sm" id="r_upd">何も起きない場合は、アプリを最新版に更新してからもう一度押してください</p>
     <div class="stores">
       <a class="store-ios" href="https://apps.apple.com/jp/app/id6776913607" target="_blank" rel="noopener">App Store</a>
       <a class="store-android" href="https://play.google.com/store/apps/details?id=com.torehan.app" target="_blank" rel="noopener">Google Play</a>
@@ -395,6 +396,7 @@
       addErr: '登録できませんでした。時間をおいて、もう一度お試しください。', wait: '続けて登録するときは、少し待ってから押してください',
       repTitle: 'このサークルを通報', repBody: '「{name}」を運営に通報します。お問い合わせフォームが開くので、対象のサークル名と理由をご記入ください。', repGo: 'フォームを開く',
       rTitle: 'サークルDBの取り込み', rLead: '次の {n} 件を、とれはんっ！のサークルDBに取り込みます。', rLeadLoading: 'サークルを確認しています…', rOpen: 'とれはんっ！で開く',
+      backHint: '何も起きなかった場合は、最新版に更新してからもう一度押してください', rUpd: '何も起きない場合は、アプリを最新版に更新してからもう一度押してください',
       rNoApp: 'アプリをお持ちでない方・開かない方', rBack: 'サークルDBを見る', rMissing: '{n} 件はサーバーに見つかりませんでした。', rNone: 'リンクのサークルが見つかりませんでした。サークルDBで選び直してください。', rBad: 'リンクが正しくありません。サークルDBで選び直してください。',
       about: 'とれはんっ！について', contact: 'お問い合わせ', ownerBy: 'サークル主 {o}',
       tabMine: '自分のリスト（{n}）',
@@ -470,6 +472,7 @@
       addErr: 'Couldn\'t add it. Please try again later.', wait: 'Please wait a moment before adding another',
       repTitle: 'Report this circle', repBody: 'You are about to report "{name}" to the operator. A contact form will open — please enter the circle name and the reason.', repGo: 'Open the form',
       rTitle: 'Import into Circle DB', rLead: 'Import these {n} circle(s) into the Circle DB in Torehan!.', rLeadLoading: 'Checking the circles…', rOpen: 'Open in Torehan!',
+      backHint: 'If nothing happened, update the app to the latest version and tap again.', rUpd: 'If nothing happens, update the app to the latest version and tap again.',
       rNoApp: 'Don\'t have the app, or it won\'t open?', rBack: 'Browse the Circle DB', rMissing: '{n} circle(s) were not found on the server.', rNone: 'The circles in this link were not found. Please pick them again in the Circle DB.', rBad: 'This link is not valid. Please pick the circles again in the Circle DB.',
       about: 'About Torehan!', contact: 'Contact', ownerBy: 'Owner {o}',
       tabMine: 'My list ({n})',
@@ -545,6 +548,7 @@
       addErr: '无法登记。请稍后再试。', wait: '连续登记时请稍等片刻再点',
       repTitle: '举报此社团', repBody: '您即将向运营方举报“{name}”。将打开联系表单，请填写对象社团名称与理由。', repGo: '打开表单',
       rTitle: '导入社团数据库', rLead: '将以下 {n} 个导入 Torehan! 的社团数据库。', rLeadLoading: '正在确认社团…', rOpen: '在 Torehan! 中打开',
+      backHint: '如果没有任何反应，请将应用更新到最新版本后再点一次。', rUpd: '如果没有任何反应，请将应用更新到最新版本后再点一次。',
       rNoApp: '没有应用或无法打开的用户', rBack: '查看社团数据库', rMissing: '有 {n} 个在服务器上未找到。', rNone: '找不到链接中的社团。请在社团数据库中重新选择。', rBad: '链接无效。请在社团数据库中重新选择。',
       about: '关于 Torehan!', contact: '联系我们', ownerBy: '社团主 {o}',
       tabMine: '我的列表（{n}）',
@@ -620,6 +624,7 @@
       addErr: '無法登錄。請稍後再試。', wait: '連續登錄時請稍等片刻再點',
       repTitle: '檢舉此社團', repBody: '您即將向營運方檢舉「{name}」。將開啟聯絡表單，請填寫對象社團名稱與理由。', repGo: '開啟表單',
       rTitle: '匯入社團資料庫', rLead: '將以下 {n} 個匯入 Torehan! 的社團資料庫。', rLeadLoading: '正在確認社團…', rOpen: '在 Torehan! 中開啟',
+      backHint: '如果沒有任何反應，請將 App 更新到最新版本後再點一次。', rUpd: '如果沒有任何反應，請將 App 更新到最新版本後再點一次。',
       rNoApp: '沒有 App 或無法開啟的使用者', rBack: '查看社團資料庫', rMissing: '有 {n} 個在伺服器上找不到。', rNone: '找不到連結中的社團。請在社團資料庫中重新選擇。', rBad: '連結無效。請在社團資料庫中重新選擇。',
       about: '關於 Torehan!', contact: '聯絡我們', ownerBy: '社團主 {o}',
       tabMine: '我的清單（{n}）',
@@ -695,6 +700,7 @@
       addErr: '등록하지 못했습니다. 잠시 후 다시 시도해 주세요.', wait: '연속으로 등록할 때는 잠시 기다린 뒤 눌러 주세요',
       repTitle: '이 서클 신고', repBody: '"{name}"을(를) 운영자에게 신고합니다. 문의 양식이 열리므로 대상 서클명과 사유를 입력해 주세요.', repGo: '양식 열기',
       rTitle: '서클 DB 가져오기', rLead: '다음 {n}건을 토레한!의 서클 DB로 가져옵니다.', rLeadLoading: '서클을 확인하는 중…', rOpen: '토레한!에서 열기',
+      backHint: '아무 일도 일어나지 않았다면 앱을 최신 버전으로 업데이트한 뒤 다시 눌러 주세요.', rUpd: '아무 일도 일어나지 않으면 앱을 최신 버전으로 업데이트한 뒤 다시 눌러 주세요.',
       rNoApp: '앱이 없거나 열리지 않는 분', rBack: '서클 DB 보기', rMissing: '{n}건은 서버에서 찾지 못했습니다.', rNone: '링크의 서클을 찾지 못했습니다. 서클 DB에서 다시 골라 주세요.', rBad: '링크가 올바르지 않습니다. 서클 DB에서 다시 골라 주세요.',
       about: '토레한! 소개', contact: '문의', ownerBy: '서클 주인 {o}',
       tabMine: '내 리스트 ({n})',
@@ -770,6 +776,7 @@
       addErr: 'Ajout impossible. Veuillez réessayer plus tard.', wait: 'Patientez un instant avant d\'en ajouter un autre',
       repTitle: 'Signaler ce cercle', repBody: 'Vous allez signaler « {name} » à l\'exploitant. Un formulaire de contact va s\'ouvrir — veuillez indiquer le nom du cercle et le motif.', repGo: 'Ouvrir le formulaire',
       rTitle: 'Importer dans la base de cercles', rLead: 'Importer ces {n} cercle(s) dans la base de cercles de Torehan!.', rLeadLoading: 'Vérification des cercles…', rOpen: 'Ouvrir dans Torehan!',
+      backHint: 'Si rien ne s\'est passé, mettez l\'app à jour vers la dernière version, puis touchez à nouveau.', rUpd: 'Si rien ne se passe, mettez l\'app à jour vers la dernière version, puis touchez à nouveau.',
       rNoApp: 'Vous n\'avez pas l\'app, ou elle ne s\'ouvre pas ?', rBack: 'Parcourir la base de cercles', rMissing: '{n} cercle(s) introuvable(s) sur le serveur.', rNone: 'Les cercles de ce lien sont introuvables. Choisissez-les à nouveau dans la base de cercles.', rBad: 'Ce lien n\'est pas valide. Choisissez à nouveau les cercles dans la base de cercles.',
       about: 'À propos de Torehan!', contact: 'Contact', ownerBy: 'Responsable {o}',
       tabMine: 'Ma liste ({n})',
@@ -925,11 +932,11 @@
     return /Macintosh/.test(ua) && navigator.maxTouchPoints > 1; /* iPadOS はデスクトップを名乗る */
   }
   var toastTimer = 0;
-  function toast(msg) {
+  function toast(msg, ms) {
     var el = $('toast');
     el.textContent = msg; el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.hidden = true; }, 2600);
+    toastTimer = setTimeout(function () { el.hidden = true; }, ms || 2600);
   }
   /* ダイアログ: × と外側タップで閉じる（UI-DISMISS）・Esc でも閉じる */
   var openOv = null;
@@ -980,7 +987,7 @@
   setText('accTitle', tr('delAccTitle')); setText('accBody', tr('delAccBody')); setText('accCancel', tr('cancel')); setText('accGo', tr('delAccGo'));
   setText('bxTitle', tr('bxTitle')); setText('bxWordLbl', tr('bxWord'));
   setText('repTitle', tr('repTitle')); setText('repCancel', tr('cancel')); setText('repGo', tr('repGo'));
-  setText('r_title', tr('rTitle')); setText('r_open_t', tr('rOpen')); setText('r_noapp', tr('rNoApp')); setText('r_back', tr('rBack'));
+  setText('r_title', tr('rTitle')); setText('r_open_t', tr('rOpen')); setText('r_noapp', tr('rNoApp')); setText('r_upd', tr('rUpd')); setText('r_back', tr('rBack'));
   Array.prototype.forEach.call(document.querySelectorAll('.dlg .x'), function (b) { b.setAttribute('aria-label', tr('close')); });
   tagStoreLinks();
 
@@ -1621,6 +1628,22 @@
     svg.innerHTML = '<rect width="' + full + '" height="' + full + '" fill="#fff"/><path fill="#0c1a38" d="' + path + '"/>';
   }
   var currentRelay = '';
+  /* Rev855 U-4: アプリへ切り替わったあと、このページに戻ってきたら一言出す。
+     古い版のアプリは torehan://circledb を知らない＝アプリは開くが何も起きない（ページ側からは成功と区別できない）。
+     取り込めた人にも出るが、文言は「何も起きなかった場合は」なので害はない。戻るまでに 10 分を超えたら出さない。 */
+  var backHintArmed = false;
+  function armBackHint() {
+    if (backHintArmed) return;
+    backHintArmed = true;
+    var t1 = Date.now();
+    var onBack = function () {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', onBack);
+      backHintArmed = false;
+      if (Date.now() - t1 < 600000) toast(tr('backHint'), 6000);
+    };
+    document.addEventListener('visibilitychange', onBack);
+  }
   /* extra（自分のリストから）= { fav: '0101…', notes: ['…', …], names: [{name, owner}] }（ids と同じ並び） */
   function startImport(ids, extra) {
     ids = ids.slice(0, IMPORT_MAX);
@@ -1639,7 +1662,7 @@
       var timer = setTimeout(function () {
         if (!document.hidden && Date.now() - t0 < 4000) showOv('openOv');
       }, 1600);
-      var cancel = function () { if (document.hidden) clearTimeout(timer); };
+      var cancel = function () { if (document.hidden) { clearTimeout(timer); armBackHint(); } };
       document.addEventListener('visibilitychange', cancel, { once: true });
       window.addEventListener('pagehide', function () { clearTimeout(timer); }, { once: true });
       location.href = link.url;
