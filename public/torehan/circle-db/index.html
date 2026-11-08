@@ -1659,12 +1659,15 @@
       if (msgs.length) toast(msgs.join(' ／ '));
       /* 本人のタップでアプリを開く。1.6 秒たってもページが前面のままなら、開かなかったとみなしてストアを案内する */
       var t0 = Date.now();
+      var ovShown = false;
       var timer = setTimeout(function () {
-        if (!document.hidden && Date.now() - t0 < 4000) showOv('openOv');
+        if (!document.hidden && Date.now() - t0 < 4000) { ovShown = true; showOv('openOv'); }
       }, 1600);
       /* Rev863（R1）: アプリが開かずページが前面のままだと、この登録が残り、あとでストアへ行って戻っただけでも
          backHint が出ていた＝押してから 4 秒以内に隠れたときだけ「アプリへ切り替わった」とみなす（上の timer と同じ窓） */
-      var cancel = function () { if (document.hidden) { clearTimeout(timer); if (Date.now() - t0 < 4000) armBackHint(); } };
+      /* Rev866（R2 ③[8]）: ストア案内（openOv）を出した＝アプリは開かなかった。その後 4 秒以内にストアへ行って戻っても
+         「最新版に更新して」は的外れなので、案内を出した回は登録しない */
+      var cancel = function () { if (document.hidden) { clearTimeout(timer); if (!ovShown && Date.now() - t0 < 4000) armBackHint(); } };
       document.addEventListener('visibilitychange', cancel, { once: true });
       window.addEventListener('pagehide', function () { clearTimeout(timer); }, { once: true });
       location.href = link.url;
