@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>地図ルート｜回りたいサークルの回り方を自動で引く とれはんっ！</title>
+<meta name="description" content="とれはんっ！の地図ルートをウェブで。回りたいサークルのスペース番号を貼り付けて重要度を選ぶと、会場の回り方を自動で引きます。引いた線はとれはんっ！の地図にそのまま送れます。">
+<link rel="canonical" href="https://rurifukuro.github.io/torehan/route/">
+<link rel="icon" href="/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="地図ルート｜とれはんっ！">
+<meta property="og:description" content="スペース番号を貼るだけで、会場の回り方を自動で引きます。線はとれはんっ！の地図に送れます。">
+<meta property="og:url" content="https://rurifukuro.github.io/torehan/route/">
+<meta property="og:image" content="https://rurifukuro.github.io/icon.png">
+<meta name="twitter:card" content="summary">
+
+<!-- =========================================================
+     地図ルート（ウェブ版）— とれはんっ！ Rev844
+     ---------------------------------------------------------
+     ■ 何のためか（2026-11-08 ユーザー指示・逐語）
+       「3については許可するのであなたで実装して / 挙動は参考に渡したサイトを解析して真似して
+         / あとで私の経験則によるルートの重み付けなどを行います」〔OK-65〕
+       「一応言うけどマップのルート作成の方も同じようにウェブ版だけログインして保存できるようにしてね」〔OK-63〕
+       「アプリに取り込むときは今ある書き込みを上書きする形で、その場合は必ず警告を出して欲しい」〔OK-66〕
+       「一時保存は1週間にしよう、これは利用者が見逃さないように注記わかりやすくしておいて」〔OK-67〕
+     ■ 作り（Claude 案）
+       ・地図はアプリの会場詳細マップと同じ座標（maps/ ＝ とれはんっ！ scripts/gen-route-map-data.cjs が書き出す）。
+       ・計算は route-core.js、重みは route-weights.js の 1 か所だけ（テイトさんが後で調整する）。
+       ・保存: ログインなし＝この端末（localStorage）。Google ログイン＝web_route_plans（本人だけ・0161）。
+       ・アプリへ: create_route_share で 7 日だけの合言葉を作る → PC は QR（?share=合言葉）／スマホは torehan://routemap?share=合言葉（code= はグループ招待と衝突）。
+         🔴 ?code= は Supabase のログイン戻り（PKCE）と同じ名前＝ページの中継は ?share= を使う。
+         🔴 アプリはその地図（イベント・日・ホール群）のペン書き込みを丸ごと置き換える＝送る前と取り込む前に必ず警告。
+     ⚠ サーバーの値は innerHTML に入れない（textContent のみ）。キーは公開用（publishable）。service_role は置かない。
+     ========================================================= -->
+
+<style>
+/* ↓ サークルDB（/torehan/circle-db/）と同じ見た目 */
+  :root{
+    --navy:#0c1a38; --navy2:#142c54; --card:#18315c; --line:rgba(255,255,255,.14);
+    --orange:#f5821f; --orange2:#ff9a3d; --text:#e4ebf7; --sub:#b8c7e6; --faint:#9fb0d4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Meiryo",sans-serif;
+    background:linear-gradient(160deg,var(--navy) 0%,var(--navy2) 100%) fixed;background-color:var(--navy);color:var(--text);
+    min-height:100vh;line-height:1.6;-webkit-font-smoothing:antialiased;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+  a{color:inherit}
+  button{font-family:inherit}
+  [hidden]{display:none !important}
+  header{border-bottom:1px solid var(--line);background:rgba(12,26,56,.9);position:sticky;top:0;z-index:5;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .hd{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+  .hd img{width:40px;height:40px;border-radius:10px;background:#fff;flex:none}
+  .hd .ttl{font-weight:800;font-size:18px;line-height:1.35;min-width:0}
+  .hd .ttl small{display:block;font-size:12px;font-weight:400;color:var(--sub)}
+  .hd .app{margin-left:auto;flex:none;font-size:13px;color:var(--sub);text-decoration:none;border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+  main{max-width:1180px;margin:0 auto;padding:18px 16px}
+  .search input{width:100%;font-size:17px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(255,255,255,.08);color:#fff;outline:none;-webkit-appearance:none;appearance:none}
+  .search input:focus{border-color:var(--orange2)}
+  .search input::placeholder{color:var(--faint)}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
+  .tools .lbl{font-size:13px;color:var(--sub);margin-right:2px}
+  .chip{font-size:13px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
+  .chip.on{background:#fff;color:var(--navy);font-weight:700;border-color:#fff}
+  .chip.x{border-color:rgba(255,255,255,.35);font-weight:700}
+  .chip:disabled{opacity:.45;cursor:default}
+  .count{margin-left:auto;font-size:13px;color:var(--sub)}
+  .note{font-size:12px;color:var(--faint);margin:4px 0 14px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:960px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:620px){.grid{grid-template-columns:1fr}.hd .app{display:none}.count{margin-left:0;flex-basis:100%}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;position:relative;cursor:pointer}
+  .card.sel{outline:3px solid var(--orange);outline-offset:-1px}
+  .card.flash{animation:flash 1.6s ease-out}
+  @keyframes flash{0%{box-shadow:0 0 0 4px var(--orange2)}100%{box-shadow:0 0 0 0 transparent}}
+  .name{font-size:18px;font-weight:800;padding-right:44px;line-height:1.4;word-break:break-word}
+  .owner{font-size:14px;color:var(--sub);word-break:break-word}
+  .owner b{color:var(--text);font-weight:600}
+  .links{display:flex;gap:8px;flex-wrap:wrap}
+  .lk{font-size:13px;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:rgba(255,255,255,.05)}
+  .lk:hover{border-color:rgba(255,255,255,.4)}
+  .check{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:9px;border:2px solid var(--faint);
+    display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:var(--navy);background:transparent;cursor:pointer}
+  .card.sel .check{background:var(--orange);border-color:var(--orange)}
+  .imp{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;
+    border:none;border-radius:14px;font-size:17px;font-weight:800;color:#fff;cursor:pointer;text-decoration:none;
+    background:linear-gradient(180deg,var(--orange2),var(--orange));box-shadow:0 6px 18px rgba(245,130,31,.35)}
+  .imp .ic{font-size:22px}
+  .foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--faint)}
+  .foot button{font-size:12px;color:var(--faint);background:none;border:none;text-decoration:underline;cursor:pointer;padding:4px 0 4px 8px}
+  .state{text-align:center;color:var(--sub);padding:36px 12px;font-size:15px}
+  .state button{margin-top:12px}
+  .more{display:block;margin:18px auto 0;font-size:15px;padding:12px 26px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);cursor:pointer}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(10,20,44,.97);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+  .bar .in{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:14px}
+  .bar .n{font-size:15px;white-space:nowrap}
+  .bar .n b{font-size:22px;color:var(--orange2)}
+  .bar .clr{font-size:13px;color:var(--sub);background:none;border:none;text-decoration:underline;cursor:pointer;white-space:nowrap}
+  .bar .imp{width:auto;flex:1;max-width:520px;margin-left:auto;min-height:64px;font-size:19px}
+  .bar .add{flex:1;max-width:520px;margin-left:auto;min-height:64px;font-size:19px;font-weight:800;border-radius:14px;cursor:pointer;
+    color:var(--navy);background:#fff;border:none;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+  .bar .hint{font-size:13px;color:var(--sub)}
+  @media (max-width:620px){.bar .in{flex-wrap:wrap;gap:8px 14px}.bar .imp,.bar .add{max-width:none;flex-basis:100%;font-size:17px}
+    .bar .long,.bar .hint{display:none}.links .lk{padding:5px 8px;font-size:12px}}
+  @media (min-width:621px){.bar .short{display:none}}
+  .toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#1b2438;
+    font-size:14px;font-weight:700;padding:10px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:20;max-width:calc(100% - 32px);text-align:center}
+  /* ダイアログ（白地） */
+  .ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+  .dlg{background:#fff;color:#1b2438;border-radius:18px;max-width:460px;width:100%;padding:24px 22px;position:relative;max-height:calc(100vh - 32px);overflow:auto}
+  .dlg h2{font-size:19px;margin-bottom:6px;padding-right:28px}
+  .dlg p{font-size:14px;color:#4a5670}
+  .dlg .x{position:absolute;top:8px;right:10px;width:36px;height:36px;font-size:22px;background:none;border:none;color:#5c667a;cursor:pointer}
+  .dlg .qr{display:block;width:260px;height:260px;margin:14px auto;border:1px solid #dde3ef;border-radius:8px}
+  .dlg ul{list-style:none;font-size:13px;background:#f3f6fb;border-radius:10px;padding:10px 14px;margin-top:8px}
+  .dlg li{padding:2px 0;word-break:break-word}
+  .dlg .sm{font-size:12px;color:#5c667a;margin-top:10px}
+  .dlg .row{display:flex;gap:10px;margin-top:16px}
+  .dlg .row > *{flex:1}
+  .btn2{min-height:48px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;border:1px solid #c9d2e3;background:#fff;color:#1b2438;text-decoration:none;
+    display:flex;align-items:center;justify-content:center;padding:0 12px;text-align:center}
+  .btn2.pri{background:var(--orange);border-color:var(--orange);color:#fff}
+  .btn2:disabled{opacity:.5;cursor:default}
+  .fld{margin-top:14px}
+  .fld label{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
+  .fld label .req{color:#c2410c;font-weight:700;margin-left:6px;font-size:12px}
+  .fld input{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid #c9d2e3;color:#1b2438;background:#fff}
+  .fld input:focus{outline:2px solid var(--orange);border-color:var(--orange)}
+  .fld textarea{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid #c9d2e3;color:#1b2438;background:#fff;font-family:inherit;line-height:1.5;resize:vertical}
+  .fld textarea:focus{outline:2px solid var(--orange);border-color:var(--orange)}
+  .fld .ck{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;margin:0;min-height:44px}
+  .fld .ck input{width:22px;height:22px;padding:0;flex:none;accent-color:var(--orange)}
+  .fld .err{font-size:12px;color:#b91c1c;margin-top:4px}
+  .fld .fh{font-size:12px;color:#5c667a;margin-top:4px}
+  .fld .fh.ok{color:#15803d;font-weight:700}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .words{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+  .words button{font-size:13px;padding:7px 14px;border-radius:999px;border:1px solid #c9d2e3;background:#fff;color:#1b2438;cursor:pointer}
+  .words button.on{background:#1b2438;color:#fff;border-color:#1b2438}
+  .chunks{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  /* 中継（?import=） */
+  .relay{max-width:520px;margin:0 auto;padding:28px 6px 40px;text-align:center}
+  .relay .icon{width:88px;height:88px;border-radius:20px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.35);margin-bottom:14px}
+  .relay h1{font-size:22px;line-height:1.5}
+  .relay .lead{font-size:15px;color:var(--sub);margin-top:8px}
+  .relay ul{list-style:none;text-align:left;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:18px 0;font-size:14px}
+  .relay li{padding:3px 0;word-break:break-word}
+  .relay .imp{min-height:64px;font-size:19px;margin-top:6px}
+  .relay .stores{display:flex;gap:10px;margin-top:14px}
+  .relay .stores a{flex:1;min-height:50px;border-radius:12px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;font-size:14px;background:rgba(255,255,255,.06)}
+  .relay .sm{font-size:12px;color:var(--faint);margin-top:14px}
+  .relay .back{display:inline-block;margin-top:22px;font-size:14px;color:var(--sub)}
+  footer{max-width:1180px;margin:30px auto 0;padding:0 16px;font-size:12px;color:var(--faint);text-align:center}
+  footer a{color:var(--sub);margin:0 8px}
+  /* 自分のリスト（Rev843） */
+  .tabs{display:flex;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+  .tab{flex:1;max-width:260px;font-size:16px;font-weight:700;padding:12px 10px;background:none;border:none;border-bottom:3px solid transparent;
+    color:var(--sub);cursor:pointer;margin-bottom:-1px;min-height:48px}
+  .tab.on{color:#fff;border-bottom-color:var(--orange)}
+  .acct{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:13px;color:var(--sub)}
+  .acct .acts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
+  .gbtn{font-size:15px;font-weight:700;min-height:44px;padding:0 20px;border-radius:999px;border:none;background:#fff;color:#1b2438;cursor:pointer}
+  .lnk{font-size:13px;color:var(--sub);background:none;border:none;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:40px}
+  .lnk.dng{color:#fca5a5}
+  a.lnk{display:inline-flex;align-items:center}
+  .card.mine .name{padding-right:88px}
+  .star{position:absolute;top:12px;right:54px;width:34px;height:34px;border-radius:9px;border:none;background:none;font-size:24px;line-height:1;
+    color:var(--faint);cursor:pointer;padding:0}
+  .star.on{color:#facc15}
+  .memo{font-size:13px;color:var(--text);background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px;white-space:pre-wrap;word-break:break-word}
+  .mineb{align-self:flex-start;font-size:14px;font-weight:700;padding:8px 14px;min-height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.4);
+    background:transparent;color:var(--text);cursor:pointer}
+  .mineb.in{border-color:transparent;color:var(--sub);font-weight:400;cursor:default;padding-left:0}
+  #addDel{width:100%;margin-top:10px;color:#b91c1c;border-color:#f1b8b8}
+  #addDel.armed{background:#b91c1c;border-color:#b91c1c;color:#fff}
+  .btn2.dng{background:#b91c1c;border-color:#b91c1c;color:#fff}
+</style>
+<style>
+  /* ── 地図ルートだけの見た目 ── */
+  main#plan{max-width:1200px}
+  .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  .ctl select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:15px;max-width:100%}
+  .ctl .tabs{margin:0}
+  .lay{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
+  .mapbox{position:relative;background:#0a1430;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:calc(100vh - 230px);min-height:420px}
+  #cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  #cv.draw{cursor:crosshair}
+  .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+  .zoom button,.pen button{background:rgba(12,26,56,.88);color:var(--text);border:1px solid var(--line);border-radius:10px;min-width:40px;height:40px;font-size:16px;cursor:pointer}
+  .pen{position:absolute;left:10px;right:60px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .pen button{font-size:13px;padding:0 10px;white-space:nowrap;flex:0 0 auto}
+  .pen button:disabled{opacity:.4;cursor:default}
+  .pen button.on{background:var(--orange);border-color:var(--orange);color:#fff}
+  .pen .sw{width:28px;min-width:28px;height:28px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.5)}
+  .pen .sw.on{outline:3px solid #fff;outline-offset:1px;background-clip:padding-box}
+  .pen .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(12,26,56,.7);border-radius:12px;padding:4px}
+  .mode{position:absolute;left:10px;top:10px;right:60px;background:rgba(245,130,31,.95);color:#fff;font-weight:700;border-radius:10px;padding:8px 12px;font-size:14px}
+  .side .card{padding:14px;margin-bottom:12px;display:block}
+  .side h3{margin:0 0 8px;font-size:15px}
+  .side textarea{width:100%;box-sizing:border-box;min-height:110px;background:var(--navy);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:14px;font-family:inherit}
+  .side .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .side .row .btn2{flex:1 1 auto}
+  .tiers{display:flex;gap:6px;flex-wrap:wrap}
+  .tiers .chip{padding:6px 10px}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;border:1px solid rgba(255,255,255,.4)}
+  .clist{list-style:none;margin:6px 0 0;padding:0;max-height:300px;overflow:auto}
+  .clist li{display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+  .clist li:hover{background:rgba(255,255,255,.05)}
+  .clist .sp{font-weight:700;white-space:nowrap}
+  .clist .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}
+  .clist li.done .sp,.clist li.done .nm{text-decoration:line-through;opacity:.6}
+  .legs{margin:8px 0 0;padding-left:0;list-style:none;max-height:320px;overflow:auto}
+  .legs li{display:flex;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+  .legs li .no{min-width:26px;font-weight:800;color:var(--orange2)}
+  .legs li .m{margin-left:auto;color:var(--faint);white-space:nowrap}
+  .prog{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}
+  .prog i{display:block;height:100%;width:0;background:var(--orange);transition:width .15s}
+  .stale{background:#fff7ed;color:#7c2d12;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--sub);margin-top:6px}
+  .warn{background:#fef2f2;color:#7f1d1d;border:2px solid #dc2626;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.6}
+  .warn b{color:#b91c1c}
+  .ttl7{background:#fef9c3;color:#713f12;border:2px solid #eab308;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.6}
+  .ttl7 b{font-size:16px;color:#854d0e}
+  .code{font:800 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;background:#fff;color:#0c1a38;border-radius:12px;padding:10px;margin:10px 0;user-select:all}
+  .fld .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .fld .chips .chip{padding:6px 12px}
+  .failed{list-style:none;padding:0;margin:8px 0;max-height:220px;overflow:auto;font-size:13px}
+  .failed li{padding:6px 0;border-bottom:1px solid #e5e7eb}
+  .failed li small{display:block;color:#b45309}
+  .relay .warn,.relay .ttl7{text-align:left}
+  .relay .codein{display:flex;gap:8px;margin-top:10px}
+  .relay .codein input{flex:1;min-width:0;font-size:18px;padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;text-transform:uppercase}
+  #armClr.armed,#cDel.armed,#penClr.armed,#routeDel.armed{background:#b91c1c;border-color:#b91c1c;color:#fff}
+  .dlg .chip,.dlg .chip.x{color:#1b2438;border-color:#c9d2e3;background:#fff}
+  .dlg .chip.on{background:var(--orange);color:#fff;border-color:var(--orange)}
+  .dlg .dot{border-color:rgba(0,0,0,.25)}
+  @media (max-width:900px){
+    .lay{grid-template-columns:1fr}
+    .mapbox{height:62vh;min-height:360px}
+  }
+  /* スマホ幅: ペンの段が積み上がって地図を隠さないよう、横 1 列にして横にすべらせる */
+  @media (max-width:620px){
+    .pen{left:6px;right:6px;bottom:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:4px}
+    .pen::-webkit-scrollbar{display:none}
+    .pen .grp{flex-wrap:nowrap;flex:0 0 auto;gap:4px}
+    .pen button{height:36px;min-width:36px;padding:0 8px}
+    #toolGrp{order:0}#editGrp{order:1}#colorGrp{order:2}#widthGrp{order:3}
+  }
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <img src="/icon.png" alt="">
+  <div class="ttl"><span>とれはんっ！ 地図ルート</span><small>回りたいサークルを登録すると、会場の回り方を自動で引きます</small></div>
+  <a class="app" href="/torehan/">アプリを入手</a>
+</div></header>
+
+<!-- ── ルート作り ── -->
+<main id="plan">
+  <div class="acct" id="acct">
+    <p id="acctText"></p>
+    <div class="acts">
+      <button class="gbtn" id="loginBtn" type="button" hidden>Google でログイン</button>
+      <button class="lnk" id="logoutBtn" type="button" hidden>ログアウト</button>
+      <button class="lnk dng" id="delAccBtn" type="button" hidden>アカウントと保存したルートを削除</button>
+      <a class="lnk" href="/torehan/privacy/" target="_blank" rel="noopener">プライバシーポリシー</a>
+    </div>
+  </div>
+
+  <div class="ctl">
+    <select id="evSel" aria-label="イベント"></select>
+    <div class="tabs" id="dayTabs" role="tablist"></div>
+  </div>
+  <div class="ctl"><div class="tabs" id="grpTabs" role="tablist"></div></div>
+  <p class="note">💡 スペース番号を貼り付けて登録 → 重要度（銅・銀・金）を選ぶ → 「ルートを引く」。地図のマスを押しても登録できます。引いた線は下の「とれはんっ！に送る」でアプリの地図に送れます。</p>
+
+  <div class="lay">
+    <div class="mapbox" id="mapbox">
+      <canvas id="cv" aria-label="会場の地図"></canvas>
+      <div class="mode" id="modeMsg" hidden></div>
+      <div class="zoom">
+        <button type="button" id="zIn" aria-label="拡大">＋</button>
+        <button type="button" id="zOut" aria-label="縮小">−</button>
+        <button type="button" id="zFit" aria-label="全体を表示">⤢</button>
+      </div>
+      <div class="pen" id="penBar">
+        <div class="grp" id="toolGrp"></div>
+        <div class="grp" id="colorGrp" hidden></div>
+        <div class="grp" id="widthGrp" hidden></div>
+        <div class="grp" id="editGrp" hidden>
+          <button type="button" id="penUndo">元に戻す</button>
+          <button type="button" id="penClr">ペンを全部消す</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h3>サークルを登録</h3>
+        <textarea id="paste" placeholder="例）&#10;1日目 東7 A-01a サークル名&#10;西2 れ-12b&#10;（𝕏 のポストをそのまま貼っても拾います）"></textarea>
+        <p class="sm" style="margin:6px 0 4px">登録する重要度</p>
+        <div class="tiers" id="pasteTier"></div>
+        <div class="row">
+          <button class="btn2 pri" type="button" id="pasteGo">読み取って登録</button>
+          <button class="btn2" type="button" id="addOne">1 件ずつ追加</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 id="listTitle">登録したサークル</h3>
+        <div class="legend" id="legend"></div>
+        <ul class="clist" id="clist"></ul>
+        <p class="sm" id="listEmpty" hidden>この地図にはまだ登録がありません。</p>
+        <div class="row">
+          <button class="btn2" type="button" id="csvBtn">CSV で保存</button>
+          <button class="btn2" type="button" id="copyBtn">チェックリストをコピー</button>
+        </div>
+        <div class="row"><button class="btn2" type="button" id="armClr">この日の登録を全部消す</button></div>
+      </div>
+
+      <div class="card">
+        <h3>ルート</h3>
+        <div class="fld"><label for="startSel">出発地点</label>
+          <select id="startSel" style="width:100%;font-size:15px;padding:8px;border-radius:10px"></select></div>
+        <div class="fld"><label class="ck"><input type="checkbox" id="backChk"><span>最後に出発地点へ戻る</span></label></div>
+        <div class="row">
+          <button class="btn2 pri" type="button" id="routeBtn">ルートを引く</button>
+          <button class="btn2" type="button" id="routeDel" hidden>ルートを消す</button>
+        </div>
+        <div class="prog" id="prog" hidden><i id="progBar"></i></div>
+        <div class="stale" id="stale" hidden>登録・出発地点・重みが変わりました。「ルートを引く」で引き直せます。</div>
+        <p class="sm" id="routeSum" hidden></p>
+        <ol class="legs" id="legs"></ol>
+      </div>
+
+      <div class="card">
+        <h3>保存</h3>
+        <div class="row"><button class="btn2" type="button" id="pngBtn">地図を画像で保存</button></div>
+        <p class="sm" id="saveWhere"></p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ── 中継（?share=） ── -->
+<main id="relay" hidden>
+  <div class="relay">
+    <img class="icon" src="/icon.png" alt="">
+    <h1>ルートをとれはんっ！に取り込む</h1>
+    <p class="lead" id="r_lead">読み込んでいます…</p>
+    <div id="r_ok" hidden>
+      <div class="warn">⚠ <b>上書きします</b>：とれはんっ！の <b id="r_where"></b> の地図にある<b>ペン書き込みはすべて置き換わります</b>（元に戻せません）。アプリでも取り込む前にもう一度確認が出ます。</div>
+      <div class="ttl7">⏳ この合言葉は <b id="r_exp"></b> まで有効です（作ってから 7 日）。<br>期限を過ぎると取り込めません。もう一度ウェブで「とれはんっ！に送る」を押してください。</div>
+      <a class="imp" id="r_open" href="#"><span class="ic">📲</span><span>とれはんっ！で開く</span></a>
+    </div>
+    <div id="r_ng" hidden>
+      <p class="sm">合言葉を入れ直す（8 文字）</p>
+      <div class="codein"><input id="r_code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn2 pri" type="button" id="r_retry">開く</button></div>
+    </div>
+    <p class="sm">アプリをお持ちでない方・開かない方</p>
+    <div class="stores">
+      <a class="store-ios" href="https://apps.apple.com/jp/app/id6776913607" target="_blank" rel="noopener">App Store</a>
+      <a class="store-android" href="https://play.google.com/store/apps/details?id=com.torehan.app" target="_blank" rel="noopener">Google Play</a>
+    </div>
+    <a class="back" href="/torehan/route/">地図ルートを作る</a>
+  </div>
+</main>
+
+<footer>
+  <a href="/torehan/">とれはんっ！について</a>
+  <a href="https://forms.gle/RMWGLzRdyzdnPSas5" target="_blank" rel="noopener">お問い合わせ</a>
+</footer>
+
+<!-- ── 下のバー ── -->
+<div class="bar" id="bar"><div class="in">
+  <span class="hint" id="barHint"></span>
+  <button class="imp" id="sendBtn" type="button"><span class="ic">📲</span><span class="long">とれはんっ！に送る</span><span class="short">アプリへ</span></button>
+</div></div>
+
+<!-- ── サークルの登録・編集 ── -->
+<div class="ov" id="cOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <button class="x" type="button" data-close aria-label="閉じる">×</button>
+  <h2 id="cTitle">サークルを登録</h2>
+  <div class="fld" id="cPickF" hidden><label>この机のサークル</label><div class="chips" id="cPick"></div></div>
+  <div class="fld"><label for="cSpace">スペース番号</label>
+    <input id="cSpace" maxlength="40" autocomplete="off" placeholder="例）東7 A-01a"><div class="fh" id="cSpaceH"></div><div class="err" id="cSpaceE" hidden></div></div>
+  <div class="fld"><label for="cName">サークル名（なくても可）</label><input id="cName" maxlength="40" autocomplete="off"></div>
+  <div class="fld"><label>重要度</label><div class="chips" id="cTier"></div></div>
+  <div class="fld"><label class="ck"><input type="checkbox" id="cDone"><span>回った（ルートから外す）</span></label></div>
+  <div class="fld"><label for="cNotes">メモ</label><textarea id="cNotes" maxlength="500" rows="3"></textarea></div>
+  <div class="row"><button class="btn2" type="button" data-close>キャンセル</button><button class="btn2 pri" type="button" id="cSave">保存</button></div>
+  <button class="btn2" type="button" id="cDel" hidden style="width:100%;margin-top:10px">この登録を消す</button>
+</div></div>
+
+<!-- ── 貼り付けの結果 ── -->
+<div class="ov" id="pOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <button class="x" type="button" data-close aria-label="閉じる">×</button>
+  <h2 id="pTitle">読み取りの結果</h2>
+  <p id="pBody"></p>
+  <ul class="failed" id="pFailed"></ul>
+  <div class="row"><button class="btn2 pri" type="button" data-close>閉じる</button></div>
+</div></div>
+
+<!-- ── 文字の書き込み ── -->
+<div class="ov" id="tOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="tTitle">
+  <button class="x" type="button" data-close aria-label="閉じる">×</button>
+  <h2 id="tTitle">文字を書き込む</h2>
+  <div class="fld"><input id="tText" maxlength="40" autocomplete="off"><div class="fh">40 文字まで</div></div>
+  <div class="row"><button class="btn2" type="button" data-close>キャンセル</button><button class="btn2 pri" type="button" id="tGo">置く</button></div>
+</div></div>
+
+<!-- ── とれはんっ！に送る ── -->
+<div class="ov" id="sOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <button class="x" type="button" data-close aria-label="閉じる">×</button>
+  <h2 id="sTitle">とれはんっ！に送る</h2>
+  <div id="sAsk">
+    <p id="sWhat"></p>
+    <div class="warn">⚠ <b>上書きします</b>：アプリの <b id="sWhere"></b> の地図にある<b>ペン書き込みはすべて、このルートとペンに置き換わります</b>（元に戻せません）。</div>
+    <div class="ttl7">⏳ アプリへ渡す合言葉は<b>作ってから 7 日間だけ</b>有効です（目安: <b id="sExpGuess"></b> まで）。<br>期限を過ぎたら、もう一度ここで「とれはんっ！に送る」を押してください。</div>
+    <div class="err" id="sErr" hidden></div>
+    <div class="row"><button class="btn2" type="button" data-close>やめる</button><button class="btn2 pri" type="button" id="sGo">合言葉を作る</button></div>
+  </div>
+  <div id="sDone" hidden>
+    <div class="code" id="sCode"></div>
+    <div class="ttl7">⏳ <b id="sExp"></b> まで有効（7 日）。期限を過ぎると取り込めません。</div>
+    <div id="sPc">
+      <p>スマホのカメラでこの QR を読み取り、開いたページの「とれはんっ！で開く」を押してください。</p>
+      <svg class="qr" id="qrSvg" viewBox="0 0 10 10" shape-rendering="crispEdges" role="img" aria-label="QR"></svg>
+    </div>
+    <div id="sMobile" hidden>
+      <a class="imp" id="sOpen" href="#"><span class="ic">📲</span><span>とれはんっ！で開く</span></a>
+    </div>
+    <div class="warn">⚠ アプリの <b id="sWhere2"></b> の地図のペン書き込みは置き換わります（アプリでも取り込む前に確認が出ます）。</div>
+    <div class="row"><button class="btn2" type="button" id="sCopy">リンクをコピー</button><button class="btn2 pri" type="button" data-close>閉じる</button></div>
+  </div>
+</div></div>
+
+<!-- ── スマホでアプリが開かなかったとき ── -->
+<div class="ov" id="openOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="openTitle">
+  <button class="x" type="button" data-close aria-label="閉じる">×</button>
+  <h2 id="openTitle">とれはんっ！が開きませんでしたか？</h2>
+  <p>アプリが入っていない場合は、ストアから入れてからもう一度押してください。取り込みは次のアプリの更新から使えます。</p>
+  <div class="row">
+    <a class="btn2" href="https://apps.apple.com/jp/app/id6776913607" target="_blank" rel="noopener">App Store</a>
+    <a class="btn2" href="https://play.google.com/store/apps/details?id=com.torehan.app" target="_blank" rel="noopener">Google Play</a>
+  </div>
+  <div class="row"><button class="btn2 pri" type="button" data-close>閉じる</button></div>
+</div></div>
+
+<!-- ── アカウントと保存したルートの削除 ── -->
+<div class="ov" id="accOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="accTitle">
+  <button class="x" type="button" data-close aria-label="閉じる">×</button>
+  <h2 id="accTitle">アカウントを削除しますか？</h2>
+  <p>保存したルート（すべてのイベント）とサークルDBの自分のリストを消し、ログインの記録も消します。元に戻せません。アプリの中の書き込みは消えません。</p>
+  <div class="row"><button class="btn2" type="button" data-close>やめる</button><button class="btn2 dng" type="button" id="accGo">削除する</button></div>
+</div></div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="route-weights.js"></script>
+<script src="route-core.js"></script>
+<script src="route.js"></script>
+<script defer src="/analytics.js"></script>
+</body>
+</html>

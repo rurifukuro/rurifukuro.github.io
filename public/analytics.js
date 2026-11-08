@@ -134,7 +134,7 @@
   function defaultCt() {
     /* ウェブ版ツールから来た DL を見分ける（2026-11-08 ユーザー「この2種のウェブからのアプリDLを判別とダッシュボードでみれるようにしておいて」）
      *   /torehan/circle-db/ → circledb … ウェブ版サークルDB（ページ側も App Store の ct=circledb を自分で付ける）
-     *   /torehan/route/     → routemap … ウェブ版 地図ルート（2026-11-08 時点で未公開＝作る時はこのパスに置く）
+     *   /torehan/route/     → routemap … ウェブ版 地図ルート（Rev844 で設置・ページ側の静的なストアリンクにも同じ ct が付く＝実測済み）
      * 開発者ダッシュボードはこの値（App Store の ct／Play の utm_source）とクリックしたページで 2 つを分けて数える。 */
     if (/^\/torehan\/circle-db(\/|$)/.test(path)) return 'circledb';
     if (/^\/torehan\/route(\/|$)/.test(path)) return 'routemap';
