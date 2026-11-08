@@ -532,7 +532,8 @@
       var kind = res.data;
       hideOv();
       forgetUserCache(uid);
-      lsDel('torehan.circledb.mylist.v1');
+      // Rev850（R3 Z-2）: サークルDBの「ログインしていない時のリスト」は消さない＝この端末だけにある物で、
+      //   サーバーの分は delete_my_web_account が消している。消すと戻せず、説明文・プラポリにも書いていなかった。
       quietSignOut = true;
       return sb.auth.signOut({ scope: 'local' }).catch(function () { /* アカウントごと消えた後は失敗してよい */ }).then(function () {
         lsDel(AUTH_KEY);
@@ -1231,7 +1232,12 @@
       li.appendChild(el('span', 'nm', (c.name || '') + (c.gk !== S.gk ? '（' + grpLabel(c.gk) + '）' : '') + (c.notes ? ' 📝' : '')));
       li.addEventListener('click', function () {
         var go = function () { var ci = circleCi(c); if (ci >= 0) flashCell(ci); openCircleDialog({ ci: ci, id: c.id }); };
-        if (c.gk !== S.gk) { setGroup(c.gk); loadMap(grpObj(c.day, c.gk).file).then(go); } else go();
+        if (c.gk !== S.gk) {
+          // Rev850（R3 Z-5）: 地図データを作り直してホール群が無くなったときは、例外で黙らずに知らせる。
+          var g = grpObj(c.day, c.gk);
+          if (!g) { toast('この地図は更新されました。サークルを登録し直してください'); return; }
+          setGroup(c.gk); loadMap(g.file).then(go);
+        } else go();
       });
       ul.appendChild(li);
     });

@@ -291,7 +291,9 @@
   var EVENT_C_RE = /[Cc]\d{3}(?![0-9])/g;
   var ALNUM_PREV = /[A-Za-z0-9]/;
   // Rev849（R2 V-2）: 直後が区切り（-）の数字は回ではなくスペース番号（「コミケ 12-34」の 12）＝拾わない。
-  var EVENT_WORD_RE = /(?:コミケ|コミックマーケット)\s*\d{2,3}(?![-－‐−ー])/g;
+  // Rev850（R3 Z-4）: 後ろの数字も否定する＝「コミケ 123-45」で \d{3} が失敗したあと \d{2} へ戻って「12」だけ消すのを防ぐ。
+  //   区切りの前の空白も見る（「コミケ 12 - 34」の 12 はスペース番号）。
+  var EVENT_WORD_RE = /(?:コミケ|コミックマーケット)\s*\d{2,3}(?![0-9])(?!\s*[-－‐−ー])/g;
   var HALL_RE = /(東|西|南|北)\s*([1-9])?(?:\s*ホール)?/g;
   // 列（英字・かな 1〜2 字）＋任意の区切り＋番号＋ab。前後が英字・かなの続きなら拾わない（単語の一部を読まない）。
   var LOC_ALPHA_PREV = /[A-Za-zぁ-ゖァ-ヺ]/;
@@ -336,7 +338,9 @@
       // Rev849（R2 V-2）: 「コミケ」の語を先に消す。C108 を先に空白にすると「コミケ C108 12-34」が
       //   「コミケ      12-34」になり、「コミケ＋空白＋12」が回として読まれてスペース番号の 12 が消えていた。
       body = body.replace(EVENT_WORD_RE, function (w) { return ' '.repeat(w.length); });
-      body = blankMatches(body, matchAll(EVENT_C_RE, body, ALNUM_PREV));
+      // Rev850（R3 Z-1）: その日の地図に C 列の同じ番号があるものは消さない（DF64 の「C123」はスペース番号）。
+      //   消すと行に数字が残らず、下の「数字の無い行は黙って飛ばす」で失敗一覧にも出ずに落ちていた。
+      body = blankMatches(body, matchAll(EVENT_C_RE, body, ALNUM_PREV).filter(function (m) { return !lookup(index, 'C', +m[0].slice(1)).length; }));
       (ctx.ignoreWords || []).forEach(function (w) {
         if (!w) return;
         var re = new RegExp(String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9])', 'gi');
