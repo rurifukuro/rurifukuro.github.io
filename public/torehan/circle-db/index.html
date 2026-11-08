@@ -409,7 +409,7 @@
       logout: 'ログアウト',
       delAcc: 'アカウントとリストを削除',
       delAccTitle: 'アカウントとリストを削除',
-      delAccBody: '自分のリスト（メモと ★ を含む）とログイン情報をサーバーから削除します。元に戻せません。みんなのDB に登録したサークルと、アプリに取り込んだ分は残ります。',
+      delAccBody: '自分のリスト（メモと ★ を含む）、ウェブ版「地図ルート」に保存したルート、ログイン情報をサーバーから削除します。元に戻せません。みんなのDB に登録したサークルと、アプリに取り込んだ分は残ります。',
       delAccGo: '削除する',
       delSure: 'もう一度押すと削除します',
       delAccDone: 'アカウントとリストを削除しました',
@@ -484,7 +484,7 @@
       logout: 'Sign out',
       delAcc: 'Delete account and list',
       delAccTitle: 'Delete account and list',
-      delAccBody: 'Your list (including notes and ★) and your sign-in are deleted from the server. This cannot be undone. Circles you added to Everyone\'s DB and anything imported into the app stay.',
+      delAccBody: 'Your list (including notes and ★), the routes saved in the web Route Map, and your sign-in are deleted from the server. This cannot be undone. Circles you added to Everyone\'s DB and anything imported into the app stay.',
       delAccGo: 'Delete',
       delSure: 'Tap again to delete',
       delAccDone: 'Your account and list were deleted',
@@ -559,7 +559,7 @@
       logout: '退出登录',
       delAcc: '删除账号和列表',
       delAccTitle: '删除账号和列表',
-      delAccBody: '将从服务器删除你的列表（包括备注和 ★）以及登录信息。此操作无法撤销。你添加到大家的DB的社团以及已导入应用的内容会保留。',
+      delAccBody: '将从服务器删除你的列表（包括备注和 ★）、网页版「地图路线」中保存的路线以及登录信息。此操作无法撤销。你添加到大家的DB的社团以及已导入应用的内容会保留。',
       delAccGo: '删除',
       delSure: '再按一次即删除',
       delAccDone: '已删除账号和列表',
@@ -634,7 +634,7 @@
       logout: '登出',
       delAcc: '刪除帳號和清單',
       delAccTitle: '刪除帳號和清單',
-      delAccBody: '將從伺服器刪除你的清單（包含備註和 ★）及登入資訊。此操作無法復原。你新增到大家的DB的社團以及已匯入 App 的內容會保留。',
+      delAccBody: '將從伺服器刪除你的清單（包含備註和 ★）、網頁版「地圖路線」中儲存的路線及登入資訊。此操作無法復原。你新增到大家的DB的社團以及已匯入 App 的內容會保留。',
       delAccGo: '刪除',
       delSure: '再按一次即刪除',
       delAccDone: '已刪除帳號和清單',
@@ -709,7 +709,7 @@
       logout: '로그아웃',
       delAcc: '계정과 리스트 삭제',
       delAccTitle: '계정과 리스트 삭제',
-      delAccBody: '내 리스트(메모와 ★ 포함)와 로그인 정보를 서버에서 삭제합니다. 되돌릴 수 없습니다. 모두의 DB에 등록한 서클과 앱으로 가져온 내용은 남습니다.',
+      delAccBody: '내 리스트(메모와 ★ 포함), 웹판 "지도 루트"에 저장한 루트, 로그인 정보를 서버에서 삭제합니다. 되돌릴 수 없습니다. 모두의 DB에 등록한 서클과 앱으로 가져온 내용은 남습니다.',
       delAccGo: '삭제',
       delSure: '한 번 더 누르면 삭제됩니다',
       delAccDone: '계정과 리스트를 삭제했습니다',
@@ -784,7 +784,7 @@
       logout: 'Se déconnecter',
       delAcc: 'Supprimer le compte et la liste',
       delAccTitle: 'Supprimer le compte et la liste',
-      delAccBody: 'Votre liste (notes et ★ compris) et votre connexion sont supprimées du serveur. Action irréversible. Les cercles ajoutés à la base commune et ce qui a été importé dans l\'appli sont conservés.',
+      delAccBody: 'Votre liste (notes et ★ compris), les itinéraires enregistrés dans la carte d\'itinéraire web et votre connexion sont supprimés du serveur. Action irréversible. Les cercles ajoutés à la base commune et ce qui a été importé dans l\'appli sont conservés.',
       delAccGo: 'Supprimer',
       delSure: 'Touchez encore pour supprimer',
       delAccDone: 'Compte et liste supprimés',
@@ -942,15 +942,22 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideOv(); });
 
-  /* App Store のキャンペーン計測（R61）＝ct=circledb。analytics.js は ct 済みのリンクを触らない。 */
+  /* App Store のキャンペーン計測（R61）＝ct=circledb。analytics.js は ct 済みのリンクを触らない。
+   * Rev848: ページ URL に ?src= があればそれを優先する（X 広告・LP など送客元ごとに分けて数える＝analytics.js の defaultCt と同じ考え）。
+   *   値は英数字・_・- の 40 字までに削る（ct はそのまま App Store Connect に載る）。 */
   function tagStoreLinks() {
+    var ct = 'circledb';
+    try {
+      var s = (new URLSearchParams(location.search).get('src') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+      if (s) ct = s;
+    } catch (e) { /* 読めなければ既定のまま */ }
     var links = document.querySelectorAll('a[href*="apps.apple.com"]');
     for (var i = 0; i < links.length; i++) {
       var u;
       try { u = new URL(links[i].href); } catch (e) { continue; }
       if (u.searchParams.has('ct')) continue;
       u.searchParams.set('pt', '128997588');
-      u.searchParams.set('ct', 'circledb');
+      u.searchParams.set('ct', ct);
       u.searchParams.set('mt', '8');
       links[i].href = u.toString();
     }
@@ -1261,11 +1268,23 @@
     sb.rpc('delete_my_web_account').then(function (res) {
       if (res.error) throw res.error;
       var kind = res.data;
+      var delUid = user && user.id ? String(user.id) : ''; // signOut 後に user が空になる前に控える
       hideOv();
       lsDel(LS_LIST);
       quietSignOut = true;
       return sb.auth.signOut({ scope: 'local' }).catch(function () { /* アカウントごと消えた後は失敗してよい */ }).then(function () {
         lsDel(AUTH_KEY);
+        // Rev848: 同じ端末のウェブ版「地図ルート」の手元の写し（ログイン・この利用者のルート下書き）も消す。
+        //   サーバー側は delete_my_web_account が web_route_plans ごと消している＝手元だけ残ると「消したのに出る」。
+        try {
+          // キーの形は route.js の AUTH_KEY / planKey（'torehan.route.plan.v1:u_<uid>:<イベント>'）と同じ。
+          var pre = delUid ? 'torehan.route.plan.v1:u_' + delUid + ':' : '';
+          for (var i = localStorage.length - 1; i >= 0; i--) {
+            var k = localStorage.key(i);
+            if (!k) continue;
+            if (k === 'torehan.route.auth' || (pre && k.indexOf(pre) === 0)) localStorage.removeItem(k);
+          }
+        } catch (e) { /* 保存領域が使えない端末では何もしない */ }
         toast(tr(kind === 'list_only' ? 'delAccListOnly' : 'delAccDone'));
       });
     }).catch(function () { toast(tr('saveErr')); }).then(function () {

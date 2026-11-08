@@ -75,15 +75,22 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideOv(); });
 
-  /* App Store のキャンペーン計測（R61）＝ct=routemap。analytics.js は ct 済みのリンクを触らない。 */
+  /* App Store のキャンペーン計測（R61）＝ct=routemap。analytics.js は ct 済みのリンクを触らない。
+   * Rev848: ページ URL に ?src= があればそれを優先する（X 広告・LP など送客元ごとに分けて数える＝analytics.js の defaultCt と同じ考え）。
+   *   値は英数字・_・- の 40 字までに削る（ct はそのまま App Store Connect に載る）。 */
   function tagStoreLinks() {
+    var ct = 'routemap';
+    try {
+      var s = (new URLSearchParams(location.search).get('src') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+      if (s) ct = s;
+    } catch (e) { /* 読めなければ既定のまま */ }
     var links = document.querySelectorAll('a[href*="apps.apple.com"]');
     for (var i = 0; i < links.length; i++) {
       var u;
       try { u = new URL(links[i].href); } catch (e) { continue; }
       if (u.searchParams.has('ct')) continue;
       u.searchParams.set('pt', '128997588');
-      u.searchParams.set('ct', 'routemap');
+      u.searchParams.set('ct', ct);
       u.searchParams.set('mt', '8');
       links[i].href = u.toString();
     }
@@ -1485,7 +1492,9 @@
     $('sErr').hidden = true;
     $('sAsk').hidden = false; $('sDone').hidden = true;
     $('sGo').disabled = false;
-    if (raw.length > RC.MAX_MARKS) { sendErr('書き込みが ' + raw.length + ' 本あります。アプリへ送れるのは 1 つの地図に ' + RC.MAX_MARKS + ' 本までです。ペンを減らしてください。'); $('sGo').disabled = true; }
+    // Rev848: 判定は実際に送る中身（sanitize 後）で数える＝サーバー（0161）が数えるのも送った配列。
+    if (!sendMarks.length) { sendErr('送れる書き込みがありません。'); $('sGo').disabled = true; }
+    else if (sendMarks.length > RC.MAX_MARKS) { sendErr('書き込みが ' + sendMarks.length + ' 本あります。アプリへ送れるのは 1 つの地図に ' + RC.MAX_MARKS + ' 本までです。ペンを減らしてください。'); $('sGo').disabled = true; }
     else if (RC.segmentCount(sendMarks) > RC.MAX_SEGMENTS) { sendErr('書き込みが多すぎてアプリへ送れません。ペンを減らしてください。'); $('sGo').disabled = true; }
     showOv('sOv');
   });

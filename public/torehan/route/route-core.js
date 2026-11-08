@@ -272,12 +272,32 @@
 
   var DATE_RE = /\d{4}\s*[-/年.]\s*\d{1,2}\s*[-/月.]\s*\d{1,2}\s*日?|\d{1,2}\s*[/月]\s*\d{1,2}\s*日?|\d{1,2}:\d{2}/g;
   // コミケの回（C108・c107）・「コミケ108」など、イベントを指す語（区切り無しの 3 桁だけ＝「C12」はスペース番号として残す）
-  var EVENT_WORD_RE = /(?<![A-Za-z0-9])[Cc]\d{3}(?![0-9])|コミケ\s*\d{2,3}|コミックマーケット\s*\d{2,3}/g;
+  // Rev848: 後読み (?<!…) は iOS 16.3 以前の Safari で構文エラー＝このファイル全体が読めなくなる。
+  //   「直前の 1 文字がこれなら外す」は matchAll で確かめる（外したら 1 文字だけ進めて探し直す＝後読みと同じ結果）。
+  function matchAll(re, s, badPrev) {
+    var out = [], m;
+    re.lastIndex = 0;
+    while ((m = re.exec(s))) {
+      if (badPrev && m.index > 0 && badPrev.test(s.charAt(m.index - 1))) { re.lastIndex = m.index + 1; continue; }
+      out.push(m);
+      if (!m[0].length) re.lastIndex++;
+    }
+    return out;
+  }
+  function blankMatches(s, ms) {
+    for (var i = ms.length - 1; i >= 0; i--) s = s.slice(0, ms[i].index) + ' '.repeat(ms[i][0].length) + s.slice(ms[i].index + ms[i][0].length);
+    return s;
+  }
+  var EVENT_C_RE = /[Cc]\d{3}(?![0-9])/g;
+  var ALNUM_PREV = /[A-Za-z0-9]/;
+  var EVENT_WORD_RE = /コミケ\s*\d{2,3}|コミックマーケット\s*\d{2,3}/g;
   var HALL_RE = /(東|西|南|北)\s*([1-9])?(?:\s*ホール)?/g;
   // 列（英字・かな 1〜2 字）＋任意の区切り＋番号＋ab。前後が英字・かなの続きなら拾わない（単語の一部を読まない）。
-  var LOC_ALPHA_RE = /(?<![A-Za-zぁ-ゖァ-ヺ])([A-Za-zぁ-ゖァ-ヺ]{1,2})\s*(-|ー|・)?\s*0*(\d{1,3})\s*(ab|a|b|AB|A|B)?(?![0-9A-Za-z])/g;
+  var LOC_ALPHA_PREV = /[A-Za-zぁ-ゖァ-ヺ]/;
+  var LOC_ALPHA_RE = /([A-Za-zぁ-ゖァ-ヺ]{1,2})\s*(-|ー|・)?\s*0*(\d{1,3})\s*(ab|a|b|AB|A|B)?(?![0-9A-Za-z])/g;
   // 数字の列（GSF・SSF など）は区切りの「-」が必須（日付・個数と取り違えない）。
-  var LOC_NUM_RE = /(?<![0-9])(\d{1,2})\s*-\s*0*(\d{1,3})\s*(ab|a|b|AB|A|B)?(?![0-9])/g;
+  var LOC_NUM_PREV = /[0-9]/;
+  var LOC_NUM_RE = /(\d{1,2})\s*-\s*0*(\d{1,3})\s*(ab|a|b|AB|A|B)?(?![0-9])/g;
 
   function lookup(index, col, spot) {
     var hits = index.exact.get(col + '|' + spot);
@@ -312,11 +332,12 @@
       if (!index) { failed.push({ line: line, reason: day + '日目の地図がありません' }); continue; }
       var body = line.replace(DATE_RE, ' ').replace(/[1-9]\s*日目|初日|最終日|day\s*[1-9]|[(（]\s*[月火水木金土日](?:曜日?)?\s*[)）]|[月火水木金土日]曜日?/gi, ' ');
       // イベント名（C108・DF64 など）をスペース番号と読まない
+      body = blankMatches(body, matchAll(EVENT_C_RE, body, ALNUM_PREV));
       body = body.replace(EVENT_WORD_RE, function (w) { return ' '.repeat(w.length); });
       (ctx.ignoreWords || []).forEach(function (w) {
         if (!w) return;
-        var re = new RegExp('(?<![A-Za-z0-9])' + String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9])', 'gi');
-        body = body.replace(re, function (x) { return ' '.repeat(x.length); });
+        var re = new RegExp(String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9])', 'gi');
+        body = blankMatches(body, matchAll(re, body, ALNUM_PREV));
       });
       // ホール名（東7・西・南1 など）。位置を覚えておき、その直後のスペース番号にだけ効かせる。
       var halls = [], hm;
@@ -328,10 +349,8 @@
         var h = halls[hi];
         bodyNoHall = bodyNoHall.slice(0, h.at) + ' '.repeat(h.end - h.at) + bodyNoHall.slice(h.end);
       }
-      LOC_ALPHA_RE.lastIndex = 0;
-      while ((m = LOC_ALPHA_RE.exec(bodyNoHall))) cand.push({ at: m.index, len: m[0].length, col: m[1], spot: +m[3], ab: (m[4] || '').toLowerCase(), dash: !!m[2] });
-      LOC_NUM_RE.lastIndex = 0;
-      while ((m = LOC_NUM_RE.exec(bodyNoHall))) cand.push({ at: m.index, len: m[0].length, col: m[1], spot: +m[2], ab: (m[3] || '').toLowerCase(), dash: true });
+      matchAll(LOC_ALPHA_RE, bodyNoHall, LOC_ALPHA_PREV).forEach(function (m) { cand.push({ at: m.index, len: m[0].length, col: m[1], spot: +m[3], ab: (m[4] || '').toLowerCase(), dash: !!m[2] }); });
+      matchAll(LOC_NUM_RE, bodyNoHall, LOC_NUM_PREV).forEach(function (m) { cand.push({ at: m.index, len: m[0].length, col: m[1], spot: +m[2], ab: (m[3] || '').toLowerCase(), dash: true }); });
       var reason = '', missReason = '';
       cand.forEach(function (c) {
         if (!c.spot) return;
