@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>サークルDB｜同人サークルを探して とれはんっ！に取り込み</title>
-<meta name="description" content="とれはんっ！のサークルDBをウェブで。みんなで育てる同人サークルの台帳から、サークル名・サークル主・𝕏 の ID で探して、アプリにまとめて取り込めます。𝕏 のまとめて検索とサークルの追加も無料。">
+<meta name="description" content="とれはんっ！のサークルDBをウェブで。みんなで育てる同人サークルの台帳から、サークル名・サークル主・𝕏 の ID で探して、アプリにまとめて取り込めます。自分のリストの 𝕏 まとめて検索とサークルの追加も無料。">
 <link rel="canonical" href="https://rurifukuro.github.io/torehan/circle-db/">
 <link rel="icon" href="/icon.png">
 <meta property="og:type" content="website">
@@ -35,6 +35,9 @@
        ・NG ワード  … アプリ `src/config/contentFilter.ts` の BANNED_WORDS を **生成で写す**（下の GENERATED 区画・手で直さない）。
                        同期: とれはんっ！リポジトリで `npm run sync:web-ngwords`／検査: `npm run check:web-ngwords`。
        ・𝕏 まとめて検索 … `src/utils/bulkXSearch.ts` と同じ（20 件ずつ・from:a OR from:b・語は日本語のまま）。
+                       **自分のリストのタブだけ**（アプリも端末内のサークルDB＝CircleMasterScreen にしか無い）。
+                       Rev884＝2026-11-08 ユーザー「みんなのDBの方はXまとめて検索できないようにして／これはあなたの間違った改修の名残なので、
+                       アプリと同じでXまとめて検索は自分のリストだけ」。みんなのDBのタブではボタンを出さない・押す処理も動かない。
        ・取り込み上限 … アプリ `CircleDbImportLinkListener.tsx` の `CIRCLE_DB_IMPORT_MAX` と同じ 30 件。
        ・通報       … アプリと同じお問い合わせフォーム（src/config/contact.ts の CONTACT_FORM_URL）。
 
@@ -226,7 +229,7 @@
     <button class="chip on" id="sortKana" type="button">五十音順</button>
     <button class="chip" id="sortNew" type="button">更新が新しい順</button>
     <button class="chip" id="favOnly" type="button" hidden></button>
-    <button class="chip x" id="bulkx" type="button" disabled>𝕏 まとめて検索</button>
+    <button class="chip x" id="bulkx" type="button" disabled hidden>𝕏 まとめて検索</button>
     <span class="count" id="count"></span>
   </div>
   <p class="note" id="t_note">💡 サークルDBはイベントをまたいで使い回すサークルの台帳です（配置番号は入っていません）。</p>
@@ -1538,6 +1541,7 @@
   }
 
   function bulkIds() {
+    if (tab !== 'mine') return [];  // Rev884: まとめて検索は自分のリストだけ
     var s = cur();
     var src = s.sel.length ? s.sel.map(function (id) { return itemById(s, id); }).filter(Boolean) : s.shown;
     var seen = {}, out = [];
@@ -1562,6 +1566,7 @@
       setText('toMine', tr('toMineSel', { n: n }));
     }
     var bx = $('bulkx');
+    bx.hidden = tab !== 'mine';  // Rev884: みんなのDBでは出さない（disabled で残さない）
     var cnt = bulkIds().length;
     bx.textContent = tr('bxBtn', { n: cnt });
     bx.disabled = cnt === 0;
@@ -1570,6 +1575,7 @@
   function setTab(t) {
     if (tab === t) return;
     tab = t;
+    if (t !== 'mine' && openOv === $('bxOv')) hideOv();  // Rev884: まとめて検索を開いたまま みんなのDB へ移ったら閉じる
     lsSet(LS_TAB, t);
     try { window.scrollTo(0, 0); } catch (e) { /* 何もしない */ }
     if (t === 'all' && !S.all.loaded && !S.all.loading) { loadAll(); return; }
@@ -1715,9 +1721,10 @@
   });
   $('clr').addEventListener('click', function () { cur().sel = []; render(); });
 
-  /* ---- 𝕏 まとめて検索（全員無料・アプリと同じ作り） ---- */
+  /* ---- 𝕏 まとめて検索（全員無料・アプリと同じ作り・自分のリストのタブだけ＝Rev884） ---- */
   var bxWord = 'none';
   function renderBx() {
+    if (tab !== 'mine') return;
     var ids = bulkIds();
     setText('bxNote', tr(cur().sel.length ? 'bxNoteSel' : 'bxNoteAll', { n: ids.length, size: BULK_X_CHUNK }));
     var wv = $('bxWords'); wv.textContent = '';
@@ -1738,7 +1745,7 @@
       ch.appendChild(a);
     }
   }
-  $('bulkx').addEventListener('click', function () { renderBx(); showOv('bxOv'); });
+  $('bulkx').addEventListener('click', function () { if (tab !== 'mine') return; renderBx(); showOv('bxOv'); });
 
   /* ---- サークルの追加・編集
      all  … みんなのDB に登録するだけ（従来どおり・アプリ registerMasterCircle と同じ手順・既存行は空いている 𝕏 ID を補うだけ）
