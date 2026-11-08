@@ -1276,13 +1276,18 @@
         lsDel(AUTH_KEY);
         // Rev848: 同じ端末のウェブ版「地図ルート」の手元の写し（ログイン・この利用者のルート下書き）も消す。
         //   サーバー側は delete_my_web_account が web_route_plans ごと消している＝手元だけ残ると「消したのに出る」。
+        // 保存されたログイン情報（supabase-js の session JSON）の利用者IDを読む。読めなければ ''。
+        function storedAuthUid(key) {
+          try { var o = JSON.parse(localStorage.getItem(key) || 'null'); var u = o && (o.user || (o.currentSession && o.currentSession.user)); return u && u.id ? String(u.id) : ''; } catch (e) { return ''; }
+        }
         try {
           // キーの形は route.js の AUTH_KEY / planKey（'torehan.route.plan.v1:u_<uid>:<イベント>'）と同じ。
           var pre = delUid ? 'torehan.route.plan.v1:u_' + delUid + ':' : '';
           for (var i = localStorage.length - 1; i >= 0; i--) {
             var k = localStorage.key(i);
             if (!k) continue;
-            if (k === 'torehan.route.auth' || (pre && k.indexOf(pre) === 0)) localStorage.removeItem(k);
+            // Rev849（R2 V-8）: 地図ルート側のログインは「消したアカウントのもの」の時だけ消す（別の人のログインは残す）。
+            if ((k === 'torehan.route.auth' && delUid && storedAuthUid(k) === delUid) || (pre && k.indexOf(pre) === 0)) localStorage.removeItem(k);
           }
         } catch (e) { /* 保存領域が使えない端末では何もしない */ }
         toast(tr(kind === 'list_only' ? 'delAccListOnly' : 'delAccDone'));
@@ -1624,7 +1629,11 @@
     var notes = extra ? extra.notes.slice(0, ids.length) : null;
     if (isMobile()) {
       var link = appLink(ids, fav, notes);
-      if (link.cut) toast(tr('notesCut'));
+      /* Rev849（R2 U-5）: 「送れない行がある」と「メモが長い」を1回のトーストにまとめる（続けて出すと前の方が上書きされて見えない） */
+      var msgs = [];
+      if (extra && extra.pre) msgs.push(extra.pre);
+      if (link.cut) msgs.push(tr('notesCut'));
+      if (msgs.length) toast(msgs.join(' ／ '));
       /* 本人のタップでアプリを開く。1.6 秒たってもページが前面のままなら、開かなかったとみなしてストアを案内する */
       var t0 = Date.now();
       var timer = setTimeout(function () {
@@ -1636,6 +1645,7 @@
       location.href = link.url;
       return;
     }
+    if (extra && extra.pre) toast(extra.pre);
     currentRelay = relayLink(ids, fav);
     var list = extra ? extra.names.slice(0, ids.length) : namesOf(ids);
     setText('qrBody', tr('qrBody', { n: ids.length }));
@@ -1653,9 +1663,10 @@
   function importMine(ids) {
     var es = ids.map(function (id) { return findMine(id); }).filter(Boolean);
     var ok = es.filter(function (e) { return !!e.mid; });
-    if (ok.length < es.length) toast(tr('noMaster'));
-    if (!ok.length) return;
+    var pre = ok.length < es.length ? tr('noMaster') : '';
+    if (!ok.length) { if (pre) toast(pre); return; }
     startImport(ok.map(function (e) { return e.mid; }), {
+      pre: pre,
       fav: ok.map(function (e) { return e.fav ? '1' : '0'; }).join(''),
       notes: ok.map(function (e) { return e.notes; }),
       names: ok

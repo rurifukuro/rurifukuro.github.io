@@ -290,7 +290,8 @@
   }
   var EVENT_C_RE = /[Cc]\d{3}(?![0-9])/g;
   var ALNUM_PREV = /[A-Za-z0-9]/;
-  var EVENT_WORD_RE = /コミケ\s*\d{2,3}|コミックマーケット\s*\d{2,3}/g;
+  // Rev849（R2 V-2）: 直後が区切り（-）の数字は回ではなくスペース番号（「コミケ 12-34」の 12）＝拾わない。
+  var EVENT_WORD_RE = /(?:コミケ|コミックマーケット)\s*\d{2,3}(?![-－‐−ー])/g;
   var HALL_RE = /(東|西|南|北)\s*([1-9])?(?:\s*ホール)?/g;
   // 列（英字・かな 1〜2 字）＋任意の区切り＋番号＋ab。前後が英字・かなの続きなら拾わない（単語の一部を読まない）。
   var LOC_ALPHA_PREV = /[A-Za-zぁ-ゖァ-ヺ]/;
@@ -332,8 +333,10 @@
       if (!index) { failed.push({ line: line, reason: day + '日目の地図がありません' }); continue; }
       var body = line.replace(DATE_RE, ' ').replace(/[1-9]\s*日目|初日|最終日|day\s*[1-9]|[(（]\s*[月火水木金土日](?:曜日?)?\s*[)）]|[月火水木金土日]曜日?/gi, ' ');
       // イベント名（C108・DF64 など）をスペース番号と読まない
-      body = blankMatches(body, matchAll(EVENT_C_RE, body, ALNUM_PREV));
+      // Rev849（R2 V-2）: 「コミケ」の語を先に消す。C108 を先に空白にすると「コミケ C108 12-34」が
+      //   「コミケ      12-34」になり、「コミケ＋空白＋12」が回として読まれてスペース番号の 12 が消えていた。
       body = body.replace(EVENT_WORD_RE, function (w) { return ' '.repeat(w.length); });
+      body = blankMatches(body, matchAll(EVENT_C_RE, body, ALNUM_PREV));
       (ctx.ignoreWords || []).forEach(function (w) {
         if (!w) return;
         var re = new RegExp(String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9])', 'gi');

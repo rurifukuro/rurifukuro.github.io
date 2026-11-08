@@ -536,6 +536,12 @@
       quietSignOut = true;
       return sb.auth.signOut({ scope: 'local' }).catch(function () { /* アカウントごと消えた後は失敗してよい */ }).then(function () {
         lsDel(AUTH_KEY);
+        // Rev849（R2 V-8）: 同じ端末のサークルDB側のログインも、消したアカウントのものなら消す（サークルDB側の削除と対称）。
+        try {
+          var o = JSON.parse(localStorage.getItem('torehan.circledb.auth') || 'null');
+          var u = o && (o.user || (o.currentSession && o.currentSession.user));
+          if (u && String(u.id) === String(uid)) localStorage.removeItem('torehan.circledb.auth');
+        } catch (e) { /* 読めなければ触らない */ }
         toast(kind === 'list_only' ? '保存したルートとリストを削除しました（ゲームのアカウントは残っています）' : 'アカウントを削除しました');
       });
     }).catch(function () { toast('削除できませんでした。もう一度お試しください。'); }).then(function () {
@@ -1494,7 +1500,9 @@
     $('sGo').disabled = false;
     // Rev848: 判定は実際に送る中身（sanitize 後）で数える＝サーバー（0161）が数えるのも送った配列。
     if (!sendMarks.length) { sendErr('送れる書き込みがありません。'); $('sGo').disabled = true; }
-    else if (sendMarks.length > RC.MAX_MARKS) { sendErr('書き込みが ' + sendMarks.length + ' 本あります。アプリへ送れるのは 1 つの地図に ' + RC.MAX_MARKS + ' 本までです。ペンを減らしてください。'); $('sGo').disabled = true; }
+    // Rev849（R2 V-1）: sanitizeMarks は MAX_MARKS 本で切り詰める＝切った後の本数では超過を検出できず、
+    //   201 本目以降のペンが黙って落ちていた。超過は切る前の raw で数える。
+    else if (raw.length > RC.MAX_MARKS) { sendErr('書き込みが ' + raw.length + ' 本あります。アプリへ送れるのは 1 つの地図に ' + RC.MAX_MARKS + ' 本までです。ペンを減らしてください。'); $('sGo').disabled = true; }
     else if (RC.segmentCount(sendMarks) > RC.MAX_SEGMENTS) { sendErr('書き込みが多すぎてアプリへ送れません。ペンを減らしてください。'); $('sGo').disabled = true; }
     showOv('sOv');
   });
