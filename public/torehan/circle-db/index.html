@@ -396,7 +396,7 @@
       addErr: '登録できませんでした。時間をおいて、もう一度お試しください。', wait: '続けて登録するときは、少し待ってから押してください',
       repTitle: 'このサークルを通報', repBody: '「{name}」を運営に通報します。お問い合わせフォームが開くので、対象のサークル名と理由をご記入ください。', repGo: 'フォームを開く',
       rTitle: 'サークルDBの取り込み', rLead: '次の {n} 件を、とれはんっ！のサークルDBに取り込みます。', rLeadLoading: 'サークルを確認しています…', rOpen: 'とれはんっ！で開く',
-      backHint: '何も起きなかった場合は、最新版に更新してからもう一度押してください', rUpd: '何も起きない場合は、アプリを最新版に更新してからもう一度押してください',
+      backHint: '何も起きなかった場合は、アプリを最新版に更新してからもう一度押してください', rUpd: '何も起きない場合は、アプリを最新版に更新してからもう一度押してください',
       rNoApp: 'アプリをお持ちでない方・開かない方', rBack: 'サークルDBを見る', rMissing: '{n} 件はサーバーに見つかりませんでした。', rNone: 'リンクのサークルが見つかりませんでした。サークルDBで選び直してください。', rBad: 'リンクが正しくありません。サークルDBで選び直してください。',
       about: 'とれはんっ！について', contact: 'お問い合わせ', ownerBy: 'サークル主 {o}',
       tabMine: '自分のリスト（{n}）',
@@ -1008,7 +1008,7 @@
     var favFor = function (list) { return favOk ? list.map(function (h) { return favOf[h]; }).join('') : ''; };
     var open = $('r_open');
     if (!ids.length) {
-      setText('r_lead', tr('rBad')); open.hidden = true; return;
+      setText('r_lead', tr('rBad')); open.hidden = true; $('r_upd').hidden = true; return;
     }
     /* 読み込み時に自動で torehan:// へ飛ばさない（未インストール端末では OS のエラーだけが出る）＝本人のタップを起点にする */
     open.href = appLink(ids, favFor(ids)).url;
@@ -1022,7 +1022,7 @@
       var byId = {};
       (rows || []).forEach(function (r) { byId[shortId(r.id)] = r; });
       var found = ids.filter(function (h) { return byId[h]; });
-      if (!found.length) { setText('r_lead', tr('rNone')); open.hidden = true; return; }
+      if (!found.length) { setText('r_lead', tr('rNone')); open.hidden = true; $('r_upd').hidden = true; return; }
       setText('r_lead', tr('rLead', { n: found.length }));
       open.href = appLink(found, favFor(found)).url;
       var ul = $('r_names'); ul.textContent = '';
@@ -1662,7 +1662,9 @@
       var timer = setTimeout(function () {
         if (!document.hidden && Date.now() - t0 < 4000) showOv('openOv');
       }, 1600);
-      var cancel = function () { if (document.hidden) { clearTimeout(timer); armBackHint(); } };
+      /* Rev863（R1）: アプリが開かずページが前面のままだと、この登録が残り、あとでストアへ行って戻っただけでも
+         backHint が出ていた＝押してから 4 秒以内に隠れたときだけ「アプリへ切り替わった」とみなす（上の timer と同じ窓） */
+      var cancel = function () { if (document.hidden) { clearTimeout(timer); if (Date.now() - t0 < 4000) armBackHint(); } };
       document.addEventListener('visibilitychange', cancel, { once: true });
       window.addEventListener('pagehide', function () { clearTimeout(timer); }, { once: true });
       location.href = link.url;
