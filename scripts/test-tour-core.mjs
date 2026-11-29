@@ -115,14 +115,20 @@ test('届かない区間: 避けられる時は避ける・どの並びも届か
   assert.deepEqual(T.solveTour(4, island, {}), { ok: false, reason: 'unreachable' });
 });
 
-test('入力の検査: 1 つ・6 つは count／範囲外の開始・終わり／開始＝終わり', () => {
+test('入力の検査: 1 つは count・上限なし（6・20・40 も解く）／範囲外の開始・終わり／開始＝終わり', () => {
   const leg = () => 1;
   assert.equal(T.solveTour(1, leg).reason, 'count');
-  assert.equal(T.solveTour(6, leg).reason, 'count');
+  assert.equal(T.solveTour(2.5, leg).reason, 'count');
+  assert.equal(T.solveTour(Infinity, leg).reason, 'count');
+  for (const n of [6, 20, 40]) {
+    const r = T.solveTour(n, leg, { start: 0, end: n - 1 });
+    assert.equal(r.ok, true, `n=${n}`);
+    assert.equal(r.order.length, n);
+  }
   assert.equal(T.solveTour(5, leg, { start: 5 }).reason, 'start');
   assert.equal(T.solveTour(5, leg, { end: -1 }).reason, 'end');
   assert.equal(T.solveTour(5, leg, { start: 2, end: 2 }).reason, 'same-ends');
-  assert.equal(T.MAX_STOPS, 5);
+  assert.equal(T.MAX_STOPS, undefined); // 上限の定数そのものを無くした（2026-11-30 ユーザー決定）
 });
 
 test('区間の長さは 1 組 1 回だけ数える（a→b と b→a を共有）', () => {
@@ -253,8 +259,6 @@ test('開けない URL（受け取った値は信用しない）', () => {
   const c = (n) => SAMPLE.cells.concat([{ hall: '東1', col: 'ア', n: 1 }, { hall: '東1', col: 'ア', n: 2 }]).slice(0, n).map(T.cellText).map(encodeURIComponent).join(',');
   const cases = [
     ['', 'empty'],
-    [`#v=2&ev=c109&day=1&c=${c(6)}`, 'count-many'], // 6 つ以上は開けない（Web は 5 つまで＝作れない値）
-    [`#v=2&ev=c109&day=1&c=${c(7)}`, 'count-many'],
     [`#v=2&ev=c109&day=1&c=${c(1)}`, 'count-few'],
     [`#v=2&ev=c109&day=1&c=${c(3)}&name=x`, 'unknown-key'],
     [`#v=2&ev=c109&day=1&c=${c(3)}&code=ABC`, 'forbidden-key'],
@@ -274,15 +278,17 @@ test('開けない URL（受け取った値は信用しない）', () => {
     ['#v=2&ev=c109&day=1&c=東5-ト-0,東2-ナ-20', 'cell'],
     ['#v=2&ev=c109&day=1&c=東5-ト-42,%E0%A4%A', 'cell'],
     ['#v=2&ev=c109&day=1&c=' + encodeURIComponent('東5-ト-42-1') + ',東2-ナ-20', 'cell'],
-    ['#v=2&ev=c109&day=1&c=' + 'x'.repeat(1100), 'too-long'],
+    ['#v=2&ev=c109&day=1&c=' + 'x'.repeat(8200), 'too-long'],
   ];
   for (const [s, reason] of cases) assert.equal(T.parseTour(s).reason, reason, s);
+  // 上限なし：6 つ・7 つも開ける（旧 count-many は無くした）
+  for (const k of [6, 7]) assert.equal(T.parseTour(`#v=2&ev=c109&day=1&c=${c(k)}`).ok, true, `c(${k})`);
   assert.equal(T.parseTour(`#v=2&ev=c110&day=1&c=${c(3)}`, { events: ['C109'] }).reason, 'event');
   assert.equal(T.parseTour(`#v=2&ev=c109&day=1&c=${c(3)}`, { halls: ['東5', '東2'] }).reason, 'hall');
 });
 
-test('作れない中身は例外（6 つ・1 つ・重なり・回の形・日）', () => {
-  assert.throws(() => T.buildTourHash({ ...SAMPLE, cells: SAMPLE.cells.concat([{ hall: '東1', col: 'ア', n: 1 }]) }), /count-many/);
+test('作れない中身は例外（1 つ・重なり・回の形・日）・6 つは作れる', () => {
+  assert.equal(T.parseTour(T.buildTourHash({ ...SAMPLE, cells: SAMPLE.cells.concat([{ hall: '東1', col: 'ア', n: 1 }]) })).cells.length, 6);
   assert.throws(() => T.buildTourHash({ ...SAMPLE, cells: SAMPLE.cells.slice(0, 1) }), /count-few/);
   assert.throws(() => T.buildTourHash({ ...SAMPLE, cells: [SAMPLE.cells[0], SAMPLE.cells[0]] }), /duplicate/);
   assert.throws(() => T.buildTourHash({ ...SAMPLE, ev: 'CT158' }), /ev/);
@@ -296,6 +302,275 @@ test('禁じた語の検査そのものが効く（検出器の検査）', () =>
   assert.equal(T.hasForbiddenWords('torehan://routemap?x=1'), true);
   assert.equal(T.hasForbiddenWords('https://x/join/abc'), true);
   assert.equal(T.hasForbiddenWords('https://x/#v=2&c=1'), false);
+});
+
+// ════════════════════════════════════════════════════════════════════════
+//  上限なし（2026-11-30 ユーザー決定）：間が 8 つ以上の時の解き方
+// ════════════════════════════════════════════════════════════════════════
+/** 間だけを全部並べる総当たり（テストの基準・T.permute を使わない）。 */
+function bruteMid(n, leg, start, end) {
+  const mid = [...Array(n).keys()].filter((i) => i !== start && i !== end);
+  let best = Infinity;
+  const used = new Array(mid.length).fill(false);
+  const cur = [];
+  const rec = () => {
+    if (cur.length === mid.length) {
+      const order = [...(start !== undefined ? [start] : []), ...cur, ...(end !== undefined ? [end] : [])];
+      best = Math.min(best, T.orderLength(order, leg));
+      return;
+    }
+    for (let i = 0; i < mid.length; i++) if (!used[i]) { used[i] = true; cur.push(mid[i]); rec(); cur.pop(); used[i] = false; }
+  };
+  rec();
+  return best;
+}
+const lcg = (seed) => () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
+const checkOrder = (r, n, s, e) => {
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.order.length, n);
+  assert.equal(new Set(r.order).size, n);
+  assert.ok(r.order.every((x) => x >= 0 && x < n && Math.floor(x) === x));
+  if (s !== undefined) assert.equal(r.order[0], s);
+  if (e !== undefined) assert.equal(r.order[n - 1], e);
+};
+
+test('解き方の切り替え: 間 7 まで＝全部試す／13 まで＝厳密／14 から＝近似（両端固定・片方・決めない）', () => {
+  const rnd = lcg(11);
+  const pts = Array.from({ length: 20 }, () => [rnd() * 500, rnd() * 300]);
+  const leg = euclid(pts);
+  const want = (mid) => (mid <= T.PERMUTE_MAX ? 'all' : mid <= T.EXACT_MAX ? 'exact' : 'approx');
+  assert.equal(T.PERMUTE_MAX, 7);
+  assert.equal(T.EXACT_MAX, 13);
+  for (const n of [7, 8, 9, 10, 13, 14, 15, 16, 20]) {
+    for (const [o, fixed] of [[{ start: 0, end: n - 1 }, 2], [{ start: 0 }, 1], [{ end: n - 1 }, 1], [{}, 0]]) {
+      const r = T.solveTour(n, leg, o);
+      checkOrder(r, n, o.start, o.end);
+      assert.equal(r.method, want(n - fixed), `n=${n} ${JSON.stringify(o)}`);
+      if (r.method === 'all') { assert.ok(r.tried > 0); assert.ok(Array.isArray(r.lengths)); }
+      else { assert.equal(r.tried, null); assert.equal(r.lengths, null); }
+      assert.ok(Math.abs(r.meters - T.orderLength(r.order, leg)) < 1e-6);
+    }
+  }
+});
+
+test('厳密（間 8〜9）＝総当たりと同じ長さ（乱数の点・両端固定／開始だけ／終わりだけ／決めない）', () => {
+  const rnd = lcg(29);
+  let k = 0;
+  for (const [n, mk] of [[10, (n) => ({ start: 0, end: n - 1 })], [10, (n) => ({ start: 3, end: 7 })], [9, () => ({ start: 2 })], [9, (n) => ({ end: n - 1 })], [9, () => ({})], [10, (n) => ({ start: 0, end: n - 1 })], [11, () => ({ start: 5, end: 1 })]]) {
+    const pts = Array.from({ length: n }, () => [rnd() * 500, rnd() * 300]);
+    const leg = euclid(pts);
+    const o = mk(n);
+    const r = T.solveTour(n, leg, o);
+    checkOrder(r, n, o.start, o.end);
+    assert.equal(r.method, 'exact');
+    assert.ok(Math.abs(r.meters - bruteMid(n, leg, o.start, o.end)) < 1e-6, `case ${k} n=${n}`);
+    k++;
+  }
+});
+
+test('近似（間 14 以上）: 形は正しい・厳密より短くはならない・厳密の 1.15 倍以内（乱数の点）', () => {
+  const rnd = lcg(53);
+  let worst = 1;
+  for (let k = 0; k < 12; k++) {
+    const n = 16 + (k % 3); // 間 14〜16（Held-Karp を直接呼んで基準にできる大きさ）
+    const pts = Array.from({ length: n }, () => [rnd() * 500, rnd() * 300]);
+    const leg = euclid(pts);
+    const r = T.solveTour(n, leg, { start: 0, end: n - 1 });
+    checkOrder(r, n, 0, n - 1);
+    assert.equal(r.method, 'approx');
+    const mid = [...Array(n).keys()].slice(1, n - 1);
+    const ex = T.orderLength([0, ...T.heldKarp(leg, mid, 0, n - 1), n - 1], leg);
+    assert.ok(r.meters >= ex - 1e-6, `k=${k}`);
+    worst = Math.max(worst, r.meters / ex);
+  }
+  // 2026-11-30 実測：この 12 組でいちばん離れた比は 1.111（アプリ tour.ts の近似と同じ解き方＝下のテストで突き合わせ）
+  assert.ok(worst <= 1.15, `いちばん離れた比 ${worst}`);
+});
+
+// 近似の答えのすぐ近く（区間を逆にする／1〜3 か所を別の所へ移す・逆向きも）に、もっと短い並びが残っていないこと。
+// 長さはテスト側の orderLength で数え直す（改善の中の差分の数え方とは別に）＝終わりや開始を見落とす誤りを捕まえる。
+test('近似: 答えの近くにもっと短い並びが残っていない（逆にする・1〜3 か所を移す／両端固定・開始だけ・終わりだけ・決めない）', () => {
+  const rnd = lcg(71);
+  const shapes = [(n) => ({ start: 0, end: n - 1 }), (n) => ({ start: 4, end: 9 }), () => ({ start: 0 }), (n) => ({ end: n - 1 }), () => ({})];
+  let checked = 0;
+  for (let k = 0; k < 40; k++) {
+    const n = 16 + (k % 13);
+    const pts = Array.from({ length: n }, () => [rnd() * 500, rnd() * 300]);
+    const leg = euclid(pts);
+    const o = shapes[k % shapes.length](n);
+    const r = T.solveTour(n, leg, o);
+    checkOrder(r, n, o.start, o.end);
+    assert.equal(r.method, 'approx');
+    const L = T.orderLength(r.order, leg);
+    const lo = o.start === undefined ? 0 : 1, hi = o.end === undefined ? n - 1 : n - 2;
+    const shorter = (cand, what) => assert.ok(T.orderLength(cand, leg) >= L - 1e-6, `k=${k} ${JSON.stringify(o)} ${what}`);
+    for (let i = lo; i <= hi; i++) for (let j = i + 1; j <= hi; j++) {
+      const c = r.order.slice();
+      for (let a = i, b = j; a < b; a++, b--) [c[a], c[b]] = [c[b], c[a]];
+      shorter(c, `逆 ${i}..${j}`);
+      checked++;
+    }
+    for (let len = 1; len <= 3; len++) for (let i = lo; i + len - 1 <= hi; i++) {
+      const seg = r.order.slice(i, i + len);
+      const rest = r.order.slice(0, i).concat(r.order.slice(i + len));
+      const top = rest.length - (o.end === undefined ? 0 : 1);
+      for (let p = lo; p <= top; p++) {
+        if (p === i) continue;
+        for (const s of [seg, seg.slice().reverse()]) {
+          shorter(rest.slice(0, p).concat(s, rest.slice(p)), `移す ${i}+${len}→${p}`);
+          checked++;
+        }
+      }
+    }
+  }
+  assert.ok(checked > 10000, `数えた並び ${checked}`);
+});
+
+test('近似はアプリ tour.ts の solveOrder（開始だけ固定）と同じ長さ（TOREHAN_APP_DIR がある時・乱数 200 組）', { skip: APP ? false : 'TOREHAN_APP_DIR が無い' }, async () => {
+  const app = await appImport('src/utils/route/tour.ts');
+  assert.equal(app.EXACT_MAX, T.EXACT_MAX);
+  const rnd = lcg(53);
+  for (let k = 0; k < 200; k++) {
+    const n = 16 + (k % 15);
+    const pts = Array.from({ length: n }, () => [rnd() * 500, rnd() * 300]);
+    const M = pts.map((a) => pts.map((b) => Math.hypot(a[0] - b[0], a[1] - b[1])));
+    const leg = (i, j) => M[i][j];
+    const mine = T.solveTour(n, leg, { start: 0 });
+    assert.equal(mine.method, 'approx');
+    const ao = app.solveOrder(M, [...Array(n).keys()].slice(1), 0);
+    assert.ok(Math.abs(T.orderLength([0, ...ao], leg) - mine.meters) < 1e-6, `k=${k}`);
+  }
+});
+
+test('近似: 一直線に並んだ 40 か所は端から端へ（並べ替えた入力でも一番短い）', () => {
+  const rnd = lcg(5);
+  const xs = Array.from({ length: 40 }, (_, i) => i * 10);
+  for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; }
+  const leg = (i, j) => Math.abs(xs[i] - xs[j]);
+  const s = xs.indexOf(0), e = xs.indexOf(390);
+  const r = T.solveTour(40, leg, { start: s, end: e });
+  checkOrder(r, 40, s, e);
+  assert.equal(r.method, 'approx');
+  assert.equal(r.meters, 390);
+  const free = T.solveTour(40, leg, {});
+  assert.equal(free.meters, 390);
+});
+
+test('上限なしでも届かない区間: 避けられる時は避ける・離れ小島は unreachable（厳密・近似とも）', () => {
+  const line = (i, j) => Math.abs(i - j) * 10;
+  for (const n of [10, 20]) {
+    const cut = (i, j) => ((i === 3 && j === 4) || (i === 4 && j === 3) ? Infinity : line(i, j));
+    const r = T.solveTour(n, cut, { start: 0, end: n - 1 });
+    checkOrder(r, n, 0, n - 1);
+    assert.ok(isFinite(r.meters), `n=${n}`);
+    for (let i = 1; i < n; i++) assert.ok(isFinite(cut(r.order[i - 1], r.order[i])));
+    const island = (i, j) => (i === 5 || j === 5 ? null : line(i, j));
+    assert.deepEqual(T.solveTour(n, island, { start: 0, end: n - 1 }), { ok: false, reason: 'unreachable' }, `n=${n}`);
+    assert.deepEqual(T.solveTour(n, island, {}), { ok: false, reason: 'unreachable' }, `n=${n}`);
+  }
+});
+
+test('URL: 40 か所も作って読める・約 300 か所まで入る・入りきらない時は作らない（too-long）', () => {
+  const cells = (k) => Array.from({ length: k }, (_, i) => ({ hall: '東' + (1 + (i % 7)), col: 'アイウエオカキクケコ'[Math.floor(i / 7) % 10], n: 1 + Math.floor(i / 70), suffix: '' }));
+  for (const k of [40, 300]) {
+    const plan = { ev: 'C109', day: 1, ends: true, cells: cells(k) };
+    const r = T.parseTour(T.buildTourHash(plan));
+    assert.equal(r.ok, true, `k=${k} ${r.reason}`);
+    assert.deepEqual(r.cells, plan.cells);
+    assert.equal(T.parseTour(T.buildAppUrl(plan)).ok, true);
+  }
+  assert.throws(() => T.buildTourHash({ ev: 'C109', day: 1, cells: cells(400) }), /too-long/);
+});
+
+// ════════════════════════════════════════════════════════════════════════
+//  入力 2 つ（サークル配置・サークル名）
+// ════════════════════════════════════════════════════════════════════════
+const HALLS = ['東1', '東2', '東5', '東7', '西1', '西2', '南1'];
+const ON_MAP = new Set(['東5-ト-42', '東5-ト-42a', '東7-A-1', '南1-a-15', '東5-3-25', '西2-あ-66', '東1-ア-10']);
+const OPTS = { halls: HALLS, hasCell: (c) => ON_MAP.has(`${c.hall}-${c.col}-${c.n}${c.suffix}`) };
+
+test('配置の読み方: 空白・ダッシュ・全角・0 詰め・長音のゆれを読む（列の大文字・小文字は分ける）', () => {
+  const cases = [
+    ['東5 ト-42', { hall: '東5', col: 'ト', n: 42, suffix: '' }],
+    ['東5ト42', { hall: '東5', col: 'ト', n: 42, suffix: '' }],
+    ['東5-ト-42', { hall: '東5', col: 'ト', n: 42, suffix: '' }],
+    ['  東5  ト - 042 ', { hall: '東5', col: 'ト', n: 42, suffix: '' }],
+    ['東５　ト－４２ａ', { hall: '東5', col: 'ト', n: 42, suffix: 'a' }],
+    ['東5 トー42', { hall: '東5', col: 'ト', n: 42, suffix: '' }],
+    ['東5 ト―42', { hall: '東5', col: 'ト', n: 42, suffix: '' }],
+    ['東5 ﾄ-42', { hall: '東5', col: 'ト', n: 42, suffix: '' }],
+    ['東7 A-01', { hall: '東7', col: 'A', n: 1, suffix: '' }],
+    ['南1 a-15', { hall: '南1', col: 'a', n: 15, suffix: '' }],
+    ['東5 3-25', { hall: '東5', col: '3', n: 25, suffix: '' }],
+    ['西2あ66', { hall: '西2', col: 'あ', n: 66, suffix: '' }],
+  ];
+  for (const [s, cell] of cases) {
+    const r = T.readEntry(s, '', OPTS);
+    assert.equal(r.ok, true, `${s} → ${JSON.stringify(r)}`);
+    assert.deepEqual(r.entry.cell, cell, s);
+  }
+  // 東7「A」と南1「a」は別の列（大文字に寄せない）
+  assert.equal(T.readEntry('南1 A-15', '', OPTS).reason, 'not-on-map');
+});
+
+test('配置を読まない時: 空・館が違う・形が違う・後ろに余り・番号 0・マップに無い', () => {
+  const cases = [
+    ['', 'place-empty'], ['   ', 'place-empty'], [null, 'place-empty'],
+    ['東9 ア-10', 'hall'], ['ア-10', 'hall'], ['東 ア-10', 'hall'],
+    ['東5 ト-42 おまけ', 'cell'], ['東5 ト-42c', 'cell'], ['東5 ト', 'cell'], ['東5 42', 'cell'], ['東5 ト-0', 'cell'], ['東5 ト-12345', 'cell'],
+    ['東1 ア-99', 'not-on-map'],
+  ];
+  for (const [s, reason] of cases) assert.equal(T.readEntry(s, '見本', OPTS).reason, reason, String(s));
+  // hasCell が無い時はマップの検査をしない（形だけ）
+  assert.equal(T.readEntry('東1 ア-99', '', { halls: HALLS }).ok, true);
+});
+
+test('サークル名: なくても可・制御文字と見えない記号を外す・空白をまとめる・40 字で切る（絵文字を割らない）', () => {
+  const name = (s) => T.readEntry('東5 ト-42', s, OPTS).entry.name;
+  assert.equal(name(''), '');
+  assert.equal(name(undefined), '');
+  assert.equal(name('  見本\nサークル\u0000G  '), '見本 サークルG');
+  assert.equal(name('見本‮サークル​'), '見本サークル');
+  assert.equal(T.NAME_MAX, 40);
+  assert.equal(name('あ'.repeat(50)), 'あ'.repeat(40));
+  assert.equal(name('😀'.repeat(41)), '😀'.repeat(40));
+});
+
+test('一覧に足す: 同じ配置は足さない（どこにあるかを返す）・元の一覧は変えない・a と b は別', () => {
+  const a = T.readEntry('東5 ト-42', '見本サークルA', OPTS).entry;
+  const b = T.readEntry('西2 あ-66', '', OPTS).entry;
+  let list = [];
+  list = T.addEntry(list, a).list;
+  list = T.addEntry(list, b).list;
+  assert.equal(list.length, 2);
+  const again = T.readEntry('東5ト042', '別の名前', OPTS).entry;
+  assert.deepEqual(T.addEntry(list, again), { ok: false, reason: 'duplicate', index: 0 });
+  assert.equal(list.length, 2);
+  const half = T.readEntry('東5 ト-42a', '', OPTS).entry;
+  assert.equal(T.addEntry(list, half).ok, true);
+});
+
+test('入れた一覧 → URL: 名前は落ちる（端末の中だけ）・配置だけが戻る', () => {
+  const list = ['東5 ト-42', '西2 あ-66', '東7 A-01'].map((s, i) => T.readEntry(s, `見本サークル${i}`, OPTS).entry);
+  const plan = T.entriesToPlan(list, 'C109', 1, true);
+  const h = T.buildTourHash(plan);
+  assert.ok(!/見本/.test(decodeURIComponent(h)));
+  assert.equal(T.hasForbiddenWords(h), false);
+  const r = T.parseTour(h, { events: ['C109'], halls: HALLS });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.cells, list.map((e) => e.cell));
+});
+
+test('配置の読み方がアプリの parseLocation と同じ列・番号・a/b になる（TOREHAN_APP_DIR がある時）', { skip: APP ? false : 'TOREHAN_APP_DIR が無い' }, async () => {
+  const m = await appImport('src/utils/hallLayout/parseLocation.ts');
+  const samples = ['A-12', 'ユ42', 'ユ-42', 'A-01a', 'a-15', '3-25', '12-08b', 'と-3ab', 'ア 7', 'ト-042', 'あ66a'];
+  for (const s of samples) {
+    const app = m.parseLocation(s);
+    assert.ok(app, s);
+    const r = T.readEntry('東1 ' + s, '', { halls: ['東1'] });
+    assert.equal(r.ok, true, s);
+    assert.deepEqual({ col: r.entry.cell.col, spot: r.entry.cell.n, suffix: r.entry.cell.suffix }, { col: app.col, spot: app.spot, suffix: app.suffix }, s);
+  }
 });
 
 // ════════════════════════════════════════════════════════════════════════
