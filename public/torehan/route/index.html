@@ -248,6 +248,69 @@
     #toolGrp{order:0}#editGrp{order:1}#colorGrp{order:2}#widthGrp{order:3}
   }
 </style>
+<style>
+  /* ── 地図ルート｜巡回ルートのタブと、巡回ルート（#tour）の見た目 ── */
+  .mtabs{max-width:1200px;margin:0 auto;padding:10px 16px 0}
+  .mtabs .tabs{margin:0}
+  body.tourmode{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  main#tour{max-width:1200px}
+  .tlay{display:grid;grid-template-columns:400px minmax(0,1fr);gap:14px;align-items:start}
+  @media (max-width:900px){.tlay{grid-template-columns:1fr}}
+  #tour .card{padding:16px;margin-bottom:12px;display:block;cursor:default}
+  #tour h3{margin:0 0 10px;font-size:16px}
+  #tour .sm{font-size:12px;color:var(--faint);margin-top:8px}
+  #tour .sm.ctr{text-align:center}
+  #tour .tl{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:10px 0 4px}
+  #tour .tin{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--navy);color:var(--text);font-family:inherit}
+  #tour .tin:focus{outline:2px solid var(--orange);border-color:var(--orange)}
+  #tour .tin::placeholder{color:var(--faint)}
+  #tour .hint{font-size:12px;color:var(--faint);margin-top:4px}
+  #tour .wide{width:100%;margin-top:12px}
+  #tour .btn2:not(.pri){background:transparent;color:var(--text);border-color:rgba(255,255,255,.35)}
+  #tour .err2{background:#fef2f2;color:#7f1d1d;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13px}
+  #tour .stale{margin:0 0 10px}
+  #tour .stale b{display:block}
+  .tlist{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+  .tlist li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}
+  .tlist .loc,.tord .loc{font-weight:800;white-space:nowrap}
+  .tlist .nm{flex:1;min-width:0;word-break:break-word;color:var(--sub)}
+  .nm.none{color:var(--faint)}
+  .tlist .x{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sub);font-size:16px;cursor:pointer}
+  .tag{display:inline-block;font-size:11px;font-weight:800;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+  .tag.st{background:#16a34a}.tag.en{background:#dc2626}
+  .ends{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center}
+  .ends label{font-size:14px;font-weight:800}
+  .ends label[for=tStart]{color:#4ade80}.ends label[for=tEnd]{color:#f87171}
+  .busyT{font-weight:700;margin-top:14px}
+  #tBusy .btn2{margin-top:10px;min-width:120px}
+  .rhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+  .rhead .rt{font-size:16px;font-weight:800}
+  .rhead .gain{font-size:13px;color:#4ade80;font-weight:700;margin-top:2px}
+  .rhead .rm{font-size:28px;font-weight:900;color:var(--orange2);white-space:nowrap;line-height:1.1}
+  /* 狭い画面：見出し → 合計の距離 → 短くなった分 の縦並び（距離が文を細く押しつぶさない） */
+  @media (max-width:620px){.rhead{flex-direction:column;gap:2px}.rhead>div:first-child{display:contents}.rhead .rt{order:1}.rhead .rm{order:2}.rhead .gain{order:3}}
+  .rtime{margin-top:8px;font-size:14px}
+  .rtime span{color:var(--sub);font-size:13px;margin-left:4px}
+  .tord{list-style:none;margin:8px 0 0;padding:0}
+  .tord li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .tord .no{flex:none;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--navy);font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .tord .no.st{background:#16a34a;color:#fff}.tord .no.en{background:#dc2626;color:#fff}
+  .tord .bd{flex:1;min-width:0}
+  .tord .ln{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:15px}
+  .tord .nm{color:var(--sub);word-break:break-word}
+  .tord .leg{font-size:12px;color:var(--faint);margin-top:2px}
+  .appc{border-color:rgba(245,130,31,.6) !important}
+  .appc .lead{font-size:14px;color:var(--sub)}
+  .feats{list-style:none;margin:12px 0 0;padding:0}
+  .feats li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .feats .ic{flex:none;width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:var(--orange2)}
+  .feats b{display:block;font-size:15px}
+  .feats span{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+  .feats small{display:block;font-size:12px;color:var(--faint);margin-top:4px}
+  .appc .free{text-align:center;font-weight:800;margin:12px 0 8px;color:var(--orange2)}
+  .appc .imp{min-height:56px;font-size:17px}
+  #tour .osm{text-align:center;margin-top:6px}
+</style>
 </head>
 <body>
 <header><div class="hd">
@@ -255,6 +318,12 @@
   <div class="ttl"><span>とれはんっ！ 地図ルート</span><small>回りたいサークルを登録すると、会場の回り方を自動で引きます</small></div>
   <a class="app" href="/torehan/">アプリを入手</a>
 </div></header>
+
+<!-- ── 地図ルート｜巡回ルート（#tour） ── -->
+<div class="mtabs" id="modeTabs"><div class="tabs" role="tablist">
+  <button class="tab on" type="button" role="tab" data-mode="plan" aria-selected="true">地図ルート</button>
+  <button class="tab" type="button" role="tab" data-mode="tour" aria-selected="false">巡回ルート</button>
+</div></div>
 
 <!-- ── ルート作り ── -->
 <main id="plan">
@@ -341,6 +410,76 @@
       </div>
     </div>
   </div>
+</main>
+
+<!-- ── 巡回ルート（tour.js）──
+     入れた配置と名前はこの端末の中だけ。登録者数（人数・件数）は出さない（「絶対にルート上では表示しないこと」）。 -->
+<main id="tour" hidden>
+  <div class="ctl">
+    <select id="tEv" aria-label="イベント"></select>
+    <div class="tabs" id="tDays" role="tablist"></div>
+    <span class="sm" id="tLoad" hidden>会場のデータを読み込んでいます…</span>
+  </div>
+  <p class="note">💡 回るサークルの配置を入れる → 開始と終わりを選ぶ（決めなくても可）→「回る順番を決める」。何か所でも入れられます。</p>
+
+  <div class="tlay">
+    <div class="tcol">
+      <div class="card">
+        <h3>回るサークルを入れる</h3>
+        <label class="tl" for="tPlace">サークル配置</label>
+        <input class="tin" id="tPlace" maxlength="40" autocomplete="off" spellcheck="false" placeholder="例：西2 れ-12">
+        <p class="hint">例：西2 れ-12　（館・列・番号。a/b は無くても可）</p>
+        <label class="tl" for="tName">サークル名（なくても可）</label>
+        <input class="tin" id="tName" maxlength="40" autocomplete="off">
+        <div class="err2" id="tErr" role="alert" hidden></div>
+        <button class="btn2 pri wide" type="button" id="tAdd" disabled>＋ 追加</button>
+        <p class="sm">入れた配置とサークル名は、この端末の中だけで使います。どこにも送りません。</p>
+      </div>
+
+      <div class="card">
+        <h3 id="tCount">回るサークル 0 か所</h3>
+        <ul class="tlist" id="tList"></ul>
+        <p class="sm" id="tEmpty">まだ入っていません。上で配置を入れて「＋ 追加」を押してください。</p>
+      </div>
+
+      <div class="card">
+        <h3>開始と終わり</h3>
+        <div class="ends">
+          <label for="tStart">開始</label><select class="tin" id="tStart"></select>
+          <label for="tEnd">終わり</label><select class="tin" id="tEnd"></select>
+        </div>
+        <p class="sm">選べるのは入れたサークルの中だけです。</p>
+        <button class="btn2 pri wide" type="button" id="tGo" disabled>回る順番を決める</button>
+        <p class="sm" id="tGoH">2 か所以上入れると決められます。</p>
+        <div id="tBusy" hidden>
+          <p class="busyT">回る順番を計算しています…</p>
+          <div class="prog"><i id="tBar"></i></div>
+          <p class="sm">回る数が多いと、数秒かかることがあります。</p>
+          <button class="btn2" type="button" id="tStop">やめる</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tcol">
+      <div class="card" id="tResCard" hidden><div id="tRes"></div></div>
+
+      <div class="card appc">
+        <h3>アプリなら、もっと便利に</h3>
+        <p class="lead">とれはんっ！アプリでは、回るサークルのお品書きや軍資金もまとめて管理できます。</p>
+        <!-- ROUTE-SLOT：ルートの 2 項目はアプリで公開した時に足す（それまで画面に出さない・人数や件数は書かない） -->
+        <ul class="feats">
+          <li><span class="ic">📷</span><div><b>配置とサークル名は AI 読み取りでサクサク</b><span>お品書きの画像を読み込むだけで、サークル名・配置・品目と価格を自動で入力。</span><small>AI による読み取りは任意です。手入力でも登録できます。</small></div></li>
+          <li><span class="ic">¥</span><div><b>軍資金と必要予算を自動で計算</b><span>行きたいサークルを一覧で管理。必要予算を自動で合計し、日程ごとの予算もひと目でわかります。</span></div></li>
+          <li><span class="ic">✓</span><div><b>買えた／まだで買い忘れを防ぐ</b><span>当日はチェックするだけ。買い忘れを防げます。</span></div></li>
+          <li><span class="ic">👥</span><div><b>仲間と分担・立替も自動で精算</b><span>招待コードでグループを作り、サークルを担当ごとに分担できます。</span></div></li>
+        </ul>
+        <p class="free">基本無料・広告なし</p>
+        <a class="imp" href="/torehan/"><span class="ic">📱</span><span>とれはんっ！アプリのページへ</span></a>
+        <p class="sm ctr">アプリの紹介ページ（rurifukuro.github.io）が開きます。</p>
+      </div>
+    </div>
+  </div>
+  <p class="sm osm">距離の計算に使う会場の形：© OpenStreetMap contributors（ODbL）をもとに作図・公式の会場図ではありません。</p>
 </main>
 
 <!-- ── 中継（?share=） ── -->
@@ -461,6 +600,8 @@
 <script src="route-weights.js"></script>
 <script src="route-core.js"></script>
 <script src="route.js"></script>
+<script src="tour-core.js"></script>
+<script type="module" src="tour.js"></script>
 <script defer src="/analytics.js"></script>
 </body>
 </html>

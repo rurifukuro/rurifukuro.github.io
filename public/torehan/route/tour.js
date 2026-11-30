@@ -1,0 +1,353 @@
+/*
+ * tour.js — 地図ルートのページの「巡回ルート」タブ（#tour）
+ * ---------------------------------------------------------------------------
+ *  ■ 何をするか（モック v11 ⑭A「一度 OK」・Claude 案の作り）
+ *    回るサークルを「サークル配置」と「サークル名（なくても可）」の 2 つで入れる → 開始と終わりを選ぶ（決めなくても可）
+ *    → 回る順番・合計の距離（約 ○○ m）・時間の目安を出す。件数の上限は無い。
+ *  ■ 計算
+ *    ・長さの表 M ＝ tour-engine/（アプリの計算部品の写し・scripts/gen-tour-engine.mjs が作る・手で直さない）
+ *    ・並べ方 ＝ tour-core.js（window.TourCore）の solveTour
+ *  ■ 守ること
+ *    ・入れた配置と名前はこの端末の中だけ（localStorage）。どこにも送らない（fetch しない）。
+ *    ・登録者数（人数・件数）は出さない（ユーザー指示「絶対にルート上では表示しないこと」）。
+ *    ・入れた文字は textContent だけで出す（innerHTML に入れない）。
+ *  ■ 次の段（この版では作らない）：地図の線・区間ごとの道順・PDF・コンビニ印刷・アプリで開く
+ */
+import { EVENTS, networkFor, weightsFor, deskFor, prepare, estimateTime, QUEUE_MIN } from './tour-engine/index.js';
+
+const TC = window.TourCore;
+const $ = (id) => document.getElementById(id);
+const STORE_KEY = 'torehan.tour.v1';
+const params = new URLSearchParams(location.search);
+
+// ── タブ（地図ルート｜巡回ルート）─────────────────────────────────────────
+// 中継（?share=）のページではタブを出さない（route.js が中継を出す）
+const relay = params.has('share');
+if (relay) $('modeTabs').hidden = true;
+
+function showMode() {
+  if (relay) return;
+  const tour = location.hash === '#tour';
+  $('tour').hidden = !tour;
+  $('plan').hidden = tour;
+  $('bar').hidden = tour;
+  document.body.classList.toggle('tourmode', tour);
+  for (const b of document.querySelectorAll('#modeTabs .tab')) {
+    const on = (b.dataset.mode === 'tour') === tour;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+}
+for (const b of document.querySelectorAll('#modeTabs .tab')) {
+  b.addEventListener('click', () => {
+    const want = b.dataset.mode === 'tour' ? '#tour' : '';
+    if (location.hash !== want) history.replaceState(null, '', location.pathname + location.search + want);
+    showMode();
+  });
+}
+window.addEventListener('hashchange', showMode);
+showMode();
+
+// ── 状態 ─────────────────────────────────────────────────────────────────
+const S = {
+  ev: null,          // EVENTS の 1 件
+  day: 1,
+  net: null,         // その回の通路網（読み込み中は null）
+  lists: {},         // { C109: [{cell, name}] } ＝回ごとの一覧
+  start: '',         // 開始＝一覧の配置の文字（cellText）。'' は決めない
+  end: '',
+  busy: null,        // 計算中 { cancel }
+  result: null,      // 出した答え（sig で古いか見る）
+};
+
+function load() {
+  try {
+    const j = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    if (j && typeof j === 'object' && j.lists && typeof j.lists === 'object') {
+      for (const ev of EVENTS) {
+        const a = j.lists[ev.id];
+        if (!Array.isArray(a)) continue;
+        // 読み直す（壊れた値・形の違う値は捨てる）
+        const ok = [];
+        for (const e of a) {
+          if (!e || !e.cell) continue;
+          const r = TC.readEntry(placeText(e.cell), String(e.name || ''), { halls: ev.halls });
+          if (r.ok && r.entry.cell.suffix === (e.cell.suffix || '')) { const ad = TC.addEntry(ok, r.entry); if (ad.ok) ok.push(r.entry); }
+        }
+        S.lists[ev.id] = ok;
+      }
+      if (typeof j.ev === 'string') S.ev = EVENTS.find((e) => e.id === j.ev) || null;
+      if (Number.isInteger(j.day)) S.day = j.day;
+    }
+  } catch (e) { /* 読めなければ空から */ }
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ ev: S.ev && S.ev.id, day: S.day, lists: S.lists })); } catch (e) { /* 保存できなくても使える */ }
+}
+const list = () => S.lists[S.ev.id] || (S.lists[S.ev.id] = []);
+
+// ── 表示の文字 ─────────────────────────────────────────────────────────
+/** 画面の配置（例 東5 ト-42a）。入力欄にそのまま戻しても読める形。 */
+function placeText(c) { return c.hall + ' ' + c.col + '-' + String(c.n).padStart(2, '0') + (c.suffix || ''); }
+const key = (c) => TC.cellText(c);
+function evName(ev) { return ev.type + ' ' + ev.label; }
+function md(iso) { const [, m, d] = iso.split('-'); return Number(m) + '/' + Number(d); }
+function hm(min) {
+  const t = TC.splitHM(min);
+  return t.h ? (t.h + ' 時間' + (t.m ? ' ' + t.m + ' 分' : '')) : (t.m + ' 分');
+}
+const fmtM = (m) => TC.roundMeters10(m).toLocaleString('ja-JP');
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+// ── 回と日 ───────────────────────────────────────────────────────────────
+function pickDefaultEvent() {
+  // 終わっていない回のうち一番近いもの。全部終わっていれば最後の回
+  const today = new Date(); const t = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  return EVENTS.find((e) => e.dates[e.dates.length - 1] >= t) || EVENTS[EVENTS.length - 1];
+}
+function buildEvents() {
+  const sel = $('tEv'); sel.textContent = '';
+  for (const ev of EVENTS) { const o = el('option', null, evName(ev)); o.value = ev.id; sel.appendChild(o); }
+  sel.value = S.ev.id;
+}
+function buildDays() {
+  const box = $('tDays'); box.textContent = '';
+  for (const d of S.ev.days) {
+    const b = el('button', 'tab' + (d === S.day ? ' on' : ''), d + ' 日目' + (S.ev.dates[d - 1] ? ' ' + md(S.ev.dates[d - 1]) : ''));
+    b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', d === S.day ? 'true' : 'false');
+    b.addEventListener('click', () => { if (S.day === d) return; S.day = d; save(); buildDays(); clearErr(); renderResult(); });
+    box.appendChild(b);
+  }
+}
+async function setEvent(ev) {
+  cancelCalc();
+  S.ev = ev; if (!ev.days.includes(S.day)) S.day = ev.days[0];
+  S.start = ''; S.end = ''; S.result = null;
+  save(); buildDays(); clearErr();
+  S.net = null; $('tAdd').disabled = true; $('tLoad').hidden = false;
+  renderList(); renderResult();
+  try {
+    const net = await networkFor(ev.id);
+    if (S.ev !== ev) return;
+    S.net = net;
+  } catch (e) { S.net = null; }
+  $('tLoad').hidden = true;
+  if (!S.net) { showErr('この回の会場のデータを読み込めませんでした。ページを読み込み直してください。'); return; }
+  $('tAdd').disabled = false;
+}
+
+// ── 入れる ───────────────────────────────────────────────────────────────
+function showErr(msg) { const e = $('tErr'); e.textContent = msg; e.hidden = false; }
+function clearErr() { $('tErr').hidden = true; }
+function addOne() {
+  if (!S.net) return;
+  const net = S.net;
+  const r = TC.readEntry($('tPlace').value, $('tName').value, {
+    halls: S.ev.halls,
+    hasCell: (c) => !!deskFor(net, c.hall, c.col, c.n),
+  });
+  if (!r.ok) {
+    const msg = {
+      'place-empty': 'サークル配置を入れてください。',
+      'hall': '館が読めません。' + S.ev.halls.join('・') + ' のどれかから入れてください。',
+      'cell': '列と番号が読めません。例：西2 れ-12',
+      'not-on-map': 'この配置は ' + S.day + ' 日目のマップに見つかりません。館・列・番号を確かめてください。',
+    }[r.reason] || '読めませんでした。';
+    showErr(msg); $('tPlace').focus(); return;
+  }
+  const ad = TC.addEntry(list(), r.entry);
+  if (!ad.ok) {
+    const had = list()[ad.index];
+    showErr('この配置はもう入っています（' + (had.name || '名前なし') + '）。');
+    $('tPlace').focus(); return;
+  }
+  S.lists[S.ev.id] = ad.list;
+  save(); clearErr();
+  $('tPlace').value = ''; $('tName').value = '';
+  $('tPlace').focus();
+  renderList(); renderResult();
+}
+function removeAt(i) {
+  const a = list().slice(); const [gone] = a.splice(i, 1);
+  S.lists[S.ev.id] = a;
+  if (gone && key(gone.cell) === S.start) S.start = '';
+  if (gone && key(gone.cell) === S.end) S.end = '';
+  save(); renderList(); renderResult();
+}
+
+// ── 一覧・開始と終わり ─────────────────────────────────────────────────
+function renderList() {
+  const a = list();
+  $('tCount').textContent = '回るサークル ' + a.length + ' か所';
+  const ul = $('tList'); ul.textContent = '';
+  $('tEmpty').hidden = a.length > 0;
+  a.forEach((e, i) => {
+    const li = el('li');
+    li.appendChild(el('span', 'loc', placeText(e.cell)));
+    const nm = el('span', 'nm' + (e.name ? '' : ' none'), e.name || '（名前なし）');
+    if (key(e.cell) === S.start) nm.appendChild(el('span', 'tag st', '開始'));
+    if (key(e.cell) === S.end) nm.appendChild(el('span', 'tag en', '終わり'));
+    li.appendChild(nm);
+    const x = el('button', 'x', '✕'); x.type = 'button';
+    x.setAttribute('aria-label', placeText(e.cell) + ' を外す');
+    x.addEventListener('click', () => removeAt(i));
+    li.appendChild(x);
+    ul.appendChild(li);
+  });
+  for (const [id, cur] of [['tStart', S.start], ['tEnd', S.end]]) {
+    const sel = $(id); sel.textContent = '';
+    const none = el('option', null, '決めない'); none.value = ''; sel.appendChild(none);
+    for (const e of a) { const o = el('option', null, placeText(e.cell) + (e.name ? '　' + e.name : '')); o.value = key(e.cell); sel.appendChild(o); }
+    sel.value = cur;
+  }
+  $('tGo').disabled = a.length < TC.MIN_STOPS || !!S.busy;
+  $('tGoH').hidden = a.length >= TC.MIN_STOPS;
+}
+function onEnds() {
+  S.start = $('tStart').value; S.end = $('tEnd').value;
+  renderList(); clearErr(); renderResult();
+}
+
+// ── 計算 ─────────────────────────────────────────────────────────────────
+/** 答えが今の入力と合っているか（違えば「出し直せます」を出す）。 */
+function sigNow() { return JSON.stringify([S.ev.id, S.day, list().map((e) => key(e.cell)), S.start, S.end]); }
+
+function cancelCalc() { if (S.busy) { S.busy.cancel(); S.busy = null; } $('tBusy').hidden = true; }
+
+function calc() {
+  clearErr();
+  const a = list();
+  if (a.length < TC.MIN_STOPS) { showErr('回るサークルを 2 か所以上入れてください。'); return; }
+  if (S.start && S.start === S.end) { showErr('開始と終わりは別のサークルにしてください。'); return; }
+  if (!S.net) return;
+  const ev = S.ev, day = S.day, net = S.net, sig = sigNow();
+  const stops = a.map((e, i) => ({ id: 'e' + i, hall: e.cell.hall, col: e.cell.col, n: e.cell.n, star: false, wall: ev.wallCol[e.cell.hall] === e.cell.col, shutter: false }));
+  const W = weightsFor(ev.id, day);
+  let P;
+  try { P = prepare(net, W.weights, stops, W.transit, { edition: ev.id }); } catch (e) { showErr('計算できませんでした。ページを読み込み直してください。'); return; }
+
+  let stopped = false, i = 0;
+  S.busy = { cancel() { stopped = true; } };
+  $('tGo').disabled = true; $('tBusy').hidden = false; $('tBar').style.width = '0%';
+  const total = P.rows.length;
+  const step = () => {
+    if (stopped) return;
+    const t0 = performance.now();
+    while (i < total && performance.now() - t0 < 30) P.rows[i++]();
+    $('tBar').style.width = (total ? Math.round(i / total * 100) : 100) + '%';
+    if (i < total) { setTimeout(step, 0); return; }
+    S.busy = null; $('tBusy').hidden = true;
+    finish(P, a, sig, ev);
+    renderList();
+    // 答えが画面の外（スマホでは入力欄の下）にある時だけ、答えまで送る
+    const c = $('tResCard'), top = c.getBoundingClientRect().top;
+    if (top < 0 || top > innerHeight * 0.6) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  setTimeout(step, 0);
+}
+
+function finish(P, a, sig, ev) {
+  const idx = P.stops.map((s) => Number(s.id.slice(1)));               // 置けた順 → 一覧の位置
+  const lost = P.unplaced.map((s) => Number(s.id.slice(1))).sort((x, y) => x - y);
+  const pos = (k) => { if (!k) return undefined; const j = idx.findIndex((t) => key(a[t].cell) === k); return j; };
+  const st = pos(S.start), en = pos(S.end);
+  const base = { sig, ev, entries: a.slice(), lost, idx };
+  if (st === -1 || en === -1) { S.result = { ...base, ok: false, why: 'ends-lost' }; renderResult(); return; }
+  if (idx.length < TC.MIN_STOPS) { S.result = { ...base, ok: false, why: 'few' }; renderResult(); return; }
+  const r = TC.solveTour(idx.length, (x, y) => P.M[x][y], { start: st, end: en });
+  if (!r.ok) { S.result = { ...base, ok: false, why: r.reason }; renderResult(); return; }
+  const legs = [];
+  for (let k = 1; k < r.order.length; k++) legs.push(P.M[r.order[k - 1]][r.order[k]]);
+  const placedStops = idx.map((t, j) => P.stops[j]);
+  S.result = { ...base, ok: true, r, legs, time: estimateTime(r.meters, placedStops) };
+  renderResult();
+}
+
+// ── 答え ─────────────────────────────────────────────────────────────────
+function renderResult() {
+  const box = $('tRes'); box.textContent = '';
+  const R = S.result;
+  if (!R || R.ev !== S.ev) { $('tResCard').hidden = true; return; }
+  $('tResCard').hidden = false;
+  if (R.sig !== sigNow()) box.appendChild(el('div', 'stale', '入れたサークル・開始と終わり・日が変わりました。「回る順番を決める」で出し直せます。'));
+
+  if (R.lost.length) {
+    const w = el('div', 'stale');
+    w.appendChild(el('b', null, '順番に入れられなかった配置があります'));
+    w.appendChild(el('div', null, R.lost.map((t) => placeText(R.entries[t].cell)).join('、') + '（通路につながる場所が見つかりませんでした）'));
+    box.appendChild(w);
+  }
+  if (!R.ok) {
+    const msg = {
+      'ends-lost': '開始か終わりに選んだ配置を順番に入れられませんでした。開始と終わりを選び直してください。',
+      'few': '順番に入れられる配置が 2 か所に足りません。',
+      'unreachable': '通路がつながらない区間があり、回る順番を出せませんでした。',
+    }[R.why] || '回る順番を出せませんでした。';
+    box.appendChild(el('p', 'err2', msg));
+    return;
+  }
+  const { r, legs, time } = R;
+  const head = el('div', 'rhead');
+  const h = el('div'); h.appendChild(el('div', 'rt', R.idx.length + ' か所を回る順番'));
+  if (Number.isFinite(r.registeredMeters) && TC.roundMeters10(r.registeredMeters) - TC.roundMeters10(r.meters) >= 10) {
+    h.appendChild(el('div', 'gain', '入れた順に回る（約 ' + fmtM(r.registeredMeters) + ' m）より約 ' + fmtM(TC.roundMeters10(r.registeredMeters) - TC.roundMeters10(r.meters)) + ' m 短い順番です'));
+  }
+  head.appendChild(h);
+  head.appendChild(el('div', 'rm', '約 ' + fmtM(r.meters) + ' m'));
+  box.appendChild(head);
+
+  const tm = el('div', 'rtime');
+  const [a1, a2] = time.total;
+  tm.appendChild(el('b', null, '時間の目安　約 ' + (a1 === a2 ? hm(a1) : hm(a1) + '〜' + hm(a2))));
+  tm.appendChild(el('span', null, '（歩く 約 ' + (time.walk[0] === time.walk[1] ? hm(time.walk[0]) : hm(time.walk[0]) + '〜' + hm(time.walk[1])) + '＋並ぶ 約 ' + hm(time.queue) + '）'));
+  box.appendChild(tm);
+
+  const warn = el('div', 'warn');
+  warn.appendChild(el('b', null, 'このルートはあくまで参考です。当日の混雑・通行止め・スタッフの誘導によって変わります。'));
+  warn.appendChild(el('div', null, '会場では必ずスタッフ・掲示の案内に従ってください。'));
+  box.appendChild(warn);
+
+  const ol = el('ol', 'tord');
+  r.order.forEach((j, k) => {
+    const e = R.entries[R.idx[j]];
+    const li = el('li');
+    const no = el('span', 'no' + (k === 0 && S.start ? ' st' : '') + (k === r.order.length - 1 && S.end ? ' en' : ''), String(k + 1));
+    li.appendChild(no);
+    const body = el('div', 'bd');
+    const line = el('div', 'ln');
+    line.appendChild(el('span', 'loc', placeText(e.cell)));
+    line.appendChild(el('span', 'nm' + (e.name ? '' : ' none'), e.name || '（名前なし）'));
+    if (k === 0 && S.start) line.appendChild(el('span', 'tag st', '開始'));
+    if (k === r.order.length - 1 && S.end) line.appendChild(el('span', 'tag en', '終わり'));
+    body.appendChild(line);
+    if (k < legs.length) body.appendChild(el('div', 'leg', '次まで 約 ' + fmtM(legs[k]) + ' m'));
+    li.appendChild(body);
+    ol.appendChild(li);
+  });
+  box.appendChild(ol);
+
+  const how = {
+    all: '並び方を全部（' + (r.tried || 0).toLocaleString('ja-JP') + ' 通り）試して、いちばん短い順を出しています。',
+    exact: 'いちばん短い順を計算して出しています。',
+    approx: '近い順に並べてから短く並べ直しています（14 か所以上は、いちばん短い順とは限りません）。',
+  }[r.method] || '';
+  box.appendChild(el('p', 'sm', how + '距離＝会場の通路の長さ。時間の目安は歩く速さと、1 か所ごとの待ち時間の目安（壁 ' + QUEUE_MIN.wall + ' 分・島 ' + QUEUE_MIN.island + ' 分）から出しています。列・混雑・階段の上り下りは入れていません。'));
+}
+
+// ── 始める ───────────────────────────────────────────────────────────────
+if (!TC || !EVENTS.length) {
+  $('tour').textContent = '巡回ルートを読み込めませんでした。ページを読み込み直してください。';
+} else {
+  load();
+  if (!S.ev) S.ev = pickDefaultEvent();
+  buildEvents();
+  $('tEv').addEventListener('change', () => { const ev = EVENTS.find((e) => e.id === $('tEv').value); if (ev) setEvent(ev); });
+  $('tAdd').addEventListener('click', addOne);
+  for (const id of ['tPlace', 'tName']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addOne(); } });
+  $('tStart').addEventListener('change', onEnds);
+  $('tEnd').addEventListener('change', onEnds);
+  $('tGo').addEventListener('click', calc);
+  $('tStop').addEventListener('click', () => { cancelCalc(); renderList(); });
+  $('tName').maxLength = TC.NAME_MAX;
+  setEvent(S.ev);
+}

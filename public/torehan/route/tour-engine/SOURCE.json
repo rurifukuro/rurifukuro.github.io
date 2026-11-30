@@ -1,0 +1,26 @@
+{
+  "what": "Web 版「巡回ルート」の計算部品の写し。手で直さない＝scripts/gen-tour-engine.mjs の生成物",
+  "venue_sha1": "bdf249eb2d70f3295eeb6aeb9270487637f9bcd3",
+  "desks_sha1": {
+    "C108": "e7053fdc42a4dd4a34a19af6b8efc2d4c6a7bfaf",
+    "C109": "305d9c298b62d80782d0ca220e8d9886ba62cf3f"
+  },
+  "sources": {
+    "src/config/eventSchedule.generated.ts": "6e72a855b41f2a2d7158a35cbbfc37f4ece7a29a",
+    "src/data/routeDesks/C108.json": "09098ac48301634c01685a93f92579b7ee05e3e0",
+    "src/data/routeDesks/C109.json": "a1b5056d3a6a6baf8512f3af0cb6a3ac98dcefda",
+    "src/data/routeNetwork.bigsight.json": "bcfacb816742d1a91a1a933f8e99436fdb699d88",
+    "src/data/routeWeights.generated.ts": "33d1b2402b6acb46d78162bad801c1f6937d156e",
+    "src/utils/hallLayout/hallCols.ts": "3418005a151db401dc2c951659899ca24cde7444",
+    "src/utils/route/desks.ts": "3a5b5b4a6abe8813de88bab299bc0da106c6f542",
+    "src/utils/route/eastQueue.ts": "dccdc153240b5508b95b18a9e0074672f4c17f1b",
+    "src/utils/route/network.ts": "6e3d5d9f2aa798c23960a35d33d5a42b70a34697",
+    "src/utils/route/plan.ts": "a254b12fc6a6dada5769ee6f5d2b1e02d1cbb6b7",
+    "src/utils/route/router.ts": "90fe6590bfa7570f824a8a41ab7d74676dca61db",
+    "src/utils/route/tour.ts": "e9ae46bf9746dd698a332ae5a792adc7e09bdfc6",
+    "src/utils/route/weights.ts": "10c310bbb56943e083b8d17ad31d0ae9d5e08e07",
+    "src/utils/route/westSouthEarly.ts": "85941d5f3cb2770199c4dad0927c593f137229e6"
+  },
+  "app_commit": "5e60e067564a5c7f12e74c49cfcd6f59049002ce",
+  "app_commit_date": "2026-11-30T01:17:57+09:00"
+}
