@@ -2,7 +2,7 @@
 /**
  * test-tour-core.mjs — Web 版の巡回ルート（6-F）の計算だけの単体テスト
  *   ・public/torehan/route/tour-core.js（回る順番・回る時間の目安・取込 URL v=2）
- *   ・scripts/gen-torehan-circle-list.mjs（一覧ファイルの組み立て）
+ *   （一覧ファイルの生成器 gen-torehan-circle-list.mjs は 2026-11-30 に scripts/旧版/ へ移した＝入力が手入力になり要らない。その分のテストも外した）
  *   TOREHAN_APP_DIR（とれはんっ！のフォルダ）がある時は、アプリの estimateTime・parseLocation・isSelectableEvent と
  *   同じ答えになるかも数える（無ければその 3 つは skip と表示する）。
  *
@@ -14,7 +14,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
-import { buildLists, fileJson, fileName, parseLocation, COLS, syntheticRows } from './gen-torehan-circle-list.mjs';
+import { register } from 'node:module';
+
+// アプリの .ts を拡張子なしの import のまま読むための hook（もとは一覧の生成器が読み込み時に登録していた＝生成器を旧版へ移したのでテスト側で登録する）。
+register(pathToFileURL(path.join(import.meta.dirname, 'lib', 'ts-ext-hook.mjs')));
 
 // ブラウザと同じく「普通の script」として読む（package.json が type: module なので require は使えない）。
 const TOUR_SRC = path.join(import.meta.dirname, '..', 'public', 'torehan', 'route', 'tour-core.js');
@@ -571,55 +574,6 @@ test('配置の読み方がアプリの parseLocation と同じ列・番号・a/
     assert.equal(r.ok, true, s);
     assert.deepEqual({ col: r.entry.cell.col, spot: r.entry.cell.n, suffix: r.entry.cell.suffix }, { col: app.col, spot: app.spot, suffix: app.suffix }, s);
   }
-});
-
-// ════════════════════════════════════════════════════════════════════════
-//  一覧ファイルの組み立て
-// ════════════════════════════════════════════════════════════════════════
-test('一覧: 選べる回だけ・館と配置が読める行だけ・重なりは 1 つ・6 列だけ（twitter_id は書かない）', () => {
-  const rows = [
-    { event_id: 'C109', day: 1, location: 'ト-42a', hall: '東5', circle_name: '見本B', illustrator_name: '見本 二郎', twitter_id: 'secret_handle' },
-    { event_id: 'C109', day: 1, location: 'ト-42a', hall: '東5', circle_name: '見本B', illustrator_name: '見本 二郎' },
-    { event_id: 'C109', day: 1, location: 'ア01', hall: '東1', circle_name: '見本A', illustrator_name: '' },
-    { event_id: 'C109', day: 2, location: 'r-12', hall: '南1', circle_name: '見本C', illustrator_name: '見本 三郎' },
-    { event_id: 'CT158', day: 1, location: 'あ-1', hall: '東1', circle_name: '見本D', illustrator_name: '' },
-    { event_id: 'C109', day: 1, location: '', hall: '東1', circle_name: '見本E', illustrator_name: '' },
-    { event_id: 'C109', day: 1, location: 'イ-2', hall: '', circle_name: '見本F', illustrator_name: '' },
-    { event_id: 'C109', day: 1, location: 'イ-3', hall: '東1', circle_name: '  ', illustrator_name: '' },
-    { event_id: 'C109', day: 0, location: 'イ-4', hall: '東1', circle_name: '見本G', illustrator_name: '' },
-  ];
-  const { files, skipped } = buildLists(rows, ['C107', 'C108', 'C109'], () => ({ 東1: 'ア', 東5: 'ア', 南1: 'a' }));
-  assert.deepEqual(skipped, { event: 1, day: 1, location: 1, hall: 1, name: 1, duplicate: 1 });
-  const d1 = files.get('C109|1');
-  assert.deepEqual(d1.rows, [['東1', 'ア', 1, '', '見本A', ''], ['東5', 'ト', 42, 'a', '見本B', '見本 二郎']]);
-  assert.equal(fileName(d1), 'c109-d1.json');
-  const j = fileJson(d1);
-  assert.ok(!j.includes('secret_handle'));
-  const parsed = JSON.parse(j);
-  assert.deepEqual(parsed.cols, COLS);
-  assert.deepEqual(parsed.wall, { 東1: 'ア', 東5: 'ア' }); // その日の館の分だけ
-  assert.ok(parsed.rows.every((r) => r.length === 6));
-  assert.equal(fileJson(d1), j); // 同じ元なら同じバイト列
-  assert.deepEqual(files.get('C109|2').rows, [['南1', 'r', 12, '', '見本C', '見本 三郎']]);
-});
-
-test('一覧: 名前の制御文字・連続空白を詰め、長すぎる名前は 120 文字で切る', () => {
-  const { files } = buildLists([{ event_id: 'C109', day: 1, location: 'ア-1', hall: '東1', circle_name: 'a\u0000b\n  c' + 'x'.repeat(200), illustrator_name: '\t見本\t' }], ['C109'], () => ({}));
-  const r = files.get('C109|1').rows[0];
-  assert.equal(r[4].startsWith('a b c'), true);
-  assert.equal(r[4].length, 120);
-  assert.equal(r[5], '見本');
-});
-
-test('仮の行は毎回同じ（大きさの測り直しが同じ数になる）', () => {
-  assert.deepEqual(syntheticRows(50, 'C109', 1), syntheticRows(50, 'C109', 1));
-  assert.equal(new Set(syntheticRows(2000, 'C109', 1).map((r) => r.circle_name)).size, 2000);
-});
-
-test('配置の読み方がアプリの parseLocation と同じ（TOREHAN_APP_DIR がある時）', { skip: APP ? false : 'TOREHAN_APP_DIR が無い' }, async () => {
-  const m = await appImport('src/utils/hallLayout/parseLocation.ts');
-  const samples = ['A-12', 'ユ42', 'ユ-42', 'A-01a', 'a-15', '3-25', '12-08b', 'と-3ab', 'ア 7', '', 'xx', '-1', 'ト-042', ' ナ-20 ', 'あ66a', 'Ａ-1'];
-  for (const s of samples) assert.deepEqual(parseLocation(s), m.parseLocation(s), s);
 });
 
 test('書き出す回はアプリの門（コミケ ∧ isSelectableEvent）と同じ（TOREHAN_APP_DIR がある時）', { skip: APP ? false : 'TOREHAN_APP_DIR が無い' }, async () => {

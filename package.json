@@ -13,8 +13,7 @@
     "test:route-tour": "node --test scripts/test-tour-core.mjs",
     "gen:tour-engine": "node scripts/gen-tour-engine.mjs",
     "check:tour-engine": "node scripts/gen-tour-engine.mjs --check",
-    "test:tour-engine": "node --test scripts/test-tour-engine.mjs",
-    "gen:torehan-circles": "node scripts/gen-torehan-circle-list.mjs"
+    "test:tour-engine": "node --test scripts/test-tour-engine.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.2.1",
