@@ -7,7 +7,11 @@
  *  ③ 同じ答え：アプリの「写した版」の TypeScript（git show で取り出す）と、写しの JS が、
  *     決まった乱数の 30 組（C108／C109・日ごと）で同じ長さの表 M・同じ置けなかった机・同じ時間の目安を出す
  *  ④ 壁の列：EVENTS の wallCol がアプリの getWallColForEvent と同じ（アプリの hallCols.ts が写した版と同じ時だけ）
+ *  ⑤ シャッター前：画面（tour.js）が使う TourCore.faceKind が、写しの机ファイルの種類 shutter をそのまま読み、
+ *     回る時間の目安でシャッター前（40 分）として数えられる（アプリの buildStops と同じ見方。前は画面が shutter: false 固定だった）
  *  ②〜④はアプリ（TOREHAN_APP_DIR）がある時だけ。無ければ skip と出す。
+ *  🔴 ②〜④は「今のアプリ」（TOREHAN_APP_REF・無ければ HEAD のコミット済みの版）と比べる。写した時の版（SOURCE.app_commit）とは比べない
+ *     ＝アプリに直しがコミットされると赤になる（写し直しの合図）。前は写した時の版と比べていたので、アプリが進んでも緑のままだった。
  *
  *   node --test scripts/test-tour-engine.mjs
  */
@@ -25,6 +29,8 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'public', 'torehan', 'route', 'tour-engine');
 const APP = process.env.TOREHAN_APP_DIR && fs.existsSync(path.join(process.env.TOREHAN_APP_DIR, 'src/utils/route/plan.ts')) ? process.env.TOREHAN_APP_DIR : null;
 const SOURCE = JSON.parse(fs.readFileSync(path.join(OUT, 'SOURCE.json'), 'utf8'));
+const APP_REF = process.env.TOREHAN_APP_REF || 'HEAD';
+const APP_COMMIT = APP ? execFileSync('git', ['-C', APP, 'rev-parse', '--verify', APP_REF + '^{commit}'], { encoding: 'utf8' }).trim() : null;
 const E = await import(pathToFileURL(path.join(OUT, 'index.js')).href);
 
 // アプリの TS は拡張子なしで読み合う（./network）＝.ts を足して探す（アプリの check-route-engine.mjs と同じ）
@@ -87,17 +93,20 @@ test('① 写しだけで動く：回の一覧と長さの表', async () => {
   assert.equal(await E.networkFor('C1'), null, '写していない回で通路網を返した');
 });
 
-test('② 写しは元と同じ（gen-tour-engine.mjs --check）', { skip: !APP && 'TOREHAN_APP_DIR が無い' }, () => {
-  const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts/gen-tour-engine.mjs'), '--check'], { encoding: 'utf8', env: { ...process.env, TOREHAN_APP_REF: SOURCE.app_commit }, stdio: ['ignore', 'pipe', 'pipe'] });
+test('② 写しは今のアプリと同じ（gen-tour-engine.mjs --check）', { skip: !APP && 'TOREHAN_APP_DIR が無い' }, () => {
+  let out;
+  try { out = execFileSync(process.execPath, [path.join(ROOT, 'scripts/gen-tour-engine.mjs'), '--check'], { encoding: 'utf8', env: { ...process.env, TOREHAN_APP_REF: APP_COMMIT }, stdio: ['ignore', 'pipe', 'pipe'] }); }
+  catch (e) { assert.fail(`写しがアプリ ${APP_COMMIT.slice(0, 7)} と違う（写し直す）:\n` + String(e.stderr || e.message)); }
   assert.match(out, /写しは元と同じ/);
 });
 
-/** アプリの「写した版」の TS を一時フォルダへ取り出す（作業ツリーの書きかけは使わない）。 */
+/** 今のアプリ（APP_COMMIT＝コミット済みの版）の TS を一時フォルダへ取り出す（作業ツリーの書きかけは使わない）。
+ *  元ファイルの sha1 が写した時（SOURCE.json）と違えば赤＝写しが古い。 */
 function checkoutApp() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tour-engine-app-'));
   for (const p of Object.keys(SOURCE.sources)) {
-    const b = execFileSync('git', ['-C', APP, 'show', `${SOURCE.app_commit}:${p}`], { maxBuffer: 1 << 28 });
-    assert.equal(createHash('sha1').update(b).digest('hex'), SOURCE.sources[p], `${p} の sha1 が SOURCE.json と違う`);
+    const b = execFileSync('git', ['-C', APP, 'show', `${APP_COMMIT}:${p}`], { maxBuffer: 1 << 28 });
+    assert.equal(createHash('sha1').update(b).digest('hex'), SOURCE.sources[p], `${p} がアプリ ${APP_COMMIT.slice(0, 7)} と写した時（SOURCE.json）で違う＝写し直す`);
     fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true });
     fs.writeFileSync(path.join(dir, p), b);
   }
@@ -138,9 +147,56 @@ test('③ 同じ答え：アプリの TS と写しの JS（30 組）', { skip: !
 });
 
 const HALLCOLS = 'src/utils/hallLayout/hallCols.ts';
-const hallColsSame = APP && fs.existsSync(path.join(APP, HALLCOLS))
-  && createHash('sha1').update(fs.readFileSync(path.join(APP, HALLCOLS))).digest('hex') === SOURCE.sources[HALLCOLS];
-test('④ 壁の列はアプリの getWallColForEvent と同じ', { skip: !APP ? 'TOREHAN_APP_DIR が無い' : !hallColsSame && 'アプリの hallCols.ts が写した版から変わっている（写し直してから）' }, async () => {
-  const { getWallColForEvent } = await import(pathToFileURL(path.join(APP, HALLCOLS)).href);
-  for (const ev of E.EVENTS) assert.deepEqual(ev.wallCol, { ...getWallColForEvent(ev.id) }, `${ev.id} の壁の列が違う`);
+/** 今のアプリ（APP_COMMIT）の src の .ts/.json を一時フォルダへ取り出す（hallCols.ts が読む物ごと）。
+ *  前は作業ツリーの hallCols.ts を sha1 で比べていたが、Windows（core.autocrlf）では改行が CRLF になって必ず合わず、毎回 skip だった。 */
+function checkoutSrc() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tour-engine-src-'));
+  const ls = execFileSync('git', ['-C', APP, 'ls-tree', '-r', '-z', APP_COMMIT, '--', 'src'], { maxBuffer: 1 << 28 }).toString('utf8').split('\0').filter(Boolean)
+    .map((l) => { const [meta, p] = l.split('\t'); const [, type, sha] = meta.split(' '); return { type, sha, p }; })
+    .filter((o) => o.type === 'blob' && /\.(ts|tsx|json)$/.test(o.p));
+  const out = execFileSync('git', ['-C', APP, 'cat-file', '--batch'], { input: ls.map((o) => o.sha).join('\n') + '\n', maxBuffer: 1 << 30 });
+  let i = 0;
+  for (const o of ls) {
+    const nl = out.indexOf(10, i);
+    const size = Number(out.subarray(i, nl).toString().split(' ')[2]);
+    fs.mkdirSync(path.dirname(path.join(dir, o.p)), { recursive: true });
+    fs.writeFileSync(path.join(dir, o.p), out.subarray(nl + 1, nl + 1 + size));
+    i = nl + 1 + size + 1;
+  }
+  return dir;
+}
+test('④ 壁の列は今のアプリの getWallColForEvent と同じ', { skip: !APP && 'TOREHAN_APP_DIR が無い' }, async () => {
+  const dir = checkoutSrc();
+  try {
+    const { getWallColForEvent } = await import(pathToFileURL(path.join(dir, HALLCOLS)).href);
+    for (const ev of E.EVENTS) assert.deepEqual(ev.wallCol, { ...getWallColForEvent(ev.id) }, `${ev.id} の壁の列が違う`);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('⑤ シャッター前：机ファイルの種類 shutter を画面の faceKind が読み、時間の目安で数える', async () => {
+  const vm = await import('node:vm');
+  const TOUR_SRC = path.join(ROOT, 'public', 'torehan', 'route', 'tour-core.js');
+  const box = { window: {} };
+  vm.runInNewContext(fs.readFileSync(TOUR_SRC, 'utf8'), box, { filename: TOUR_SRC });
+  const TC = box.window.TourCore || box.TourCore;
+  assert.ok(TC && typeof TC.faceKind === 'function', 'tour-core.js に faceKind が無い');
+  let total = 0;
+  for (const ev of E.EVENTS) {
+    const net = await E.networkFor(ev.id);
+    const sh = [];
+    for (const [hall, cols] of Object.entries(net.face || {})) for (const [col, rows] of Object.entries(cols)) for (const q of rows) if (q[3] === 'shutter') sh.push({ hall, col, n: q[0] });
+    for (const d of sh) assert.equal(TC.faceKind(net.face, d.hall, d.col, d.n), 'shutter', `${ev.id} ${d.hall} ${d.col}-${d.n}`);
+    if (!sh.length) continue;
+    total += sh.length;
+    const stops = sh.slice(0, 3).map((d, i) => ({ id: 's' + i, ...d, star: false, wall: ev.wallCol[d.hall] === d.col, shutter: TC.faceKind(net.face, d.hall, d.col, d.n) === 'shutter' }));
+    const t = E.estimateTime(100, stops);
+    assert.equal(t.counts.shutter, stops.length, `${ev.id} のシャッター前が数えられていない`);
+    assert.equal(t.queue >= stops.length * E.QUEUE_MIN.shutter - 10, true);
+  }
+  assert.ok(total > 0, '写しの机ファイルにシャッター前の机が 1 つも無い（検査が空回りしている）');
+  // 机ファイルに無い所・館の無い所は ''（推測しない）
+  assert.equal(TC.faceKind({}, '東1', 'ア', 1), '');
+  assert.equal(TC.faceKind(null, '東1', 'ア', 1), '');
+  assert.equal(TC.faceKind({ 東1: { ア: [[2, 0, 1, 'wall']] } }, '東1', 'ア', 1), '');
+  assert.equal(TC.faceKind({ 東1: { ア: [[1, 0, 1, 'wall']] } }, '東1', 'ア', 1), 'wall');
 });

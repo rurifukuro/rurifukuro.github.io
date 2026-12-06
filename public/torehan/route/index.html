@@ -111,7 +111,7 @@
   .dlg{background:#fff;color:#1b2438;border-radius:18px;max-width:460px;width:100%;padding:24px 22px;position:relative;max-height:calc(100vh - 32px);overflow:auto}
   .dlg h2{font-size:19px;margin-bottom:6px;padding-right:28px}
   .dlg p{font-size:14px;color:#4a5670}
-  .dlg .x{position:absolute;top:8px;right:10px;width:36px;height:36px;font-size:22px;background:none;border:none;color:#5c667a;cursor:pointer}
+  .dlg .x{position:absolute;top:2px;right:4px;width:48px;height:48px;font-size:22px;background:none;border:none;color:#5c667a;cursor:pointer}
   .dlg .qr{display:block;width:260px;height:260px;margin:14px auto;border:1px solid #dde3ef;border-radius:8px}
   .dlg ul{list-style:none;font-size:13px;background:#f3f6fb;border-radius:10px;padding:10px 14px;margin-top:8px}
   .dlg li{padding:2px 0;word-break:break-word}
@@ -125,11 +125,13 @@
   .fld{margin-top:14px}
   .fld label{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
   .fld label .req{color:#c2410c;font-weight:700;margin-left:6px;font-size:12px}
-  .fld input{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid #c9d2e3;color:#1b2438;background:#fff}
+  .fld input{width:100%;min-height:48px;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid #c9d2e3;color:#1b2438;background:#fff}
   .fld input:focus{outline:2px solid var(--orange);border-color:var(--orange)}
   .fld textarea{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid #c9d2e3;color:#1b2438;background:#fff;font-family:inherit;line-height:1.5;resize:vertical}
   .fld textarea:focus{outline:2px solid var(--orange);border-color:var(--orange)}
-  .fld .ck{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;margin:0;min-height:44px}
+  .fld .ck{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;margin:0;min-height:48px}
+  /* 入力欄の上の見出し（for= で欄を開く）＝押せるので 48px。増えた高さは上の間に吸わせる（.fld の margin-top を 0 に） */
+  .fld.capf{margin-top:0}.fld label.cap{display:flex;align-items:flex-end;min-height:48px;padding-bottom:2px}
   .fld .ck input{width:22px;height:22px;padding:0;flex:none;accent-color:var(--orange)}
   .fld .err{font-size:12px;color:#b91c1c;margin-top:4px}
   .fld .fh{font-size:12px;color:#5c667a;margin-top:4px}
@@ -160,8 +162,8 @@
   .tab.on{color:#fff;border-bottom-color:var(--orange)}
   .acct{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:13px;color:var(--sub)}
   .acct .acts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
-  .gbtn{font-size:15px;font-weight:700;min-height:44px;padding:0 20px;border-radius:999px;border:none;background:#fff;color:#1b2438;cursor:pointer}
-  .lnk{font-size:13px;color:var(--sub);background:none;border:none;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:40px}
+  .gbtn{font-size:15px;font-weight:700;min-height:48px;padding:0 20px;border-radius:999px;border:none;background:#fff;color:#1b2438;cursor:pointer}
+  .lnk{font-size:13px;color:var(--sub);background:none;border:none;text-decoration:underline;cursor:pointer;padding:6px 0;min-height:48px}
   .lnk.dng{color:#fca5a5}
   a.lnk{display:inline-flex;align-items:center}
   .card.mine .name{padding-right:88px}
@@ -180,14 +182,14 @@
   /* ── 地図ルートだけの見た目 ── */
   main#plan{max-width:1200px}
   .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
-  .ctl select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:15px;max-width:100%}
+  .ctl select{min-height:48px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:15px;max-width:100%}
   .ctl .tabs{margin:0}
   .lay{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
   .mapbox{position:relative;background:#0a1430;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:calc(100vh - 230px);min-height:420px}
   #cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   #cv.draw{cursor:crosshair}
   .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-  .zoom button,.pen button{background:rgba(12,26,56,.88);color:var(--text);border:1px solid var(--line);border-radius:10px;min-width:40px;height:40px;font-size:16px;cursor:pointer}
+  .zoom button,.pen button{background:rgba(12,26,56,.88);color:var(--text);border:1px solid var(--line);border-radius:10px;min-width:48px;height:48px;font-size:16px;cursor:pointer}
   .pen{position:absolute;left:10px;right:60px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
   .pen button{font-size:13px;padding:0 10px;white-space:nowrap;flex:0 0 auto}
   .pen button:disabled{opacity:.4;cursor:default}
@@ -238,7 +240,7 @@
   .failed li small{display:block;color:#b45309}
   .relay .warn,.relay .ttl7{text-align:left}
   .relay .codein{display:flex;gap:8px;margin-top:10px}
-  .relay .codein input{flex:1;min-width:0;font-size:18px;padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;text-transform:uppercase}
+  .relay .codein input{flex:1;min-width:0;min-height:48px;font-size:18px;padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;text-transform:uppercase}
   #armClr.armed,#cDel.armed,#penClr.armed,#routeDel.armed{background:#b91c1c;border-color:#b91c1c;color:#fff}
   .dlg .chip,.dlg .chip.plus{color:#1b2438;border-color:#c9d2e3;background:#fff}
   .dlg .chip.on{background:var(--orange);color:#fff;border-color:var(--orange)}
@@ -267,6 +269,8 @@
     body.printing{background:#fff!important;color:#111!important;padding:0!important;min-height:0!important}
     body.printing>*:not(#sheet){display:none!important}
     body.printing #sheet{display:block;position:static;visibility:visible}
+    /* 紙ごとに改ページ（PDF と同じ順・同じ枚数で出す） */
+    body.printing #sheet>.sh{break-after:page}body.printing #sheet>.sh:last-child{break-after:auto}
   }
   .sh{--k:1;width:296mm;height:209mm;padding:9mm 11mm;box-sizing:border-box;display:flex;flex-direction:column;gap:3mm;overflow:hidden;
     font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Meiryo",sans-serif;color:#111;background:#fff;line-height:1.4;
@@ -338,7 +342,7 @@
     .pen{left:6px;right:6px;bottom:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:4px}
     .pen::-webkit-scrollbar{display:none}
     .pen .grp{flex-wrap:nowrap;flex:0 0 auto;gap:4px}
-    .pen button{height:36px;min-width:36px;padding:0 8px}
+    .pen button{height:48px;min-width:48px;padding:0 8px}
     #toolGrp{order:0}#editGrp{order:1}#colorGrp{order:2}#widthGrp{order:3}
   }
 </style>
@@ -355,7 +359,7 @@
   #tour .sm{font-size:12px;color:var(--faint);margin-top:8px}
   #tour .sm.ctr{text-align:center}
   #tour .tl{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:10px 0 4px}
-  #tour .tin{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--navy);color:var(--text);font-family:inherit}
+  #tour .tin{width:100%;min-height:48px;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--navy);color:var(--text);font-family:inherit}
   #tour .tin:focus{outline:2px solid var(--orange);border-color:var(--orange)}
   #tour .tin::placeholder{color:var(--faint)}
   #tour .hint{font-size:12px;color:var(--faint);margin-top:4px}
@@ -372,8 +376,12 @@
   .tlist .x{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--sub);font-size:16px;cursor:pointer}
   .tag{display:inline-block;font-size:11px;font-weight:800;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
   .tag.st{background:#16a34a}.tag.en{background:#dc2626}
+  .qb{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+  /* 壁／シャッター前の札＝アプリと同じ色の系統（壁 #2563EB・シャッター #7C3AED）。暗い背景ではそのままだとコントラスト比 2.3〜2.5＝読めないので、字は同じ色の明るい段（実測 7.0〜7.1） */
+  .qb.qwl{color:#93C5FD;background:#2563EB33}.qb.qsh{color:#C4B5FD;background:#7C3AED33}
+  .rtime .tw{color:var(--sub);font-size:13px;margin-top:2px}
   .ends{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center}
-  .ends label{font-size:14px;font-weight:800}
+  .ends label{font-size:14px;font-weight:800;display:flex;align-items:center;min-height:48px}
   .ends label[for=tStart]{color:#4ade80}.ends label[for=tEnd]{color:#f87171}
   .busyT{font-weight:700;margin-top:14px}
   #tBusy .btn2{margin-top:10px;min-width:120px}
@@ -483,8 +491,8 @@
 
       <div class="card">
         <h3>ルート</h3>
-        <div class="fld"><label for="startSel">出発地点</label>
-          <select id="startSel" style="width:100%;font-size:15px;padding:8px;border-radius:10px"></select></div>
+        <div class="fld capf"><label class="cap" for="startSel">出発地点</label>
+          <select id="startSel" style="width:100%;min-height:48px;font-size:15px;padding:8px;border-radius:10px"></select></div>
         <div class="fld"><label class="ck"><input type="checkbox" id="backChk"><span>最後に出発地点へ戻る</span></label></div>
         <div class="row">
           <button class="btn2 pri" type="button" id="routeBtn">ルートを引く</button>
@@ -533,7 +541,7 @@
     <div class="tabs" id="tDays" role="tablist"></div>
     <span class="sm" id="tLoad" hidden>会場のデータを読み込んでいます…</span>
   </div>
-  <p class="note">💡 回るサークルの配置を入れる → 開始と終わりを選ぶ（決めなくても可）→「回る順番を決める」。何か所でも入れられます。</p>
+  <p class="note">💡 回るサークルの配置を入れる → 出発と終わりを選ぶ（決めなくても可）→「回る順番を決める」。何か所でも入れられます。</p>
 
   <div class="tlay">
     <div class="tcol">
@@ -556,9 +564,9 @@
       </div>
 
       <div class="card">
-        <h3>開始と終わり</h3>
+        <h3>出発と終わり</h3>
         <div class="ends">
-          <label for="tStart">開始</label><select class="tin" id="tStart"></select>
+          <label for="tStart">出発</label><select class="tin" id="tStart"></select>
           <label for="tEnd">終わり</label><select class="tin" id="tEnd"></select>
         </div>
         <p class="sm">選べるのは入れたサークルの中だけです。</p>
@@ -592,7 +600,7 @@
       </div>
     </div>
   </div>
-  <p class="sm osm">距離の計算に使う会場の形：© OpenStreetMap contributors（ODbL）をもとに作図・公式の会場図ではありません。</p>
+  <p class="sm osm">距離の計算に使う会場の形：© OpenStreetMap をもとに作図・公式の会場図ではありません。</p>
 </main>
 
 <!-- ── 中継（?share=） ── -->
@@ -641,7 +649,7 @@
   <div class="fld"><button class="fav wide" type="button" id="cStar" aria-label="お気に入りに追加"><span class="ic" aria-hidden="true">☆</span><span>お気に入り</span></button>
     <div class="fh">★を付けたサークルは、ルートを引く時に早めに回る順番になりやすくなります。</div></div>
   <div class="fld"><label class="ck"><input type="checkbox" id="cDone"><span>回った（ルートから外す）</span></label></div>
-  <div class="fld"><label for="cNotes">メモ</label><textarea id="cNotes" maxlength="500" rows="3"></textarea></div>
+  <div class="fld capf"><label class="cap" for="cNotes">メモ</label><textarea id="cNotes" maxlength="500" rows="3"></textarea></div>
   <div class="row"><button class="btn2" type="button" data-close>キャンセル</button><button class="btn2 pri" type="button" id="cSave">保存</button></div>
   <button class="btn2" type="button" id="cDel" hidden style="width:100%;margin-top:10px">この登録を消す</button>
 </div></div>

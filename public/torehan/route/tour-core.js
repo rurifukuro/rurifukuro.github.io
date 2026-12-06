@@ -251,10 +251,19 @@
   /** 10 分単位の四捨五入（0 より大きい時は最低 10 分）＝アプリの round10 と同じ。 */
   function round10(min) { return min <= 0 ? 0 : Math.max(10, Math.floor(min / 10 + 0.5) * 10); }
 
-  /** 机の種類。シャッター前は推測しない（明示の印がある時だけ）＝アプリと同じ（当面は印を持たない）。 */
+  /** 机の種類。シャッター前は推測しない（明示の印がある時だけ）＝アプリと同じ。印＝その回の机ファイルの前の向きの種類が shutter（tour.js が机ファイルから渡す）。 */
   function deskKind(hall, col, wallCol, shutter) {
     if (shutter) return 'shutter';
     return wallCol && Object.prototype.hasOwnProperty.call(wallCol, hall) && wallCol[hall] === col ? 'wall' : 'island';
+  }
+
+  /** その回の机ファイルの前の向き（face＝館 → 列 → [番号, 向き x, 向き y, 種類] の並び）から、机 1 つの種類を読む。無ければ ''。
+   *  アプリの RoutePlanModal の buildStops と同じ見方（face[館][列] の中で番号が同じ行の 4 つ目）。 */
+  function faceKind(face, hall, col, n) {
+    var rows = face && Object.prototype.hasOwnProperty.call(face, hall) && face[hall] && Object.prototype.hasOwnProperty.call(face[hall], col) ? face[hall][col] : null;
+    if (!rows) return '';
+    for (var i = 0; i < rows.length; i++) if (rows[i][0] === n) return rows[i][3] || '';
+    return '';
   }
 
   /**
@@ -490,7 +499,7 @@
     NAME_MAX: NAME_MAX, normalizePlace: normalizePlace, cleanName: cleanName,
     readEntry: readEntry, addEntry: addEntry, entriesToPlan: entriesToPlan,
     WALK_SPEED_FAST: WALK_SPEED_FAST, WALK_SPEED_SLOW: WALK_SPEED_SLOW, QUEUE_MIN: QUEUE_MIN,
-    round10: round10, deskKind: deskKind, estimateTime: estimateTime, splitHM: splitHM,
+    round10: round10, deskKind: deskKind, faceKind: faceKind, estimateTime: estimateTime, splitHM: splitHM,
     URL_VERSION: URL_VERSION, ALLOWED_KEYS: ALLOWED_KEYS, FORBIDDEN_KEYS: FORBIDDEN_KEYS, FORBIDDEN_PATH_WORDS: FORBIDDEN_PATH_WORDS,
     cellText: cellText, parseCell: parseCell, buildTourHash: buildTourHash, buildAppUrl: buildAppUrl,
     parseTour: parseTour, hasForbiddenWords: hasForbiddenWords,

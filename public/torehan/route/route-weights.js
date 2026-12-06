@@ -15,7 +15,7 @@
  *   gridPx        … 経路を探す格子の細かさ（px）。小さいほど正確で遅い。通路の最小幅（約 38px）より十分小さく。
  *   spaceMeters   … 机 1 つ分（1 スペース）の長さ（m）。距離の目安（約○m）の換算に使う。
  *   maxStops      … 1 つの地図で回るサークルの上限（アプリの書き込み上限 200 本に収めるため）。
- *   routeColor    … 線の色（アプリに取り込んだ後もこの色）。
+ *   routeColor    … 線の色（アプリに取り込んだ後もこの色）。アプリのルートの線（src/theme/routeColors.ts の ROUTE_LINE_COLOR）と同じ赤。
  *   routeWidth    … 線の太さ（地図の px）。
  *   labelSize     … 番号の文字の大きさ（地図の px）。
  *   labelColor    … 番号の文字色（★の無いサークル）。前の「ふつう」と同じ色。
@@ -28,7 +28,7 @@ window.ROUTE_WEIGHTS = {
   gridPx: 10,
   spaceMeters: 0.9,
   maxStops: 150,
-  routeColor: '#FF2D87',
+  routeColor: '#E11D48',
   routeWidth: 5,
   labelSize: 22,
   labelColor: '#111111',

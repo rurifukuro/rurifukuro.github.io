@@ -1433,11 +1433,21 @@
     delete plan.routes[curKey()];
     save(); renderAll();
   });
+  /* 机 1 つの札（アプリの spaceGroups と同じ決め方）：ab があれば ab・組（a／b／字なし）が 1 つならその字・2 つ以上なら字なし（机の名前）。
+     同じ机のサークルだけが来る（currentStops は机ごとにまとめる）。違う机が混ざった時は前のとおり並べる。 */
+  function stopLabel(cs) {
+    var c0 = cs[0];
+    var same = cs.every(function (c) { return c.hall === c0.hall && c.col === c0.col && c.spot === c0.spot; });
+    if (!same) return cs.map(labelOf).join('・');
+    var abs = cs.map(function (c) { return c.ab; });
+    var suf = abs.indexOf('ab') >= 0 ? 'ab' : (abs.every(function (x) { return x === abs[0]; }) ? abs[0] : '');
+    return RC.spaceLabel(c0.hall, c0.col, c0.spot, suf);
+  }
   function idsLabel(ids) {
     var cs = (ids || []).map(function (id) { return plan.circles.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean);
     if (!cs.length) return { sp: '（消した登録）', nm: '', c: null };
     return {
-      sp: cs.map(labelOf).join('・'),
+      sp: stopLabel(cs),
       nm: cs.map(function (c) { return c.name; }).filter(Boolean).join('・'),
       c: cs[0]
     };
@@ -1599,7 +1609,7 @@
     rt.appendChild(b2);
     var b3 = el('div', 'bx');
     b3.appendChild(el('h2', '', '見かた'));
-    b3.appendChild(el('p', '', 'ピンクの線＝ルート／S＝出発地点／番号＝回る順（黄色の番号は★のサークル）'));
+    b3.appendChild(el('p', '', '赤い線＝ルート／S＝出発地点／番号＝回る順（黄色の番号は★のサークル）'));
     b3.appendChild(el('p', '', '青いマス＝登録したサークル／✓＝回り終えたサークル'));
     b3.appendChild(el('p', '', '距離は地図上の線の長さです。列・混雑・階段の上り下りは入れていません。'));
     rt.appendChild(b3);
@@ -1705,7 +1715,7 @@
     function rowOf(cs, no) {
       return {
         no: no,
-        sp: cs.map(labelOf).join('・'),
+        sp: stopLabel(cs),
         nm: cs.map(function (c) { return c.name; }).filter(Boolean).join('・'),
         star: cs.some(function (c) { return c.star; }),
         done: cs.every(function (c) { return c.visited; }),
@@ -1777,7 +1787,7 @@
     var mp = el('div', 'mp'), img = el('img');
     img.alt = '地図';
     mp.appendChild(img); p.bd.appendChild(mp);
-    p.ft.insertBefore(el('span', '', 'ピンクの線＝ルート／番号＝回る順（黄色の番号は★）'), p.ft.lastChild);
+    p.ft.insertBefore(el('span', '', '赤い線＝ルート／番号＝回る順（黄色の番号は★）'), p.ft.lastChild);
     p.img = img;
     return p;
   }
@@ -1788,7 +1798,7 @@
     li.appendChild(el('span', 't', head ? 'サークル名' : (x.nm || '')));
     li.appendChild(el('span', 's', head ? '★' : (x.star ? '★' : '')));
     if (PDF_LIST_MEMO) li.appendChild(el('span', 'o', head ? 'メモ' : (x.memo || '')));
-    li.appendChild(el('span', head ? 'k' : 'k bx1', head ? '済' : (x.done ? '✓' : '')));
+    li.appendChild(el('span', head ? 'k' : 'k bx1', head ? '済み' : (x.done ? '✓' : '')));
     if (!head) li.setAttribute('data-no', x.no == null ? '' : String(x.no));
     return li;
   }
@@ -1820,19 +1830,50 @@
   var pageStyle = null;
   function clearPrinting() { document.body.classList.remove('printing'); $('sheet').textContent = ''; }
   window.addEventListener('afterprint', clearPrinting);
+  /* 紙を全部組む（PDF とブラウザの印刷で同じ順＝2026-12-07 16-4 の 4）：
+     1 枚目＝会場全体のルート → ルートで入るホールの順に「そのホールのルート図 → そのホールのサークル一覧」。
+     ホールが 1 つの地図ではホールの図を省く（1 枚目と同じ図になるため）。opt は layoutSheet と同じ（pdf／san）。 */
+  function buildPages(m, r, host, opt) {
+    opt = opt || {};
+    var san = opt.san || null;
+    var s = layoutSheet(m, r, host, opt);
+    var pages = [{ node: s.node, img: s.img, box: null }], miss = s.miss || 0, multi = m.halls.length > 1;
+    hallSections(m, r).forEach(function (sec) {
+      var box = multi && sec.hi >= 0 ? hallBox(m, sec.hi) : null;
+      if (box) {
+        var hm = buildHallMap(sec);
+        if (san) miss += san(hm.node);
+        host.appendChild(hm.node);
+        pages.push({ node: hm.node, img: hm.img, box: box });
+      }
+      var lp = buildListPages(sec, host, san);
+      miss += lp.miss;
+      lp.pages.forEach(function (n) { pages.push({ node: n, img: null, box: null }); });
+    });
+    pages.forEach(function (p, i) {
+      var pz = p.node.querySelector('.ft .pz');
+      if (pz) pz.textContent = paper + ' 横・' + (i + 1) + '／' + pages.length + ' 枚';
+    });
+    return { pages: pages, miss: miss };
+  }
   function printSheet() {
     var m = curMap();
     if (!m) { toast('地図を読み込んでから印刷してください'); return; }
     var r = curRoute();
-    var s = layoutSheet(m, r, $('sheet'));
+    var pages = buildPages(m, r, $('sheet')).pages;
     if (!pageStyle) { pageStyle = document.createElement('style'); document.head.appendChild(pageStyle); }
     pageStyle.textContent = '@page{size:' + paper + ' landscape;margin:0}';
-    s.img.onload = function () {
+    var px = paper === 'A3' ? 3600 : 2600;
+    Promise.all(pages.filter(function (p) { return p.img; }).map(function (p) {
+      return new Promise(function (ok, ng) {
+        p.img.onload = function () { ok(); };
+        p.img.onerror = function () { ng(new Error('map')); };
+        p.img.src = mapImageForPaper(m, r, px, null, null, p.box);
+      });
+    })).then(function () {
       document.body.classList.add('printing');
       setTimeout(function () { window.print(); }, 30);
-    };
-    s.img.onerror = function () { toast('地図の画像を作れませんでした'); };
-    s.img.src = mapImageForPaper(m, r, paper === 'A3' ? 3600 : 2600);
+    }, function () { clearPrinting(); toast('地図の画像を作れませんでした'); });
   }
   $('printLnk').addEventListener('click', function (e) { e.preventDefault(); printSheet(); });
   // ── PDF を作る（2026-12-06・jsPDF 4.2.1 と Noto Sans JP の部分集合。どちらも初めて押した時に読み込む） ──
@@ -2005,25 +2046,8 @@
       var doc = pdfDoc(L, A3), meta = doc.getFont().metadata;
       var has = function (cp) { return meta.characterToGlyph(cp) !== 0; };
       var san = function (n) { return pdfSanitize(n, has); }, host = $('sheet');
-      var s = layoutSheet(m, r, host, { pdf: true, san: san });
-      // 2 枚目から：ルートで入るホールの順に「そのホールのルート図 → そのホールのサークル一覧」
-      var pages = [{ node: s.node, img: s.img, box: null }], miss = s.miss || 0, multi = m.halls.length > 1;
-      hallSections(m, r).forEach(function (sec) {
-        var box = multi && sec.hi >= 0 ? hallBox(m, sec.hi) : null;
-        if (box) {
-          var hm = buildHallMap(sec);
-          miss += san(hm.node);
-          host.appendChild(hm.node);
-          pages.push({ node: hm.node, img: hm.img, box: box });
-        }
-        var lp = buildListPages(sec, host, san);
-        miss += lp.miss;
-        lp.pages.forEach(function (n) { pages.push({ node: n, img: null, box: null }); });
-      });
-      pages.forEach(function (p, i) {
-        var pz = p.node.querySelector('.ft .pz');
-        if (pz) pz.textContent = paper + ' 横・' + (i + 1) + '／' + pages.length + ' 枚';
-      });
+      var all = buildPages(m, r, host, { pdf: true, san: san });
+      var pages = all.pages, miss = all.miss;
       var imgs = pages.filter(function (p) { return p.img; });
       // 地図の画像：長い辺の px と JPEG の質。10 MB を超えたら次の段へ（全部の紙の地図を作り直す）
       var tries = A3 ? [[3600, 0.92], [2800, 0.85], [2000, 0.8]] : [[2600, 0.92], [2000, 0.85], [1400, 0.8]];

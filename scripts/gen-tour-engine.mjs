@@ -17,7 +17,11 @@
  *  使い方
  *   node scripts/gen-tour-engine.mjs           … 写す（古い写しは消して置き換える）
  *   node scripts/gen-tour-engine.mjs --check   … 写しが元と同じかを数える（違えば終了コード 1）
- *   アプリの場所: 環境変数 TOREHAN_APP_DIR（無ければ C:/Users/tiash/Desktop/Claude Code専用/とれはんっ！）
+ *   node scripts/gen-tour-engine.mjs --out=<フォルダ>   … 書き出し先・比べる先を変える（既定 public/torehan/route/tour-engine）
+ *   アプリの場所: 環境変数 TOREHAN_APP_DIR（無ければ C:/wt_m15＝開発の今の場所・ブランチ try/m-e10n。
+ *     とれはんっ！10 の 12-07 の指示「写し元は wt_m15 のコミット済みの HEAD。master へ入ったら master へ」）
+ *   🔴 写す計算部品は、入口（ROOTS）から import を辿って集める（部品表を手で書かない＝アプリに部品が増えても止まらない）。
+ *      アプリの src/utils/route/ の外を読む import が出たら止まる（写し方を決めてから足す）。
  *   🔴 写す元はアプリのコミット済みの版（既定 HEAD・TOREHAN_APP_REF で変えられる）。作業ツリーの書きかけは拾わない。
  *      --check も同じ版と比べる＝アプリに直しがコミットされると赤になる（写し直しの合図）。
  */
@@ -30,13 +34,17 @@ import { stripTypeScriptTypes } from 'node:module';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
-const OUT = path.join(ROOT, 'public', 'torehan', 'route', 'tour-engine');
-const APP = process.env.TOREHAN_APP_DIR || 'C:/Users/tiash/Desktop/Claude Code専用/とれはんっ！';
+const OUT_ARG = process.argv.find((a) => a.startsWith('--out='));
+const OUT = OUT_ARG ? path.resolve(OUT_ARG.slice(6)) : path.join(ROOT, 'public', 'torehan', 'route', 'tour-engine');
+const APP = process.env.TOREHAN_APP_DIR || 'C:/wt_m15';
 const CHECK = process.argv.includes('--check');
 const REF = process.env.TOREHAN_APP_REF || 'HEAD';
 
-/** 写す計算部品（plan.ts が読むものを全部）。足りない import があれば止まる。 */
-const ENGINE = ['network', 'router', 'eastQueue', 'westSouthEarly', 'desks', 'tour', 'plan', 'weights'];
+/**
+ * 写す計算部品の入口。ここから import（型だけの import は外した後）を辿って、読まれる部品を全部写す。
+ *  plan・desks・weights＝入口（index.js）が読む物／routeArrows＝進行方向の矢印（アプリの地図の矢印と同じ置き方）
+ */
+const ROOTS = ['plan', 'desks', 'weights', 'routeArrows'];
 const SRC = {
   venue: 'src/data/routeNetwork.bigsight.json',
   desksDir: 'src/data/routeDesks',
@@ -73,19 +81,30 @@ const banner = (from) => `// 自動生成（scripts/gen-tour-engine.mjs）— �
 
 const files = {}; // 出力の相対パス → 中身
 
-// ── 1) 計算部品 ─────────────────────────────────────────────────────────────
-for (const name of ENGINE) {
+// ── 1) 計算部品（入口から import を辿る） ───────────────────────────────────
+const routeDir = new Set(listApp('src/utils/route').filter((f) => /^[A-Za-z0-9_]+\.ts$/.test(f)).map((f) => f.slice(0, -3)));
+const ENGINE = [];
+const queue = [...ROOTS];
+while (queue.length) {
+  const name = queue.shift();
+  if (ENGINE.includes(name)) continue;
+  if (!routeDir.has(name)) die(`アプリの ${COMMIT.slice(0, 7)} の src/utils/route/ に ${name}.ts がありません`);
+  ENGINE.push(name);
   const from = `src/utils/route/${name}.ts`;
   let js = strip(readApp(from), from);
-  js = js.replace(/(from\s+)(['"])\.\/([A-Za-z0-9_]+)\2/g, (m, f, q, mod) => {
-    if (!ENGINE.includes(mod)) die(`${from} が写していない ./${mod} を読んでいます（ENGINE に足す）`);
-    return `${f}${q}./${mod}.js${q}`;
+  /* 型を外した後に残った import／export … from だけを辿る（import type は型を外すと消える） */
+  js = js.replace(/(\bfrom\s+)(['"])([^'"]+)\2/g, (m, f, q, spec) => {
+    const hit = spec.match(/^\.\/([A-Za-z0-9_]+)$/);
+    if (!hit) die(`${from} がアプリの src/utils/route/ の外（${spec}）を読んでいます（写し方を決めてから足す）`);
+    if (!ENGINE.includes(hit[1]) && !queue.includes(hit[1])) queue.push(hit[1]);
+    return `${f}${q}./${hit[1]}.js${q}`;
   });
-  const left = js.match(/^\s*import\s[^;]*from\s+['"](?!\.\/[A-Za-z0-9_]+\.js['"])[^'"]+['"]/m);
-  if (left) die(`${from} にポータルで読めない import が残りました: ${left[0].trim()}`);
+  if (/^\s*import\s*\(|\bimport\s*\(/m.test(js)) die(`${from} に import() があります（辿れない）`);
+  if (/^\s*import\s+['"]/m.test(js)) die(`${from} に from の無い import があります`);
   if (/require\(/.test(js)) die(`${from} に require が残りました`);
   files[`engine/${name}.js`] = banner(from) + js;
 }
+ENGINE.sort();
 
 // ── 2) 回（机ファイルがあり、通行止めのファイルもある回だけ＝アプリの availability と同じ） ──
 const weightsTs = readApp(SRC.weights);
@@ -184,15 +203,19 @@ export { deskFor, prepare, estimateTime, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_
 
 // ── 5) どの元から写したか ───────────────────────────────────────────────────
 const head = COMMIT, headDate = git(['log', '-1', '--format=%cI', COMMIT]).trim();
+/* 写した時のブランチ（REF がブランチ名ならその名前・HEAD なら今のブランチ。--check では比べない＝印） */
+let branch = process.env.TOREHAN_APP_BRANCH || REF;
+try { if (!process.env.TOREHAN_APP_BRANCH && REF === 'HEAD') branch = git(['rev-parse', '--abbrev-ref', 'HEAD']).trim(); } catch { branch = '(不明)'; }
 const srcSorted = Object.fromEntries(Object.keys(sources).sort().map((k) => [k, sources[k]]));
 const record = {
   what: 'Web 版「巡回ルート」の計算部品の写し。手で直さない＝scripts/gen-tour-engine.mjs の生成物',
+  engine: ENGINE,
   venue_sha1: venue.meta.sha1,
   desks_sha1: Object.fromEntries(events.map((e) => [e.id, e.deskSha1])),
   sources: srcSorted,
 };
 // アプリのコミットは「写した時」の印＝--check では比べない（元ファイルの sha1 で比べる）
-const sourceJson = (h, d) => JSON.stringify({ ...record, app_commit: h, app_commit_date: d }, null, 2) + '\n';
+const sourceJson = (h, d) => JSON.stringify({ ...record, app_branch: branch, app_commit: h, app_commit_date: d }, null, 2) + '\n';
 
 // ── 書く／比べる ───────────────────────────────────────────────────────────
 function listOut(dir, base = '') {
@@ -215,10 +238,11 @@ if (CHECK) {
     const s = JSON.parse(fs.readFileSync(sp, 'utf8'));
     if (JSON.stringify(s.sources) !== JSON.stringify(srcSorted)) bad.push('SOURCE.json の元の sha1 が今のアプリと違う');
     if (s.venue_sha1 !== venue.meta.sha1) bad.push('SOURCE.json の会場の sha1 が今のアプリと違う');
+    if (JSON.stringify(s.engine) !== JSON.stringify(ENGINE)) bad.push('SOURCE.json の計算部品の一覧が今のアプリと違う');
     if (s.app_commit !== head) console.log(`・写した時のアプリは ${String(s.app_commit).slice(0, 7)}、今は ${head.slice(0, 7)}（元ファイルが同じなら問題なし）`);
   }
-  if (bad.length) { console.error('✖ 写しが元と合いません（node scripts/gen-tour-engine.mjs で写し直す）'); for (const b of bad) console.error('  ' + b); process.exit(1); }
-  console.log(`✓ 写しは元と同じ（${want.length} ファイル・回 ${events.map((e) => e.id).join('／')}・会場 sha1 ${venue.meta.sha1.slice(0, 12)}）`);
+  if (bad.length) { console.error(`✖ 写しが元（アプリ ${branch} ${head.slice(0, 7)}）と合いません（node scripts/gen-tour-engine.mjs で写し直す）`); for (const b of bad) console.error('  ' + b); process.exit(1); }
+  console.log(`✓ 写しは元と同じ（${want.length} ファイル・回 ${events.map((e) => e.id).join('／')}・アプリ ${branch} ${head.slice(0, 7)}・会場 sha1 ${venue.meta.sha1.slice(0, 12)}）`);
 } else {
   files['SOURCE.json'] = sourceJson(head, headDate);
   fs.mkdirSync(OUT, { recursive: true });
@@ -230,5 +254,5 @@ if (CHECK) {
     fs.writeFileSync(tmp, c);
     fs.renameSync(tmp, p);
   }
-  console.log(`✓ 写しました（${want.length} ファイル → ${rel(path.relative(ROOT, OUT))}・回 ${events.map((e) => e.id).join('／')}・アプリ ${head.slice(0, 7)}・会場 sha1 ${venue.meta.sha1.slice(0, 12)}）`);
+  console.log(`✓ 写しました（${want.length} ファイル → ${rel(path.relative(ROOT, OUT))}・回 ${events.map((e) => e.id).join('／')}・アプリ ${branch} ${head.slice(0, 7)}・部品 ${ENGINE.join('／')}・会場 sha1 ${venue.meta.sha1.slice(0, 12)}）`);
 }

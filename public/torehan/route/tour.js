@@ -2,7 +2,7 @@
  * tour.js — 地図ルートのページの「巡回ルート」タブ（#tour）
  * ---------------------------------------------------------------------------
  *  ■ 何をするか（モック v11 ⑭A「一度 OK」・Claude 案の作り）
- *    回るサークルを「サークル配置」と「サークル名（なくても可）」の 2 つで入れる → 開始と終わりを選ぶ（決めなくても可）
+ *    回るサークルを「サークル配置」と「サークル名（なくても可）」の 2 つで入れる → 出発と終わりを選ぶ（決めなくても可）
  *    → 回る順番・合計の距離（約 ○○ m）・時間の目安を出す。件数の上限は無い。
  *  ■ 計算
  *    ・長さの表 M ＝ tour-engine/（アプリの計算部品の写し・scripts/gen-tour-engine.mjs が作る・手で直さない）
@@ -13,7 +13,7 @@
  *    ・入れた文字は textContent だけで出す（innerHTML に入れない）。
  *  ■ 次の段（この版では作らない）：地図の線・区間ごとの道順・PDF・コンビニ印刷・アプリで開く
  */
-import { EVENTS, networkFor, weightsFor, deskFor, prepare, estimateTime, QUEUE_MIN } from './tour-engine/index.js';
+import { EVENTS, networkFor, weightsFor, deskFor, prepare, estimateTime, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW } from './tour-engine/index.js';
 
 const TC = window.TourCore;
 const $ = (id) => document.getElementById(id);
@@ -54,7 +54,7 @@ const S = {
   day: 1,
   net: null,         // その回の通路網（読み込み中は null）
   lists: {},         // { C109: [{cell, name}] } ＝回ごとの一覧
-  start: '',         // 開始＝一覧の配置の文字（cellText）。'' は決めない
+  start: '',         // 出発（アプリの呼び方）＝一覧の配置の文字（cellText）。'' は決めない
   end: '',
   busy: null,        // 計算中 { cancel }
   result: null,      // 出した答え（sig で古いか見る）
@@ -151,7 +151,8 @@ function addOne() {
       'place-empty': 'サークル配置を入れてください。',
       'hall': '館が読めません。' + S.ev.halls.join('・') + ' のどれかから入れてください。',
       'cell': '列と番号が読めません。例：西2 れ-12',
-      'not-on-map': 'この配置は ' + S.day + ' 日目のマップに見つかりません。館・列・番号を確かめてください。',
+      // 机はその回の机ファイル全体で探す（日ごとではない）＝「N 日目」とは書かない。
+      'not-on-map': 'この配置は ' + evName(S.ev) + ' の配置図に見つかりません。館・列・番号を確かめてください。',
     }[r.reason] || '読めませんでした。';
     showErr(msg); $('tPlace').focus(); return;
   }
@@ -175,7 +176,7 @@ function removeAt(i) {
   save(); renderList(); renderResult();
 }
 
-// ── 一覧・開始と終わり ─────────────────────────────────────────────────
+// ── 一覧・出発と終わり ─────────────────────────────────────────────────
 function renderList() {
   const a = list();
   $('tCount').textContent = '回るサークル ' + a.length + ' か所';
@@ -185,7 +186,7 @@ function renderList() {
     const li = el('li');
     li.appendChild(el('span', 'loc', placeText(e.cell)));
     const nm = el('span', 'nm' + (e.name ? '' : ' none'), e.name || '（名前なし）');
-    if (key(e.cell) === S.start) nm.appendChild(el('span', 'tag st', '開始'));
+    if (key(e.cell) === S.start) nm.appendChild(el('span', 'tag st', '出発'));
     if (key(e.cell) === S.end) nm.appendChild(el('span', 'tag en', '終わり'));
     li.appendChild(nm);
     const x = el('button', 'x', '✕'); x.type = 'button';
@@ -218,10 +219,13 @@ function calc() {
   clearErr();
   const a = list();
   if (a.length < TC.MIN_STOPS) { showErr('回るサークルを 2 か所以上入れてください。'); return; }
-  if (S.start && S.start === S.end) { showErr('開始と終わりは別のサークルにしてください。'); return; }
+  if (S.start && S.start === S.end) { showErr('出発と終わりは別のサークルにしてください。'); return; }
   if (!S.net) return;
   const ev = S.ev, day = S.day, net = S.net, sig = sigNow();
-  const stops = a.map((e, i) => ({ id: 'e' + i, hall: e.cell.hall, col: e.cell.col, n: e.cell.n, star: false, wall: ev.wallCol[e.cell.hall] === e.cell.col, shutter: false }));
+  // シャッター前の机＝その回の机ファイルの前の向きの種類が 'shutter'（アプリの RoutePlanModal の buildStops と同じ見方）。
+  const face = net.face;
+  const stops = a.map((e, i) => ({ id: 'e' + i, hall: e.cell.hall, col: e.cell.col, n: e.cell.n, star: false, wall: ev.wallCol[e.cell.hall] === e.cell.col,
+    shutter: TC.faceKind(face, e.cell.hall, e.cell.col, e.cell.n) === 'shutter' }));
   const W = weightsFor(ev.id, day);
   let P;
   try { P = prepare(net, W.weights, stops, W.transit, { edition: ev.id }); } catch (e) { showErr('計算できませんでした。ページを読み込み直してください。'); return; }
@@ -259,7 +263,7 @@ function finish(P, a, sig, ev) {
   const legs = [];
   for (let k = 1; k < r.order.length; k++) legs.push(P.M[r.order[k - 1]][r.order[k]]);
   const placedStops = idx.map((t, j) => P.stops[j]);
-  S.result = { ...base, ok: true, r, legs, time: estimateTime(r.meters, placedStops) };
+  S.result = { ...base, ok: true, r, legs, time: estimateTime(r.meters, placedStops), kinds: P.stops.map((s) => (s.shutter ? 'shutter' : s.wall ? 'wall' : '')) };
   renderResult();
 }
 
@@ -269,7 +273,7 @@ function renderResult() {
   const R = S.result;
   if (!R || R.ev !== S.ev) { $('tResCard').hidden = true; return; }
   $('tResCard').hidden = false;
-  if (R.sig !== sigNow()) box.appendChild(el('div', 'stale', '入れたサークル・開始と終わり・日が変わりました。「回る順番を決める」で出し直せます。'));
+  if (R.sig !== sigNow()) box.appendChild(el('div', 'stale', '入れたサークル・出発と終わり・日が変わりました。「回る順番を決める」で出し直せます。'));
 
   if (R.lost.length) {
     const w = el('div', 'stale');
@@ -279,7 +283,7 @@ function renderResult() {
   }
   if (!R.ok) {
     const msg = {
-      'ends-lost': '開始か終わりに選んだ配置を順番に入れられませんでした。開始と終わりを選び直してください。',
+      'ends-lost': '出発か終わりに選んだ配置を順番に入れられませんでした。出発と終わりを選び直してください。',
       'few': '順番に入れられる配置が 2 か所に足りません。',
       'unreachable': '通路がつながらない区間があり、回る順番を出せませんでした。',
     }[R.why] || '回る順番を出せませんでした。';
@@ -299,7 +303,14 @@ function renderResult() {
   const tm = el('div', 'rtime');
   const [a1, a2] = time.total;
   tm.appendChild(el('b', null, '時間の目安　約 ' + (a1 === a2 ? hm(a1) : hm(a1) + '〜' + hm(a2))));
-  tm.appendChild(el('span', null, '（歩く 約 ' + (time.walk[0] === time.walk[1] ? hm(time.walk[0]) : hm(time.walk[0]) + '〜' + hm(time.walk[1])) + '＋並ぶ 約 ' + hm(time.queue) + '）'));
+  // 内訳はアプリの「回る時間（目安）」と同じ 2 行（歩く／並ぶ・買う）。内訳が 0 件ならかっこごと出さない（アプリの queueText と同じ）。
+  tm.appendChild(el('div', 'tw', '歩く 約 ' + (time.walk[0] === time.walk[1] ? hm(time.walk[0]) : hm(time.walk[0]) + '〜' + hm(time.walk[1])) + '（' + fmtM(r.meters) + ' m・分速 ' + WALK_SPEED_FAST + '〜' + WALK_SPEED_SLOW + ' m）'));
+  const qd = [
+    time.counts.wall ? '壁 ' + time.counts.wall + ' × ' + QUEUE_MIN.wall + ' 分' : '',
+    time.counts.island ? '島 ' + time.counts.island + ' × ' + QUEUE_MIN.island + ' 分' : '',
+    time.counts.shutter ? 'シャッター前 ' + time.counts.shutter + ' × ' + QUEUE_MIN.shutter + ' 分' : '',
+  ].filter(Boolean).join('＋');
+  tm.appendChild(el('div', 'tw', '並ぶ・買う 約 ' + hm(time.queue) + (qd ? '（' + qd + '）' : '')));
   box.appendChild(tm);
 
   const warn = el('div', 'warn');
@@ -317,7 +328,11 @@ function renderResult() {
     const line = el('div', 'ln');
     line.appendChild(el('span', 'loc', placeText(e.cell)));
     line.appendChild(el('span', 'nm' + (e.name ? '' : ' none'), e.name || '（名前なし）'));
-    if (k === 0 && S.start) line.appendChild(el('span', 'tag st', '開始'));
+    // 札はアプリと同じ（シャッター前が先・シャッター前なら壁は出さない）。
+    const kind = R.kinds && R.kinds[j];
+    if (kind === 'shutter') line.appendChild(el('span', 'qb qsh', 'シャッター前 ' + QUEUE_MIN.shutter + ' 分'));
+    else if (kind === 'wall') line.appendChild(el('span', 'qb qwl', '壁 ' + QUEUE_MIN.wall + ' 分'));
+    if (k === 0 && S.start) line.appendChild(el('span', 'tag st', '出発'));
     if (k === r.order.length - 1 && S.end) line.appendChild(el('span', 'tag en', '終わり'));
     body.appendChild(line);
     if (k < legs.length) body.appendChild(el('div', 'leg', '次まで 約 ' + fmtM(legs[k]) + ' m'));
@@ -331,7 +346,7 @@ function renderResult() {
     exact: 'いちばん短い順を計算して出しています。',
     approx: '近い順に並べてから短く並べ直しています（14 か所以上は、いちばん短い順とは限りません）。',
   }[r.method] || '';
-  box.appendChild(el('p', 'sm', how + '距離＝会場の通路の長さ。時間の目安は歩く速さと、1 か所ごとの待ち時間の目安（壁 ' + QUEUE_MIN.wall + ' 分・島 ' + QUEUE_MIN.island + ' 分）から出しています。列・混雑・階段の上り下りは入れていません。'));
+  box.appendChild(el('p', 'sm', how + '距離＝会場の通路の長さ。時間の目安は歩く速さと、1 か所ごとの待ち時間の目安（壁 ' + QUEUE_MIN.wall + ' 分・島 ' + QUEUE_MIN.island + ' 分・シャッター前 ' + QUEUE_MIN.shutter + ' 分）から出しています。列・混雑・階段の上り下りは入れていません。'));
 }
 
 // ── 始める ───────────────────────────────────────────────────────────────

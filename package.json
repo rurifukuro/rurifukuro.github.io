@@ -14,6 +14,8 @@
     "test:route-tour": "node --test scripts/test-tour-core.mjs",
     "gen:tour-engine": "node scripts/gen-tour-engine.mjs",
     "check:tour-engine": "node scripts/gen-tour-engine.mjs --check",
+    "gen:route-data": "node scripts/gen-route-data.mjs",
+    "check:route-data": "node scripts/gen-route-data.mjs --check",
     "test:tour-engine": "node --test scripts/test-tour-engine.mjs"
   },
   "dependencies": {
