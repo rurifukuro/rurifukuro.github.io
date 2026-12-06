@@ -1626,6 +1626,37 @@
       more.textContent = 'ほか ' + hid + ' か所（番号は地図の上にあります）';
     }
   }
+  /* 並び イ（地図を紙の幅いっぱい・回る順番は地図の下）にする。地図の高さは紙の中身の欄の MAP_MAX_FRAC まで
+     （残りを回る順番に使う）。地図の縮み方（紙の上の 1 mm あたりの地図の px）を返す */
+  var MAP_MAX_FRAC = 0.62;
+  function fitMap(sh, m) {
+    var bd = sh.querySelector('.bd'), mp = sh.querySelector('.mp');
+    bd.classList.add('i');
+    var bw = mp.offsetWidth - mp.clientWidth, bh = mp.offsetHeight - mp.clientHeight;
+    var h = Math.min(mp.clientWidth * m.h / m.w, bd.clientHeight * MAP_MAX_FRAC);
+    mp.style.height = (h + bh) + 'px';
+    return mapScale(sh, m);
+  }
+  function mapScale(sh, m) {
+    var mp = sh.querySelector('.mp'), cs = getComputedStyle(mp);
+    var w = mp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var h = mp.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    return Math.min(w / m.w, h / m.h);
+  }
+  /* 紙を組む：イ と ア を両方組んで、地図が大きく載る方を使う（横長の地図は イ、縦長の地図は ア のまま） */
+  function layoutSheet(m, r, host) {
+    var a = buildSheet(m, r);
+    host.textContent = ''; host.appendChild(a.node);
+    fitList(a.node);
+    var sA = mapScale(a.node, m);
+    var b = buildSheet(m, r);
+    host.textContent = ''; host.appendChild(b.node);
+    var sI = fitMap(b.node, m);
+    fitList(b.node);
+    if (sI >= sA) return b;
+    host.textContent = ''; host.appendChild(a.node);
+    return a;
+  }
   var pageStyle = null;
   function clearPrinting() { document.body.classList.remove('printing'); $('sheet').textContent = ''; }
   window.addEventListener('afterprint', clearPrinting);
@@ -1633,10 +1664,7 @@
     var m = curMap();
     if (!m) { toast('地図を読み込んでから印刷してください'); return; }
     var r = curRoute();
-    var s = buildSheet(m, r), host = $('sheet');
-    host.textContent = '';
-    host.appendChild(s.node);
-    fitList(s.node);
+    var s = layoutSheet(m, r, $('sheet'));
     if (!pageStyle) { pageStyle = document.createElement('style'); document.head.appendChild(pageStyle); }
     pageStyle.textContent = '@page{size:' + paper + ' landscape;margin:0}';
     s.img.onload = function () {
