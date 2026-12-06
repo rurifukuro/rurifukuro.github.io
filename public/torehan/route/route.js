@@ -1499,11 +1499,11 @@
   });
 
   // ── 印刷する（PDF）・コンビニで印刷（2026-12-06・設計書 §6/§7） ─────────────
-  /* PDF_READY＝「PDF を作る」ボタン（jsPDF と日本語フォント）を出すか。ファイルを取りに行く許可が出るまで false のまま。
-     いまはブラウザの印刷（@page で A4／A3 の横 1 枚）だけ。紙は白地なので、列の文字だけ濃い色で描く。
+  /* PDF_READY＝「PDF を作る」ボタン（jsPDF と日本語フォント。作り方は下の makePdf）を出すか。
+     検査と見本（帯付き PNG）で確かめてから true にする。ブラウザの印刷（@page で A4／A3 の横 1 枚）はずっと残す。紙は白地なので、列の文字だけ濃い色で描く。
      紙に入れる物：題・イベントと日とホール・合計の距離・「あくまで参考」・地図（ルートと★の番号）・回る順番・作成日時・地図の出どころ。
      QR／「アプリで開く」は段階 2 なので入れない。 */
-  var PDF_READY = false;
+  var PDF_READY = true;
   var PAPER_KEY = 'torehan.route.paper.v1';
   var paper = lsGet(PAPER_KEY) === 'A3' ? 'A3' : 'A4';
   function renderPaper() {
@@ -1525,7 +1525,7 @@
   $('printLnk').textContent = PDF_READY ? 'PDF が作れない時は、ブラウザの印刷で出す' : 'ブラウザの印刷で出す（印刷の画面で「PDF に保存」も選べます）';
   renderPaper();
 
-  function mapImageForPaper(m, r, longPx) {
+  function mapImageForPaper(m, r, longPx, type, quality) {
     var sc = Math.min(3, longPx / Math.max(m.w, m.h));
     var c = document.createElement('canvas');
     c.width = Math.round(m.w * sc); c.height = Math.round(m.h * sc);
@@ -1535,14 +1535,14 @@
     paintMap(g, m, sc, { label: '#1b2438' });
     if (r) r.marks.forEach(function (mk) { drawMark(g, mk); });
     curPens().forEach(function (mk) { drawMark(g, mk); });
-    return c.toDataURL('image/png');
+    return c.toDataURL(type || 'image/png', quality); // PDF は JPEG（白地なので透明は要らない）
   }
   function stamp(d) {
     var p = function (n) { return ('0' + n).slice(-2); };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
-  function buildSheet(m, r) {
-    var sh = el('div', 'sh' + (paper === 'A3' ? ' a3' : ''));
+  function buildSheet(m, r, pdf) {
+    var sh = el('div', 'sh' + (paper === 'A3' ? ' a3' : '') + (pdf ? ' pdf' : ''));
     var hd = el('div', 'hd1'), l = el('div');
     l.appendChild(el('h1', '', '会場内ルート（参考）'));
     l.appendChild(el('div', 'sub', whereText() + '　｜　とれはんっ！ Web 版で作成'));
@@ -1643,13 +1643,17 @@
     var h = mp.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     return Math.min(w / m.w, h / m.h);
   }
-  /* 紙を組む：イ と ア を両方組んで、地図が大きく載る方を使う（横長の地図は イ、縦長の地図は ア のまま） */
-  function layoutSheet(m, r, host) {
-    var a = buildSheet(m, r);
+  /* 紙を組む：イ と ア を両方組んで、地図が大きく載る方を使う（横長の地図は イ、縦長の地図は ア のまま）。
+     opt.pdf＝PDF の字で組む（.sh.pdf）／opt.san＝組む前に字を置き換える（戻り値＝置き換えた字の数を .miss に） */
+  function layoutSheet(m, r, host, opt) {
+    opt = opt || {};
+    var a = buildSheet(m, r, opt.pdf);
+    if (opt.san) a.miss = opt.san(a.node);
     host.textContent = ''; host.appendChild(a.node);
     fitList(a.node);
     var sA = mapScale(a.node, m);
-    var b = buildSheet(m, r);
+    var b = buildSheet(m, r, opt.pdf);
+    if (opt.san) b.miss = opt.san(b.node);
     host.textContent = ''; host.appendChild(b.node);
     var sI = fitMap(b.node, m);
     fitList(b.node);
@@ -1675,6 +1679,217 @@
     s.img.src = mapImageForPaper(m, r, paper === 'A3' ? 3600 : 2600);
   }
   $('printLnk').addEventListener('click', function (e) { e.preventDefault(); printSheet(); });
+  // ── PDF を作る（2026-12-06・jsPDF 4.2.1 と Noto Sans JP の部分集合。どちらも初めて押した時に読み込む） ──
+  /* 紙は「ブラウザの印刷」と同じ #sheet に、同じ layoutSheet で組む。組み上がった紙の箱（背景・枠）と字の位置を
+     そのまま PDF に写す（字は 1 字ずつ・地図は JPEG）。組む時の字は PDF に埋め込む字と同じにする（.sh.pdf）ので、
+     組みと PDF の字の位置がずれない。PDF の字に無い字は組む前に「?」へ（↩ は ←）。
+     コンビニの登録は 10 MB まで（シャープ・富士フイルム・京セラ）。超えたら地図の画像を軽くして作り直す。 */
+  var PDF_MAX_BYTES = 10 * 1024 * 1024;
+  var PDF_LIB_URL = 'vendor/jspdf-4.2.1.umd.min.js', PDF_FONT_URL = 'fonts/NotoSansJP-sub.ttf', PDF_FONT_FACE = 'TorehanPdfJP';
+  var PX_MM = 25.4 / 96;
+  var PDF_ASC = 1160 / 1448; // Noto Sans JP の字の上端から基準線まで（ascender 1160・descender 288。hhea と OS/2 win が同じ値）
+  var pdfLib = null, pdfBusy = false;
+  function binStr(buf) {
+    var u = new Uint8Array(buf), s = '', CH = 0x8000;
+    for (var i = 0; i < u.length; i += CH) s += String.fromCharCode.apply(null, u.subarray(i, i + CH));
+    return s;
+  }
+  function loadPdfLib() {
+    if (pdfLib) return pdfLib;
+    var lib = new Promise(function (ok, ng) {
+      if (window.jspdf && window.jspdf.jsPDF) { ok(window.jspdf.jsPDF); return; }
+      var s = document.createElement('script');
+      s.src = PDF_LIB_URL; s.async = true;
+      s.onload = function () { if (window.jspdf && window.jspdf.jsPDF) ok(window.jspdf.jsPDF); else ng(new Error('jsPDF')); };
+      s.onerror = function () { ng(new Error('jsPDF')); };
+      document.head.appendChild(s);
+    });
+    var font = fetch(PDF_FONT_URL).then(function (res) {
+      if (!res.ok) throw new Error('font ' + res.status);
+      return res.arrayBuffer();
+    }).then(function (buf) {
+      var bin = binStr(buf), ff = new FontFace(PDF_FONT_FACE, buf);
+      document.fonts.add(ff);
+      return ff.load().then(function () { return bin; });
+    });
+    pdfLib = Promise.all([lib, font]).then(function (a) { return { jsPDF: a[0], font: a[1] }; });
+    pdfLib.catch(function () { pdfLib = null; }); // 読み込めなかったら、次に押した時に取り直す
+    return pdfLib;
+  }
+  function pdfDoc(L, A3) {
+    var d = new L.jsPDF({ orientation: 'landscape', unit: 'mm', format: A3 ? 'a3' : 'a4', compress: true, putOnlyUsedFonts: true }); // 使った字（Noto）だけを載せる＝使わない標準フォントの名前を残さない
+    d.addFileToVFS('NotoSansJP-sub.ttf', L.font);
+    d.addFont('NotoSansJP-sub.ttf', 'NotoSansJP', 'normal');
+    d.setFont('NotoSansJP', 'normal');
+    d.setProperties({ title: '会場内ルート（参考）', creator: 'とれはんっ！ Web 版' });
+    return d;
+  }
+  /* PDF の字に無い字を組む前に置き換える。数えるのは「?」にした字だけ（↩ → ← と、絵文字の付け足し記号を消すのは数えない） */
+  function pdfSanitize(node, has) {
+    var w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), t, n = 0;
+    while ((t = w.nextNode())) {
+      var s = t.nodeValue, out = '';
+      for (var i = 0; i < s.length; i++) {
+        var cp = s.codePointAt(i), ch = String.fromCodePoint(cp);
+        if (cp > 0xffff) i++;
+        if (ch === '↩') ch = '←';
+        else if ((cp >= 0xfe00 && cp <= 0xfe0f) || cp === 0x200d || cp === 0xfeff) ch = '';
+        else if (!/\s/.test(ch) && !has(cp)) { ch = '?'; n++; }
+        out += ch;
+      }
+      if (out !== s) t.nodeValue = out;
+    }
+    return n;
+  }
+  function pdfRgb(c) {
+    var m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,\/]\s*([\d.]+)(%?))?/.exec(c || '');
+    if (!m) return null;
+    if (m[4] !== undefined && +m[4] === 0) return null; // 透明
+    return [Math.round(+m[1]), Math.round(+m[2]), Math.round(+m[3])];
+  }
+  /* 組み上がった紙（sh）を PDF に写す。ox, oy＝紙の左上を PDF のどこに置くか（mm） */
+  function pdfDraw(doc, sh, ox, oy) {
+    var base = sh.getBoundingClientRect();
+    var X = function (px) { return ox + (px - base.left) * PX_MM; };
+    var Y = function (px) { return oy + (px - base.top) * PX_MM; };
+    var clipCache = new Map();
+    function clipOf(e) { // はみ出しを隠す箱（overflow が visible でない祖先）を重ねた範囲
+      if (clipCache.has(e)) return clipCache.get(e);
+      var c = e === sh || !e.parentElement ? null : clipOf(e.parentElement);
+      var cs = getComputedStyle(e);
+      if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') {
+        var r = e.getBoundingClientRect();
+        c = c ? { l: Math.max(c.l, r.left), t: Math.max(c.t, r.top), r: Math.min(c.r, r.right), b: Math.min(c.b, r.bottom) }
+              : { l: r.left, t: r.top, r: r.right, b: r.bottom };
+      }
+      clipCache.set(e, c);
+      return c;
+    }
+    var els = [sh].concat(Array.prototype.slice.call(sh.querySelectorAll('*')));
+    // 1) 箱：背景と枠
+    els.forEach(function (e) {
+      var r = e.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      var cl = clipOf(e.parentElement && e !== sh ? e.parentElement : e);
+      if (cl && (r.right <= cl.l || r.left >= cl.r || r.bottom <= cl.t || r.top >= cl.b)) return;
+      var cs = getComputedStyle(e);
+      var x = X(r.left), y = Y(r.top), w = r.width * PX_MM, h = r.height * PX_MM;
+      var rr = Math.min((parseFloat(cs.borderTopLeftRadius) || 0) * PX_MM, w / 2, h / 2);
+      var bg = pdfRgb(cs.backgroundColor);
+      if (bg) {
+        doc.setFillColor(bg[0], bg[1], bg[2]);
+        if (rr) doc.roundedRect(x, y, w, h, rr, rr, 'F'); else doc.rect(x, y, w, h, 'F');
+      }
+      var S4 = ['Top', 'Right', 'Bottom', 'Left'];
+      var bw = S4.map(function (s) { return cs['border' + s + 'Style'] === 'none' ? 0 : (parseFloat(cs['border' + s + 'Width']) || 0) * PX_MM; });
+      var bc = S4.map(function (s) { return cs['border' + s + 'Color']; });
+      if (!(bw[0] || bw[1] || bw[2] || bw[3])) return;
+      if (bw[0] === bw[1] && bw[0] === bw[2] && bw[0] === bw[3] && bc[0] === bc[1] && bc[0] === bc[2] && bc[0] === bc[3]) {
+        var c = pdfRgb(bc[0]), t = bw[0];
+        if (!c) return;
+        doc.setDrawColor(c[0], c[1], c[2]); doc.setLineWidth(t);
+        var r2 = Math.max(0, rr - t / 2);
+        if (r2) doc.roundedRect(x + t / 2, y + t / 2, w - t, h - t, r2, r2, 'S'); else doc.rect(x + t / 2, y + t / 2, w - t, h - t, 'S');
+        return;
+      }
+      var sideRect = [[x, y, w, bw[0]], [x + w - bw[1], y, bw[1], h], [x, y + h - bw[2], w, bw[2]], [x, y, bw[3], h]];
+      for (var i = 0; i < 4; i++) {
+        var ci = bw[i] && pdfRgb(bc[i]);
+        if (!ci) continue;
+        doc.setFillColor(ci[0], ci[1], ci[2]);
+        doc.rect(sideRect[i][0], sideRect[i][1], sideRect[i][2], sideRect[i][3], 'F');
+      }
+    });
+    // 2) 地図（img の箱の中に object-fit: contain で収める）
+    var img = sh.querySelector('.mp img');
+    if (img && img.naturalWidth) {
+      var ir = img.getBoundingClientRect(), k = Math.min(ir.width / img.naturalWidth, ir.height / img.naturalHeight);
+      var dw = img.naturalWidth * k, dh = img.naturalHeight * k;
+      doc.addImage(img.src, 'JPEG', X(ir.left + (ir.width - dw) / 2), Y(ir.top + (ir.height - dh) / 2), dw * PX_MM, dh * PX_MM, 'map', 'NONE');
+    }
+    // 3) 字：1 字ずつ、組みの位置に置く。太字（600 以上）は同じ色の細い縁を足して太らせる
+    var rg = document.createRange(), tw = document.createTreeWalker(sh, NodeFilter.SHOW_TEXT), tn;
+    while ((tn = tw.nextNode())) {
+      var pe = tn.parentElement, cs = getComputedStyle(pe), s = tn.nodeValue;
+      var col = pdfRgb(cs.color) || [17, 17, 17], fpx = parseFloat(cs.fontSize);
+      var bold = (parseInt(cs.fontWeight, 10) || 400) >= 600, mode = bold ? 'fillThenStroke' : 'fill';
+      var cl = clipOf(pe);
+      doc.setFontSize(fpx * 0.75);
+      doc.setTextColor(col[0], col[1], col[2]);
+      if (bold) { doc.setDrawColor(col[0], col[1], col[2]); doc.setLineWidth(fpx * PX_MM * 0.035); }
+      var lim = null; // 「…」で切る所（text-overflow: ellipsis で、はみ出している時だけ）
+      if (cs.textOverflow === 'ellipsis' && pe.scrollWidth > pe.clientWidth + 0.5) {
+        lim = pe.getBoundingClientRect().right - doc.getStringUnitWidth('…') * fpx;
+      }
+      var last = null, cut = false;
+      for (var i = 0; i < s.length; i++) {
+        var ch = s.charAt(i);
+        if (/\s/.test(ch)) continue;
+        rg.setStart(tn, i); rg.setEnd(tn, i + 1);
+        var r = rg.getBoundingClientRect();
+        if (!r.width && !r.height) continue;
+        if (lim !== null && r.right > lim + 0.01) { cut = true; break; }
+        var cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (cl && (cx < cl.l || cx > cl.r || cy < cl.t || cy > cl.b)) continue;
+        doc.text(ch, X(r.left), Y(r.top + r.height * PDF_ASC), { renderingMode: mode });
+        last = r;
+      }
+      if (cut && last) doc.text('…', X(last.right), Y(last.top + last.height * PDF_ASC), { renderingMode: mode });
+    }
+  }
+  function makePdf() {
+    if (pdfBusy) return;
+    var m = curMap();
+    if (!m) { toast('地図を読み込んでから PDF を作ってください'); return; }
+    var r = curRoute(), A3 = paper === 'A3', btn = $('pdfBtn');
+    pdfBusy = true; btn.disabled = true;
+    if (!pdfLib) toast('PDF を準備しています（初回だけ 約 1.5〜2.6 MB を読み込みます）');
+    var name = S.ev.id + '_' + S.day + '日目_' + grpLabel(S.gk) + '_' + paper + '.pdf';
+    loadPdfLib().then(function (L) {
+      var doc = pdfDoc(L, A3), meta = doc.getFont().metadata;
+      var has = function (cp) { return meta.characterToGlyph(cp) !== 0; };
+      var s = layoutSheet(m, r, $('sheet'), { pdf: true, san: function (n) { return pdfSanitize(n, has); } });
+      // 地図の画像：長い辺の px と JPEG の質。10 MB を超えたら次の段へ（普通は 1 段目で数 MB に収まる）
+      var tries = A3 ? [[3600, 0.92], [2800, 0.85], [2000, 0.8]] : [[2600, 0.92], [2000, 0.85], [1400, 0.8]];
+      return new Promise(function (ok, ng) {
+        var k = 0;
+        function attempt() {
+          s.img.onload = function () {
+            try {
+              var d = k === 0 ? doc : pdfDoc(L, A3);
+              var pw = A3 ? 420 : 297, ph = A3 ? 297 : 210, shr = s.node.getBoundingClientRect();
+              pdfDraw(d, s.node, (pw - shr.width * PX_MM) / 2, (ph - shr.height * PX_MM) / 2);
+              var blob = d.output('blob');
+              if (blob.size > PDF_MAX_BYTES && k + 1 < tries.length) { k++; attempt(); return; }
+              ok({ blob: blob, miss: s.miss || 0 });
+            } catch (e) { ng(e); }
+          };
+          s.img.onerror = function () { ng(new Error('map')); };
+          s.img.src = mapImageForPaper(m, r, tries[k][0], 'image/jpeg', tries[k][1]);
+        }
+        attempt();
+      });
+    }).then(function (res) {
+      var mb = (res.blob.size / 1048576).toFixed(1);
+      if (res.blob.size > PDF_MAX_BYTES) {
+        toast('PDF が 10 MB を超えました（' + mb + ' MB）。コンビニに登録できないので「ブラウザの印刷で出す」を使ってください');
+        return;
+      }
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(res.blob);
+      a.download = name;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      toast('PDF を作りました（' + paper + ' 横 1 枚・' + mb + ' MB）' +
+        (res.miss ? '。PDF の字に無い文字 ' + res.miss + ' 字を「?」にしました。元の字のまま出す時は「ブラウザの印刷で出す」を使ってください' : ''));
+    }).catch(function () {
+      toast('PDF を作れませんでした。「ブラウザの印刷で出す」を使ってください');
+    }).then(function () {
+      $('sheet').textContent = '';
+      pdfBusy = false; btn.disabled = false;
+    });
+  }
+  $('pdfBtn').addEventListener('click', makePdf);
 
   // ── とれはんっ！に送る ────────────────────────────────────────────────
   var relayUrl = '', sendMarks = null;

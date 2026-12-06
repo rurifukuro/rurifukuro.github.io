@@ -4,7 +4,7 @@
  * 画面（route.js）から切り離した「純粋な計算」だけを置く＝Node でも同じ物を動かして試せる。
  *   ・スペース番号の読み取り（X のポストをそのまま貼っても拾う）
  *   ・地図の格子化と最短経路（重みは route-weights.js の 1 か所だけ）
- *   ・回る順番（★（お気に入り）の「早く回りたい度」を足した評価で並べ替える）
+ *   ・回る順番（アプリと同じ「★を全部先」＝★を先に一番短い順・その後に残りを一番短い順。解き方は tour-core.js）
  *   ・アプリのペン書き込みと同じ形の書き込み（線・番号）を作る
  *   ・書き込みの当たり判定など（アプリの utils/imageMarks.ts・utils/mapMarks.ts と同じ式）
  *
@@ -582,58 +582,36 @@
   // ════════════════════════════════════════════════════════════════════════
   //  回る順番
   // ════════════════════════════════════════════════════════════════════════
-  /** 評価＝歩く距離＋Σ（早く回りたい度 × 着くまでに歩いた距離）。0＝出発地点・1..n＝サークル。 */
-  function evaluate(order, M, urg, back) {
-    var t = 0, total = 0, prev = 0;
-    for (var i = 0; i < order.length; i++) {
-      var k = order[i], d = M[prev][k];
-      t += d; total += d + urg[k] * t; prev = k;
-    }
-    if (back) total += M[prev][0];
-    return total;
+  //  2026-12-06 アプリと同じ「★を全部先」にした（テイトさん「A4は同じにする」＝★の回る順はアプリと同じ）。
+  //  ★のサークルを先に一番短い順で回り、その後に残りを一番短い順で回る（アプリ plan.ts の greedyOrder 'starFirst'）。
+  //  解き方もアプリ tour.ts の solveOrder と同じ＝13 か所まで厳密（Held-Karp）・14 か所から 近い順 → 2-opt → or-opt。
+  //  ウェブ版だけの「出発地点へ戻る」は、最後の組の終わりを出発地点に固める（アプリには戻る形が無い）。
+  var BIG = 1e9;
+
+  function tourCore() {
+    var g = typeof self !== 'undefined' ? self : typeof globalThis !== 'undefined' ? globalThis : null;
+    if (g && g.TourCore) return g.TourCore;
+    if (typeof require === 'function') return require('./tour-core.js');
+    throw new Error('tour-core.js が読み込まれていません');
   }
 
-  function greedy(n, M, urg, useUrg) {
-    var left = [], order = [], prev = 0, i;
-    for (i = 1; i <= n; i++) left.push(i);
-    while (left.length) {
-      var bi = 0, bv = Infinity;
-      for (i = 0; i < left.length; i++) {
-        var k = left[i], v = M[prev][k] / (useUrg ? 1 + urg[k] : 1);
-        if (v < bv) { bv = v; bi = i; }
-      }
-      prev = left[bi]; order.push(prev); left.splice(bi, 1);
-    }
-    return order;
+  /** nodes を回る一番短い順（start・end は nodes に含めない）＝アプリ tour.ts の solveOrder と同じ分け方。 */
+  function solveOrder(leg, nodes, start, end) {
+    if (nodes.length <= 1) return nodes.slice();
+    var T = tourCore();
+    if (nodes.length <= T.EXACT_MAX) return T.heldKarp(leg, nodes, start, end);
+    return T.improve(leg, T.nearestNeighbor(leg, nodes, start), start, end);
   }
 
-  function improve(order, M, urg, back, rounds) {
-    var best = evaluate(order, M, urg, back), n = order.length;
-    for (var round = 0; round < rounds; round++) {
-      var better = false, i, j;
-      // 2-opt（区間を逆向きにする）
-      for (i = 0; i < n - 1; i++) {
-        for (j = i + 1; j < n; j++) {
-          var cand = order.slice(0, i).concat(order.slice(i, j + 1).reverse(), order.slice(j + 1));
-          var v = evaluate(cand, M, urg, back);
-          if (v < best - 1e-9) { best = v; order = cand; better = true; }
-        }
-      }
-      // or-opt（1〜3 件の並びを別の場所へ移す）
-      for (var L = 1; L <= 3; L++) {
-        for (i = 0; i + L <= n; i++) {
-          var seg = order.slice(i, i + L), rest = order.slice(0, i).concat(order.slice(i + L));
-          for (j = 0; j <= rest.length; j++) {
-            if (j === i) continue;
-            var c2 = rest.slice(0, j).concat(seg, rest.slice(j));
-            var v2 = evaluate(c2, M, urg, back);
-            if (v2 < best - 1e-9) { best = v2; order = c2; better = true; }
-          }
-        }
-      }
-      if (!better) break;
-    }
-    return { order: order, score: best };
+  /** M＝長さの表（0＝出発地点・1..n＝サークル）。star[k]＝k が★。back＝最後に出発地点へ戻る。 */
+  function starFirstOrder(M, star, back) {
+    var leg = function (a, b) { var v = M[a][b]; return isFinite(v) ? v : BIG; };
+    var st = [], rest = [];
+    for (var k = 1; k < M.length; k++) (star[k] ? st : rest).push(k);
+    var end = back ? 0 : undefined;
+    var first = solveOrder(leg, st, 0, rest.length ? undefined : end);
+    var from = first.length ? first[first.length - 1] : 0;
+    return first.concat(solveOrder(leg, rest, from, end));
   }
 
   var tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
@@ -657,16 +635,14 @@
       if (n < 0) unreachable.push(i); else { nodes.push(n); use.push(i); }
     });
     var n = use.length;
-    var urg = [0].concat(use.map(function (i) { return stops[i].star === true && typeof W.starUrgency === 'number' ? W.starUrgency : 0; }));
+    var star = [false].concat(use.map(function (i) { return stops[i].star === true; }));
     var M = [];
     for (var a = 0; a <= n; a++) {
       M.push(dijkstra(G, nodes[a], nodes));
       if (onProgress) onProgress(a + 1, n + 1 + n);
       if (a % 4 === 3) await tick();
     }
-    var o1 = improve(greedy(n, M, urg, true), M, urg, back, W.twoOptRounds);
-    var o2 = improve(greedy(n, M, urg, false), M, urg, back, W.twoOptRounds);
-    var order = (o1.score <= o2.score ? o1 : o2).order;
+    var order = starFirstOrder(M, star, back);
 
     // 経路をつなぐ
     var eps = 0.75 * G.g, pts = [], legs = [], prev = 0, totalPx = 0;
@@ -727,6 +703,6 @@
     hitTestMarks: hitTestMarks, simplifyStroke: simplifyStroke, textEm: textEm,
     normalizeText: normalizeText, foldCol: foldCol, detectDay: detectDay,
     buildSpaceIndex: buildSpaceIndex, parseSpaces: parseSpaces, spaceLabel: spaceLabel,
-    buildGrid: buildGrid, nearestFree: nearestFree, planRoute: planRoute, labelMark: labelMark,
+    buildGrid: buildGrid, nearestFree: nearestFree, planRoute: planRoute, starFirstOrder: starFirstOrder, labelMark: labelMark,
   };
 });

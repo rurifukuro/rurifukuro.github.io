@@ -584,3 +584,76 @@ test('書き出す回はアプリの門（コミケ ∧ isSelectableEvent）と�
   assert.ok(!ids.includes('CT158')); // COMITIA には出さない（§9 の 25）
   for (const id of ids) assert.equal(T.parseTour(`#v=2&ev=${id.toLowerCase()}&day=1&c=東1-ア-1,東1-ア-2`, { events: ids }).ok, true);
 });
+
+// ════════════════════════════════════════════════════════════════════════
+//  ★を全部先（route-core.js の starFirstOrder・2026-12-06 アプリ plan.ts の greedyOrder 'starFirst' と同じにした）
+// ════════════════════════════════════════════════════════════════════════
+const CORE_SRC = path.join(import.meta.dirname, '..', 'public', 'torehan', 'route', 'route-core.js');
+const coreBox = { TourCore: sandbox.TourCore };
+vm.runInNewContext(fs.readFileSync(CORE_SRC, 'utf8'), coreBox, { filename: CORE_SRC });
+const starFirst = (M, star, back) => structuredClone(coreBox.RouteCore.starFirstOrder(M, star, back));
+
+/** 乱数の点で長さの表（0＝出発地点）と★を作る。 */
+function starCase(seed, n, starP) {
+  let s = seed;
+  const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  const pts = Array.from({ length: n + 1 }, () => [rnd() * 100, rnd() * 100]);
+  const M = pts.map((a) => pts.map((b) => Math.hypot(a[0] - b[0], a[1] - b[1])));
+  const star = [false, ...Array.from({ length: n }, () => rnd() < starP)];
+  return { M, star };
+}
+const lenFrom = (M, seq) => { let t = 0; for (let i = 1; i < seq.length; i++) t += M[seq[i - 1]][seq[i]]; return t; };
+/** nodes を from から回る一番短い長さ（end があれば end まで）＝総当たり。 */
+function bruteSeg(M, nodes, from, end) {
+  let best = Infinity;
+  const rec = (cur, left) => {
+    if (!left.length) { best = Math.min(best, lenFrom(M, end === undefined ? [from, ...cur] : [from, ...cur, end])); return; }
+    for (const x of left) rec([...cur, x], left.filter((y) => y !== x));
+  };
+  rec([], nodes);
+  return best;
+}
+
+test('★を全部先: ★が全部先・★の組と残りの組がそれぞれ総当たりと同じ長さ（乱数 200 組・戻る／戻らない）', () => {
+  for (let c = 0; c < 200; c++) {
+    const n = 1 + (c % 8), back = c % 2 === 1;
+    const { M, star } = starCase(101 + c, n, 0.4);
+    const o = starFirst(M, star, back);
+    assert.deepEqual([...o].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i + 1), `c=${c} 全部 1 回ずつ`);
+    const ns = o.filter((k) => star[k]).length;
+    assert.ok(o.slice(0, ns).every((k) => star[k]) && o.slice(ns).every((k) => !star[k]), `c=${c} ★が先`);
+    const st = o.slice(0, ns), rest = o.slice(ns);
+    const lastStar = ns ? st[ns - 1] : 0;
+    const stEnd = back && !rest.length ? 0 : undefined;
+    assert.ok(Math.abs(lenFrom(M, [0, ...st, ...(stEnd === 0 ? [0] : [])]) - bruteSeg(M, st, 0, stEnd)) < 1e-6, `c=${c} ★の組`);
+    if (rest.length) {
+      const reEnd = back ? 0 : undefined;
+      assert.ok(Math.abs(lenFrom(M, [lastStar, ...rest, ...(reEnd === 0 ? [0] : [])]) - bruteSeg(M, rest, lastStar, reEnd)) < 1e-6, `c=${c} 残りの組`);
+    }
+  }
+});
+
+test('★を全部先: 14 か所から（近似）も★が先・全部 1 回ずつ／届かない区間（Infinity）があっても欠けない', () => {
+  for (const [n, p] of [[20, 0.8], [30, 0.3], [16, 1]]) {
+    const { M, star } = starCase(n * 7, n, p);
+    M[1][2] = M[2][1] = Infinity;
+    const o = starFirst(M, star, false);
+    assert.deepEqual([...o].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i + 1));
+    const ns = o.filter((k) => star[k]).length;
+    assert.ok(o.slice(0, ns).every((k) => star[k]));
+  }
+  assert.deepEqual(starFirst([[0]], [false], true), []);
+});
+
+test('★を全部先: アプリ plan.ts の greedyOrder(\'starFirst\') と同じ並び（TOREHAN_APP_DIR がある時・戻らない形）', { skip: APP ? false : 'TOREHAN_APP_DIR が無い' }, async () => {
+  const plan = await appImport('src/utils/route/plan.ts');
+  let same = 0;
+  for (let c = 0; c < 120; c++) {
+    const n = 2 + (c % 18);
+    const { M, star } = starCase(500 + c, n, 0.35);
+    const P = { stops: star.map((s) => ({ star: s })), M };
+    assert.deepEqual(starFirst(M, star, false), plan.greedyOrder(P, 'starFirst', 0), `c=${c} n=${n}`);
+    same++;
+  }
+  assert.equal(same, 120);
+});
