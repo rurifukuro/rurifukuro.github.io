@@ -744,8 +744,9 @@
     g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
     g.closePath();
   }
-  /* 地図の本体（マス・列の文字・施設）。scale＝画面 1px あたりの地図 px の逆数 */
-  function paintMap(g, m, scale) {
+  /* 地図の本体（マス・列の文字・施設）。scale＝画面 1px あたりの地図 px の逆数。
+     pal＝紙に描く時の色（白い紙では列の文字を濃い色に。省略＝画面の色） */
+  function paintMap(g, m, scale, pal) {
     var st = cellStates(m);
     var showNum = false;
     var cells = m.cells, i, c;
@@ -784,7 +785,7 @@
     }
     g.setLineDash([]);
     // 列の文字
-    g.fillStyle = '#FFFFFF'; g.font = '800 27px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = (pal && pal.label) || '#FFFFFF'; g.font = '800 27px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     (m.labels || []).forEach(function (l) { g.fillText(String(l[3]), (l[0] + l[1]) / 2, l[2] + 16); });
     // 出入口
     (m.fac || []).forEach(function (f) {
@@ -1496,6 +1497,156 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
     }, 'image/png');
   });
+
+  // ── 印刷する（PDF）・コンビニで印刷（2026-12-06・設計書 §6/§7） ─────────────
+  /* PDF_READY＝「PDF を作る」ボタン（jsPDF と日本語フォント）を出すか。ファイルを取りに行く許可が出るまで false のまま。
+     いまはブラウザの印刷（@page で A4／A3 の横 1 枚）だけ。紙は白地なので、列の文字だけ濃い色で描く。
+     紙に入れる物：題・イベントと日とホール・合計の距離・「あくまで参考」・地図（ルートと★の番号）・回る順番・作成日時・地図の出どころ。
+     QR／「アプリで開く」は段階 2 なので入れない。 */
+  var PDF_READY = false;
+  var PAPER_KEY = 'torehan.route.paper.v1';
+  var paper = lsGet(PAPER_KEY) === 'A3' ? 'A3' : 'A4';
+  function renderPaper() {
+    var bs = document.querySelectorAll('#paperSeg button');
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute('data-paper') === paper;
+      bs[i].classList.toggle('on', on);
+      bs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  $('paperSeg').addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button[data-paper]') : null;
+    if (!b) return;
+    paper = b.getAttribute('data-paper') === 'A3' ? 'A3' : 'A4';
+    lsSet(PAPER_KEY, paper);
+    renderPaper();
+  });
+  $('pdfRow').hidden = !PDF_READY;
+  $('printLnk').textContent = PDF_READY ? 'PDF が作れない時は、ブラウザの印刷で出す' : 'ブラウザの印刷で出す（印刷の画面で「PDF に保存」も選べます）';
+  renderPaper();
+
+  function mapImageForPaper(m, r, longPx) {
+    var sc = Math.min(3, longPx / Math.max(m.w, m.h));
+    var c = document.createElement('canvas');
+    c.width = Math.round(m.w * sc); c.height = Math.round(m.h * sc);
+    var g = c.getContext('2d');
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height);
+    g.setTransform(sc, 0, 0, sc, 0, 0);
+    paintMap(g, m, sc, { label: '#1b2438' });
+    if (r) r.marks.forEach(function (mk) { drawMark(g, mk); });
+    curPens().forEach(function (mk) { drawMark(g, mk); });
+    return c.toDataURL('image/png');
+  }
+  function stamp(d) {
+    var p = function (n) { return ('0' + n).slice(-2); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function buildSheet(m, r) {
+    var sh = el('div', 'sh' + (paper === 'A3' ? ' a3' : ''));
+    var hd = el('div', 'hd1'), l = el('div');
+    l.appendChild(el('h1', '', '会場内ルート（参考）'));
+    l.appendChild(el('div', 'sub', whereText() + '　｜　とれはんっ！ Web 版で作成'));
+    hd.appendChild(l);
+    if (r) {
+      var tot = el('div', 'tot');
+      tot.appendChild(el('b', '', '約 ' + r.totalM + ' m'));
+      tot.appendChild(el('small', '', '地図上の線の長さ（机 1 つ＝' + W.spaceMeters + 'm で換算した目安）'));
+      hd.appendChild(tot);
+    }
+    sh.appendChild(hd);
+    var wn = el('div', 'wn');
+    wn.appendChild(el('b', '', 'このルートはあくまで参考です。当日の混雑・通行止め・スタッフの誘導によって変わります。'));
+    wn.appendChild(el('small', '', '会場では必ずスタッフ・掲示の案内に従ってください。'));
+    if (r && !$('stale').hidden) wn.appendChild(el('small', '', '※ 登録・出発地点を変えた後、まだ引き直していないルートです。'));
+    sh.appendChild(wn);
+
+    var bd = el('div', 'bd');
+    var mp = el('div', 'mp'), img = el('img');
+    img.alt = '地図';
+    mp.appendChild(img); bd.appendChild(mp);
+    var rt = el('div', 'rt');
+    var so = $('startSel'), opt = so && so.options[so.selectedIndex];
+    var b1 = el('div', 'bx');
+    b1.appendChild(el('p', '', '出発：' + (opt ? opt.textContent : '') + (r && plan.back ? '（最後に出発地点へ戻る）' : '')));
+    rt.appendChild(b1);
+    var b2 = el('div', 'bx lg');
+    if (r) {
+      var nStop = r.legs.filter(function (x) { return x.ids; }).length;
+      b2.appendChild(el('h2', '', '回る順番（' + nStop + ' か所）'));
+      var ol = el('ol'), no = 0;
+      r.legs.forEach(function (x) {
+        if (x.ids) no++;
+        var li = el('li');
+        if (x.ids) li.setAttribute('data-stop', '1');
+        if (x.ids) {
+          var lb = idsLabel(x.ids);
+          li.appendChild(el('span', 'n', String(no)));
+          li.appendChild(el('span', 't', lb.sp + (lb.nm ? ' ' + lb.nm : '')));
+        } else {
+          li.appendChild(el('span', 'n', '↩'));
+          li.appendChild(el('span', 't', '出発地点へ戻る'));
+        }
+        li.appendChild(el('span', 'm', '約 ' + x.m + 'm'));
+        ol.appendChild(li);
+      });
+      b2.appendChild(ol);
+    } else {
+      b2.appendChild(el('h2', '', 'ルート'));
+      b2.appendChild(el('p', '', 'まだ引いていません。地図と登録したサークルだけを印刷しています。'));
+    }
+    rt.appendChild(b2);
+    var b3 = el('div', 'bx');
+    b3.appendChild(el('h2', '', '見かた'));
+    b3.appendChild(el('p', '', 'ピンクの線＝ルート／S＝出発地点／番号＝回る順（黄色の番号は★のサークル）'));
+    b3.appendChild(el('p', '', '青いマス＝登録したサークル／✓＝回り終えたサークル'));
+    b3.appendChild(el('p', '', '距離は地図上の線の長さです。列・混雑・階段の上り下りは入れていません。'));
+    rt.appendChild(b3);
+    bd.appendChild(rt);
+    sh.appendChild(bd);
+
+    var ft = el('div', 'ft');
+    ft.appendChild(el('span', '', '作成 ' + stamp(new Date())));
+    ft.appendChild(el('span', '', '地図：とれはんっ！アプリと同じ配置図（主催・会場の公式の図ではありません）'));
+    ft.appendChild(el('span', 'pz', paper + ' 横・1 枚'));
+    sh.appendChild(ft);
+    return { node: sh, img: img };
+  }
+  /* 回る順番が紙に収まるか、紙の上で実際に測る：1 列 → 2 列 → 3 列（字を少し小さく）。
+     3 列でも収まらない分は後ろから外して「ほか N か所」にする（番号は地図の上にある）。行数を決め打ちしない */
+  function fitList(sh) {
+    var rt = sh.querySelector('.rt'), b2 = sh.querySelector('.lg'), ol = b2 && b2.querySelector('ol');
+    if (!ol) return;
+    var over = function () { return b2.scrollHeight > b2.clientHeight + 1; };
+    var cls = ['rt', 'rt w2', 'rt w3'];
+    for (var i = 0; i < cls.length; i++) { rt.className = cls[i]; if (!over()) return; }
+    var more = b2.appendChild(el('p', 'more', '')), hid = 0;
+    while (over() && ol.children.length > 1) {
+      if (ol.lastChild.getAttribute('data-stop')) hid++;
+      ol.removeChild(ol.lastChild);
+      more.textContent = 'ほか ' + hid + ' か所（番号は地図の上にあります）';
+    }
+  }
+  var pageStyle = null;
+  function clearPrinting() { document.body.classList.remove('printing'); $('sheet').textContent = ''; }
+  window.addEventListener('afterprint', clearPrinting);
+  function printSheet() {
+    var m = curMap();
+    if (!m) { toast('地図を読み込んでから印刷してください'); return; }
+    var r = curRoute();
+    var s = buildSheet(m, r), host = $('sheet');
+    host.textContent = '';
+    host.appendChild(s.node);
+    fitList(s.node);
+    if (!pageStyle) { pageStyle = document.createElement('style'); document.head.appendChild(pageStyle); }
+    pageStyle.textContent = '@page{size:' + paper + ' landscape;margin:0}';
+    s.img.onload = function () {
+      document.body.classList.add('printing');
+      setTimeout(function () { window.print(); }, 30);
+    };
+    s.img.onerror = function () { toast('地図の画像を作れませんでした'); };
+    s.img.src = mapImageForPaper(m, r, paper === 'A3' ? 3600 : 2600);
+  }
+  $('printLnk').addEventListener('click', function (e) { e.preventDefault(); printSheet(); });
 
   // ── とれはんっ！に送る ────────────────────────────────────────────────
   var relayUrl = '', sendMarks = null;

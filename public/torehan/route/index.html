@@ -244,6 +244,61 @@
   .dlg .fav{color:#1b2438;border-color:#c9d2e3;background:#fff}
   .dlg .fav .ic{color:#64748b}
   .dlg .fav.on .ic{color:#0891b2} /* 白地では #22D3EE が薄すぎる（コントラスト 1.8）＝同じ系統の濃い色（3.7） */
+  /* ── 印刷する（PDF）・コンビニで印刷（2026-12-06・設計書 §6/§7）── */
+  .pseg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .pseg .pb{min-height:48px;min-width:64px;padding:0 14px;font-size:16px;font-weight:800;font-family:inherit;background:transparent;color:var(--sub);border:none;cursor:pointer}
+  .pseg .pb.on{background:#fff;color:#0c1a38}
+  .side .prow{align-items:center}
+  .prow .k{font-size:14px;font-weight:700}
+  .pnote{font-size:12px;color:var(--faint);margin-top:8px;line-height:1.6}
+  a.plnk{display:flex;align-items:center;justify-content:center;min-height:48px;font-size:14px;color:#93c5fd;text-decoration:underline;margin-top:4px;text-align:center}
+  .np{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  a.npb{display:block;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.06);color:var(--text);text-decoration:none;line-height:1.5}
+  a.npb:hover{background:rgba(255,255,255,.12)}
+  a.npb b{display:block;font-size:15px}
+  a.npb small{display:block;font-size:12px;color:var(--sub)}
+  a.npb .go{color:#93c5fd;font-weight:700;margin-right:8px}
+  /* 紙（#sheet）。画面では出さない。「ブラウザの印刷で出す」を押した時だけ body に .printing を付けて紙だけを印刷する
+     （Ctrl+P で普通に印刷した時は、いままでどおりページを印刷する）。--k＝A4 を 1 とした時の文字の倍率 */
+  #sheet{position:fixed;left:-30000px;top:0;visibility:hidden;pointer-events:none} /* 画面では見えない所に置く（回る順番が収まるかを測るため display:none にしない）。印刷後は中身を空にする */
+  @media print{
+    body.printing{background:#fff!important;color:#111!important;padding:0!important;min-height:0!important}
+    body.printing>*:not(#sheet){display:none!important}
+    body.printing #sheet{display:block;position:static;visibility:visible}
+  }
+  .sh{--k:1;width:296mm;height:209mm;padding:9mm 11mm;box-sizing:border-box;display:flex;flex-direction:column;gap:3mm;overflow:hidden;
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Meiryo",sans-serif;color:#111;background:#fff;line-height:1.4;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sh.a3{--k:1.4142;width:419mm;height:296mm;padding:12.7mm 15.5mm}
+  .sh .hd1{display:flex;align-items:flex-end;gap:6mm;border-bottom:calc(.6mm*var(--k)) solid #111;padding-bottom:calc(2.5mm*var(--k))}
+  .sh h1{font-size:calc(17pt*var(--k));margin:0;font-weight:800}
+  .sh .sub{font-size:calc(9pt*var(--k));color:#444}
+  .sh .tot{margin-left:auto;text-align:right}
+  .sh .tot b{display:block;font-size:calc(22pt*var(--k));color:#e11d48;font-weight:800;line-height:1.1}
+  .sh .tot small{font-size:calc(7.5pt*var(--k));color:#555}
+  .sh .wn{border:calc(.5mm*var(--k)) solid #e11d48;background:#fff1f2;border-radius:2mm;padding:calc(2mm*var(--k)) calc(3mm*var(--k));font-size:calc(9pt*var(--k));color:#9f1239}
+  .sh .wn b{color:#be123c}
+  .sh .wn small{display:block;font-size:calc(7.5pt*var(--k));color:#881337}
+  .sh .bd{flex:1;min-height:0;display:flex;gap:calc(4mm*var(--k))}
+  .sh .mp{flex:1;min-width:0;border:.3mm solid #cbd5e1;border-radius:2mm;display:flex;align-items:center;justify-content:center;padding:2mm;background:#fff}
+  .sh .mp img{max-width:100%;max-height:100%;object-fit:contain}
+  .sh .rt{width:calc(74mm*var(--k));flex:none;display:flex;flex-direction:column;gap:calc(3mm*var(--k));min-height:0}
+  .sh .rt.w2{width:calc(112mm*var(--k))}
+  .sh .rt.w3{width:calc(140mm*var(--k))}
+  .sh .bx{border:.3mm solid #cbd5e1;border-radius:2mm;padding:calc(2.5mm*var(--k)) calc(3mm*var(--k));font-size:calc(8.5pt*var(--k))}
+  .sh .bx h2{font-size:calc(9pt*var(--k));margin:0 0 1.5mm;font-weight:800}
+  .sh .bx p{margin:0}
+  .sh .lg{flex:1;min-height:0;overflow:hidden}
+  .sh ol{list-style:none;margin:0;padding:0;column-gap:4mm}
+  .sh .w2 ol{columns:2;font-size:calc(7.5pt*var(--k))}
+  .sh .w3 ol{columns:3;font-size:calc(7pt*var(--k))}
+  .sh ol li{display:flex;gap:1.5mm;break-inside:avoid;white-space:nowrap;line-height:1.35}
+  .sh ol .n{min-width:1.8em;text-align:right;font-weight:800;color:#e11d48}
+  .sh ol .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .sh ol .m{color:#555}
+  .sh .more{margin-top:1mm;color:#555;font-size:calc(7.5pt*var(--k))}
+  .sh .ft{display:flex;gap:4mm;border-top:.3mm solid #cbd5e1;padding-top:1.5mm;font-size:calc(7pt*var(--k));color:#555}
+  .sh .ft .pz{margin-left:auto}
   @media (max-width:900px){
     .lay{grid-template-columns:1fr}
     .mapbox{height:62vh;min-height:360px}
@@ -415,6 +470,26 @@
         <h3>保存</h3>
         <div class="row"><button class="btn2" type="button" id="pngBtn">地図を画像で保存</button></div>
         <p class="sm" id="saveWhere"></p>
+      </div>
+
+      <!-- 印刷する（PDF）・コンビニで印刷（2026-12-06・設計書 §6/§7）。
+           「PDF を作る」は jsPDF と日本語フォントを取りに行く許可が出るまで隠す（route.js の PDF_READY）。
+           コンビニは 3 社とも「PDF を保存 → 公式の登録ページを開く」だけ。このページから各社へは何も送らない。 -->
+      <div class="card" id="printCard">
+        <h3>印刷する（PDF）</h3>
+        <div class="row prow"><span class="k">用紙</span>
+          <span class="pseg" id="paperSeg" role="group" aria-label="用紙の大きさ"><button type="button" class="pb on" data-paper="A4" aria-pressed="true">A4</button><button type="button" class="pb" data-paper="A3" aria-pressed="false">A3</button></span>
+          <span class="pnote" style="margin:0">横・1 枚</span></div>
+        <div class="row" id="pdfRow" hidden><button class="btn2 pri" type="button" id="pdfBtn">⤓ PDF を作る</button></div>
+        <a href="#" class="plnk" id="printLnk">ブラウザの印刷で出す</a>
+        <p class="pnote">PDF はこの端末の中で作ります（ルートはどこにも送りません）。コンビニで印刷する時は、保存した PDF を各社の公式ページで登録してください。紙にも「あくまで参考」と作成日時が入ります。</p>
+        <h3 style="margin-top:14px">コンビニで印刷</h3>
+        <div class="np">
+          <a class="npb" href="https://networkprint.ne.jp/Lite/start?lang=jajp" target="_blank" rel="noopener"><b>ネットワークプリント（シャープ）</b><small>ファミリーマート・ローソン・ミニストップ・ポプラ（セブン-イレブンは対象外）</small><small><span class="go">公式の登録ページを開く ↗</span>番号の期限：登録日を含めて 8 日</small></a>
+          <a class="npb" href="https://lite.printing.ne.jp/web" target="_blank" rel="noopener"><b>かんたんnetprint（富士フイルム）</b><small>セブン-イレブン</small><small><span class="go">公式の登録ページを開く ↗</span>番号の期限：登録の翌日 23:59 まで</small></a>
+          <a class="npb" href="https://jp.anytime-print.com/" target="_blank" rel="noopener"><b>KYOCERA Anytime Print（京セラ）</b><small>セイコーマート・デイリーヤマザキ・サンドラッグ（京セラ機の店）</small><small><span class="go">公式の登録ページを開く ↗</span>番号の期限：7 日間</small></a>
+        </div>
+        <p class="pnote">料金は 3 社とも A4 白黒 20 円・カラー 60 円／A3 白黒 20 円・カラー 100 円（2026-11-23 に各社の公式ページで確認）。番号の期限は会社ごとに違います。このページから各社へは何も送りません。</p>
       </div>
     </div>
   </div>
@@ -605,6 +680,9 @@
 </div></div>
 
 <div class="toast" id="toast" hidden></div>
+
+<!-- 紙（印刷する時だけ中身を作る。画面には出さない） -->
+<div id="sheet" aria-hidden="true"></div>
 
 <script src="route-weights.js"></script>
 <script src="route-core.js"></script>
