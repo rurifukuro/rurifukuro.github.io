@@ -1101,7 +1101,7 @@
           b.addEventListener('click', function () { fillCircleForm(c, dlg.ci); drawPick(c.id); });
           pick.appendChild(b);
         });
-        var add = el('button', 'chip x' + (selId == null ? ' on' : ''), '＋追加');
+        var add = el('button', 'chip plus' + (selId == null ? ' on' : ''), '＋追加');
         add.type = 'button';
         add.addEventListener('click', function () { fillCircleForm(null, dlg.ci); drawPick(null); });
         pick.appendChild(add);

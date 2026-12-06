@@ -63,7 +63,7 @@
   .tools .lbl{font-size:13px;color:var(--sub);margin-right:2px}
   .chip{font-size:13px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
   .chip.on{background:#fff;color:var(--navy);font-weight:700;border-color:#fff}
-  .chip.x{border-color:rgba(255,255,255,.35);font-weight:700}
+  .chip.plus{border-color:rgba(255,255,255,.35);font-weight:700}
   .chip:disabled{opacity:.45;cursor:default}
   .count{margin-left:auto;font-size:13px;color:var(--sub)}
   .note{font-size:12px;color:var(--faint);margin:4px 0 14px}
@@ -230,7 +230,9 @@
   .ttl7 b{font-size:16px;color:#854d0e}
   .code{font:800 34px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;background:#fff;color:#0c1a38;border-radius:12px;padding:10px;margin:10px 0;user-select:all}
   .fld .chips{display:flex;gap:6px;flex-wrap:wrap}
-  .fld .chips .chip{padding:6px 12px}
+  .fld .chips .chip{padding:6px 12px;min-height:44px}
+  /* 「＋追加」は折り返さない（前は class「x」が窓の「閉じる×」の CSS と重なり、右上へ細く縦に出て×も隠していた） */
+  .fld .chips .chip.plus{white-space:nowrap;flex:none}
   .failed{list-style:none;padding:0;margin:8px 0;max-height:220px;overflow:auto;font-size:13px}
   .failed li{padding:6px 0;border-bottom:1px solid #e5e7eb}
   .failed li small{display:block;color:#b45309}
@@ -238,7 +240,7 @@
   .relay .codein{display:flex;gap:8px;margin-top:10px}
   .relay .codein input{flex:1;min-width:0;font-size:18px;padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;text-transform:uppercase}
   #armClr.armed,#cDel.armed,#penClr.armed,#routeDel.armed{background:#b91c1c;border-color:#b91c1c;color:#fff}
-  .dlg .chip,.dlg .chip.x{color:#1b2438;border-color:#c9d2e3;background:#fff}
+  .dlg .chip,.dlg .chip.plus{color:#1b2438;border-color:#c9d2e3;background:#fff}
   .dlg .chip.on{background:var(--orange);color:#fff;border-color:var(--orange)}
   .dlg .dot{border-color:rgba(0,0,0,.25)}
   .dlg .fav{color:#1b2438;border-color:#c9d2e3;background:#fff}
