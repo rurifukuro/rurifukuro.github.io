@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>地図ルート｜回りたいサークルの回り方を自動で引く とれはんっ！</title>
-<meta name="description" content="とれはんっ！の地図ルートをウェブで。回りたいサークルのスペース番号を貼り付けて重要度を選ぶと、会場の回り方を自動で引きます。引いた線はとれはんっ！の地図にそのまま送れます。">
+<meta name="description" content="とれはんっ！の地図ルートをウェブで。回りたいサークルのスペース番号を貼り付けて、先に回りたいサークルに★を付けると、会場の回り方を自動で引きます。引いた線はとれはんっ！の地図にそのまま送れます。">
 <link rel="canonical" href="https://rurifukuro.github.io/torehan/route/">
 <link rel="icon" href="/icon.png">
 <meta property="og:type" content="website">
@@ -201,11 +201,17 @@
   .side textarea{width:100%;box-sizing:border-box;min-height:110px;background:var(--navy);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:14px;font-family:inherit}
   .side .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
   .side .row .btn2{flex:1 1 auto}
-  .tiers{display:flex;gap:6px;flex-wrap:wrap}
-  .tiers .chip{padding:6px 10px}
+  /* ★（お気に入り）のボタン。2026-12-06 に重要度 4 段から置きかえ。★の色はアプリの FAVORITE_COLOR（#22D3EE） */
+  .fav{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;min-width:48px;padding:0 10px;border-radius:12px;
+    border:1px solid var(--line);background:transparent;color:var(--text);font-size:14px;font-family:inherit;cursor:pointer}
+  .fav .ic{font-size:22px;line-height:1;color:var(--faint)}
+  .fav.on .ic{color:#22D3EE}
+  .fav.wide{width:100%;justify-content:flex-start;margin-top:8px}
+  .clist .fav{border:none;padding:0;flex:none}
+  .lgstar{color:#22D3EE;margin-right:4px}
   .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;border:1px solid rgba(255,255,255,.4)}
   .clist{list-style:none;margin:6px 0 0;padding:0;max-height:300px;overflow:auto}
-  .clist li{display:flex;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+  .clist li{display:flex;gap:8px;align-items:center;min-height:48px;padding:0 4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
   .clist li:hover{background:rgba(255,255,255,.05)}
   .clist .sp{font-weight:700;white-space:nowrap}
   .clist .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}
@@ -235,6 +241,9 @@
   .dlg .chip,.dlg .chip.x{color:#1b2438;border-color:#c9d2e3;background:#fff}
   .dlg .chip.on{background:var(--orange);color:#fff;border-color:var(--orange)}
   .dlg .dot{border-color:rgba(0,0,0,.25)}
+  .dlg .fav{color:#1b2438;border-color:#c9d2e3;background:#fff}
+  .dlg .fav .ic{color:#64748b}
+  .dlg .fav.on .ic{color:#0891b2} /* 白地では #22D3EE が薄すぎる（コントラスト 1.8）＝同じ系統の濃い色（3.7） */
   @media (max-width:900px){
     .lay{grid-template-columns:1fr}
     .mapbox{height:62vh;min-height:360px}
@@ -342,7 +351,7 @@
     <div class="tabs" id="dayTabs" role="tablist"></div>
   </div>
   <div class="ctl"><div class="tabs" id="grpTabs" role="tablist"></div></div>
-  <p class="note">💡 スペース番号を貼り付けて登録 → 重要度（銅・銀・金）を選ぶ → 「ルートを引く」。地図のマスを押しても登録できます。引いた線は下の「とれはんっ！に送る」でアプリの地図に送れます。</p>
+  <p class="note">💡 スペース番号を貼り付けて登録 → 先に回りたいサークルに★（お気に入り）を付ける → 「ルートを引く」。地図のマスを押しても登録できます。引いた線は下の「とれはんっ！に送る」でアプリの地図に送れます。</p>
 
   <div class="lay">
     <div class="mapbox" id="mapbox">
@@ -368,8 +377,7 @@
       <div class="card">
         <h3>サークルを登録</h3>
         <textarea id="paste" placeholder="例）&#10;1日目 東7 A-01a サークル名&#10;西2 れ-12b&#10;（𝕏 のポストをそのまま貼っても拾います）"></textarea>
-        <p class="sm" style="margin:6px 0 4px">登録する重要度</p>
-        <div class="tiers" id="pasteTier"></div>
+        <button class="fav wide" type="button" id="pasteStar" aria-pressed="false"><span class="ic" aria-hidden="true">☆</span><span>お気に入り（★）にして登録</span></button>
         <div class="row">
           <button class="btn2 pri" type="button" id="pasteGo">読み取って登録</button>
           <button class="btn2" type="button" id="addOne">1 件ずつ追加</button>
@@ -525,7 +533,8 @@
   <div class="fld"><label for="cSpace">スペース番号</label>
     <input id="cSpace" maxlength="40" autocomplete="off" placeholder="例）東7 A-01a"><div class="fh" id="cSpaceH"></div><div class="err" id="cSpaceE" hidden></div></div>
   <div class="fld"><label for="cName">サークル名（なくても可）</label><input id="cName" maxlength="40" autocomplete="off"></div>
-  <div class="fld"><label>重要度</label><div class="chips" id="cTier"></div></div>
+  <div class="fld"><button class="fav wide" type="button" id="cStar" aria-label="お気に入りに追加"><span class="ic" aria-hidden="true">☆</span><span>お気に入り</span></button>
+    <div class="fh">★を付けたサークルは、ルートを引く時に早めに回る順番になりやすくなります。</div></div>
   <div class="fld"><label class="ck"><input type="checkbox" id="cDone"><span>回った（ルートから外す）</span></label></div>
   <div class="fld"><label for="cNotes">メモ</label><textarea id="cNotes" maxlength="500" rows="3"></textarea></div>
   <div class="row"><button class="btn2" type="button" data-close>キャンセル</button><button class="btn2 pri" type="button" id="cSave">保存</button></div>

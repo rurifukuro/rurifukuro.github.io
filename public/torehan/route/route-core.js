@@ -4,7 +4,7 @@
  * 画面（route.js）から切り離した「純粋な計算」だけを置く＝Node でも同じ物を動かして試せる。
  *   ・スペース番号の読み取り（X のポストをそのまま貼っても拾う）
  *   ・地図の格子化と最短経路（重みは route-weights.js の 1 か所だけ）
- *   ・回る順番（重要度＝「早く回りたい度」を足した評価で並べ替える）
+ *   ・回る順番（★（お気に入り）の「早く回りたい度」を足した評価で並べ替える）
  *   ・アプリのペン書き込みと同じ形の書き込み（線・番号）を作る
  *   ・書き込みの当たり判定など（アプリの utils/imageMarks.ts・utils/mapMarks.ts と同じ式）
  *
@@ -642,7 +642,7 @@
    * 1 つのホール群のルートを引く。
    *   G     : buildGrid の結果（同じ地図・同じ重みなら使い回せる）
    *   map   : 書き出した地図 JSON
-   *   stops : [{ ci, tier:'none'|'bronze'|'silver'|'gold', label }]（ci＝map.cells の添字）
+   *   stops : [{ ci, star:true|false, label }]（ci＝map.cells の添字。star＝お気に入りの★）
    *   start : { x, y }（キャンバス px）
    *   back  : true＝最後に出発地点へ戻る
    * 戻り値 Promise<{ order:[stops の添字], legs:[{to, px, m}], totalM, marks, unreachable:[stops の添字] }>
@@ -657,7 +657,7 @@
       if (n < 0) unreachable.push(i); else { nodes.push(n); use.push(i); }
     });
     var n = use.length;
-    var urg = [0].concat(use.map(function (i) { var t = W.tierUrgency[stops[i].tier]; return typeof t === 'number' ? t : 0; }));
+    var urg = [0].concat(use.map(function (i) { return stops[i].star === true && typeof W.starUrgency === 'number' ? W.starUrgency : 0; }));
     var M = [];
     for (var a = 0; a <= n; a++) {
       M.push(dijkstra(G, nodes[a], nodes));
@@ -702,7 +702,7 @@
     marks.push(labelMark('S', W.routeColor, sw, sp[0], sp[1]));
     order.forEach(function (k, idx) {
       var st = stops[use[k - 1]], c = map.cells[st.ci];
-      var col = (W.tierColor && W.tierColor[st.tier]) || '#111111';
+      var col = (st.star === true ? W.starColor : W.labelColor) || '#111111';
       marks.push(labelMark(String(idx + 1), col, sw, c[0] + c[2] / 2, c[1] + c[3] / 2));
     });
     return {

@@ -29,11 +29,25 @@
   var APP_LINK = 'torehan://routemap?share='; // Rev844: code= はグループ招待（ListScreen の parseJoinCode）が経路を見ずに拾う＝share= にする
   var PLAN_MAX_BYTES = 1000000; /* web_route_plans は 1 MB まで */
 
-  var TIERS = ['none', 'bronze', 'silver', 'gold'];
-  var TIER_NAME = { none: 'ふつう', bronze: '銅', silver: '銀', gold: '金' };
-  var TIER_RANK = { none: 0, bronze: 1, silver: 2, gold: 3 };
-  /* マスの塗り（Claude 案）＝白い文字が読める濃さ */
-  var TIER_FILL = { none: '#0A84FF', bronze: '#B45309', silver: '#64748B', gold: '#CA8A04' };
+  /* 2026-12-06：重要度 4 段（ふつう・銅・銀・金）をやめて、アプリと同じ★（お気に入り）1 つにした。
+     登録したマスの塗りは 1 色（Claude 案＝白い文字が読める濃さ）。マスには★を描かない
+     （アプリ Rev446 と同じ＝小さいマスの見た目が崩れるため）。 */
+  var REG_FILL = '#0A84FF';
+  var FAV_ADD = 'お気に入りに追加', FAV_REMOVE = 'お気に入りから外す'; /* アプリの favorite_add／favorite_remove と同じ文 */
+  /* 前の保存（重要度 tier）の読み替え：銅・銀・金 → ★／ふつう・無し → ★なし。新しい保存には tier を書かない */
+  function starOf(c) {
+    if (typeof c.star === 'boolean') return c.star;
+    return c.tier === 'bronze' || c.tier === 'silver' || c.tier === 'gold';
+  }
+  /* ★のボタンの見た目をそろえる。label＝true ならアプリと同じく読み上げ名を「追加／外す」で切り替える。
+     false なら見える文字が名前で、押されているかを aria-pressed で伝える（貼り付けの欄） */
+  function setFav(b, on, label) {
+    b.classList.toggle('on', !!on);
+    var ic = b.querySelector('.ic');
+    if (ic) ic.textContent = on ? '★' : '☆';
+    if (label) b.setAttribute('aria-label', on ? FAV_REMOVE : FAV_ADD);
+    else b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
   var TOOLS = [['move', '移動'], ['pen', 'ペン'], ['rect', '四角'], ['arrow', '矢印'], ['text', '文字'], ['erase', '消しゴム']];
   var WIDTH_NAMES = ['細', '中', '太'];
   var SIZE_NAMES = ['小', '中', '大'];
@@ -342,7 +356,7 @@
       return {
         id: c.id, day: +c.day || 1, gk: String(c.gk || ''), hall: String(c.hall || ''), col: c.col, spot: c.spot,
         ab: c.ab === 'a' || c.ab === 'b' || c.ab === 'ab' ? c.ab : '',
-        name: String(c.name || '').slice(0, 40), tier: TIERS.indexOf(c.tier) >= 0 ? c.tier : 'none',
+        name: String(c.name || '').slice(0, 40), star: starOf(c),
         visited: !!c.visited, notes: String(c.notes || '').slice(0, 500)
       };
     });
@@ -708,19 +722,16 @@
     raf = requestAnimationFrame(function () { raf = 0; paint(); });
   }
   function cellStates(m) {
-    /* ci → { tier, allDone, n }（この地図に登録したサークル） */
+    /* ci → { allDone, n }（この地図に登録したサークル） */
     var st = {};
     if (!plan) return st;
     plan.circles.forEach(function (c) {
       if (c.day !== S.day || c.gk !== S.gk) return;
       var ci = circleCi(c);
       if (ci < 0) return;
-      var s = st[ci] || (st[ci] = { tier: null, allDone: true, n: 0 });
+      var s = st[ci] || (st[ci] = { allDone: true, n: 0 });
       s.n++;
-      if (!c.visited) {
-        s.allDone = false;
-        if (s.tier == null || TIER_RANK[c.tier] > TIER_RANK[s.tier]) s.tier = c.tier;
-      }
+      if (!c.visited) s.allDone = false;
     });
     void m;
     return st;
@@ -760,7 +771,7 @@
       if (wall) { fill = '#FFF7ED'; stroke = '#FCD34D'; dash = [3, 2]; txt = '#D97706'; }
       if (s) {
         if (s.allDone) { fill = '#FFFFFF'; stroke = '#9CA3AF'; dash = [3, 2]; txt = '#9CA3AF'; mark = '✓'; }
-        else { fill = TIER_FILL[s.tier] || TIER_FILL.none; stroke = 'rgba(0,0,0,.35)'; dash = null; txt = '#FFFFFF'; }
+        else { fill = REG_FILL; stroke = 'rgba(0,0,0,.35)'; dash = null; txt = '#FFFFFF'; }
       }
       g.fillStyle = fill; g.fillRect(c[0], c[1], c[2], c[3]);
       g.strokeStyle = stroke; g.lineWidth = s ? 1.4 : 0.8; g.setLineDash(dash || []);
@@ -1048,26 +1059,16 @@
   }
 
   // ── サークルの登録・編集 ───────────────────────────────────────────────
-  var dlg = { id: null, ci: -1, tier: 'none', parsed: null };
+  var dlg = { id: null, ci: -1, star: false, parsed: null };
   function circlesAt(ci) {
     return plan.circles.filter(function (c) { return c.day === S.day && c.gk === S.gk && circleCi(c) === ci; });
   }
   function labelOf(c) { return RC.spaceLabel(c.hall, c.col, c.spot, c.ab); }
   function newId() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-  function renderTierChips(box, cur, onPick) {
-    box.textContent = '';
-    TIERS.forEach(function (t) {
-      var b = el('button', 'chip' + (cur === t ? ' on' : ''));
-      b.type = 'button';
-      var dot = el('span', 'dot'); dot.style.background = TIER_FILL[t];
-      b.appendChild(dot); b.appendChild(document.createTextNode(TIER_NAME[t]));
-      b.addEventListener('click', function () { onPick(t); });
-      box.appendChild(b);
-    });
-  }
+  $('cStar').addEventListener('click', function () { dlg.star = !dlg.star; setFav($('cStar'), dlg.star, true); });
   function fillCircleForm(c, ci) {
     dlg.id = c ? c.id : null;
-    dlg.tier = c ? c.tier : lastTier;
+    dlg.star = c ? c.star : lastStar;
     var m = curMap();
     if (c) $('cSpace').value = labelOf(c);
     else if (ci >= 0 && m) {
@@ -1080,8 +1081,7 @@
     $('cTitle').textContent = c ? 'サークルを編集' : 'サークルを登録';
     $('cDel').hidden = !c;
     $('cDel').classList.remove('armed'); $('cDel').textContent = 'この登録を消す';
-    var pickTier = function (t) { dlg.tier = t; renderTierChips($('cTier'), t, pickTier); };
-    renderTierChips($('cTier'), dlg.tier, pickTier);
+    setFav($('cStar'), dlg.star, true);
     checkSpace();
   }
   function openCircleDialog(o) {
@@ -1141,12 +1141,12 @@
     var name = RC.sanitizeMarkText($('cName').value);
     var rec = {
       id: dlg.id || newId(), day: it.day, gk: gk, hall: it.hall, col: it.col, spot: it.spot, ab: it.ab,
-      name: name || it.name || '', tier: dlg.tier, visited: $('cDone').checked, notes: String($('cNotes').value || '').slice(0, 500)
+      name: name || it.name || '', star: dlg.star, visited: $('cDone').checked, notes: String($('cNotes').value || '').slice(0, 500)
     };
     var at = -1;
     plan.circles.forEach(function (c, i) { if (c.id === rec.id) at = i; });
     if (at >= 0) plan.circles[at] = rec; else plan.circles.push(rec);
-    lastTier = dlg.tier;
+    lastStar = dlg.star;
     save(); hideOv();
     if (rec.day !== S.day || rec.gk !== S.gk) toast(rec.day + '日目 ' + grpLabel(rec.gk) + ' に登録しました');
     renderAll();
@@ -1159,12 +1159,14 @@
   $('addOne').addEventListener('click', function () { openCircleDialog({ ci: -1 }); });
 
   // ── 貼り付けて登録 ────────────────────────────────────────────────────
-  var lastTier = 'none';
-  function renderPasteTier() { renderTierChips($('pasteTier'), lastTier, function (t) { lastTier = t; renderPasteTier(); }); }
+  var lastStar = false;
+  function renderPasteStar() { setFav($('pasteStar'), lastStar, false); }
+  $('pasteStar').addEventListener('click', function () { lastStar = !lastStar; renderPasteStar(); });
   $('pasteGo').addEventListener('click', function () {
     var text = $('paste').value;
     if (!text.trim()) { toast('スペース番号を貼り付けてください'); return; }
     var b = $('pasteGo'); b.disabled = true;
+    var star = lastStar;
     ensureEventMaps(S.ev).then(function () {
       var r = RC.parseSpaces(text, parseCtx());
       var keyOf = function (c) { return [c.day, c.gk, c.hall, c.col, c.spot, c.ab].join('|'); };
@@ -1172,14 +1174,14 @@
       plan.circles.forEach(function (c) { have[keyOf(c)] = 1; });
       var added = 0, dup = 0, firstOther = null;
       r.items.forEach(function (it) {
-        var rec = { id: newId(), day: it.day, gk: itemGk(it), hall: it.hall, col: it.col, spot: it.spot, ab: it.ab, name: RC.sanitizeMarkText(it.name), tier: lastTier, visited: false, notes: '' };
+        var rec = { id: newId(), day: it.day, gk: itemGk(it), hall: it.hall, col: it.col, spot: it.spot, ab: it.ab, name: RC.sanitizeMarkText(it.name), star: star, visited: false, notes: '' };
         if (have[keyOf(rec)]) { dup++; return; }
         have[keyOf(rec)] = 1;
         plan.circles.push(rec); added++;
         if (!firstOther && (rec.day !== S.day || rec.gk !== S.gk)) firstOther = rec;
       });
       if (added) save();
-      var msg = added + ' 件を登録しました（重要度: ' + TIER_NAME[lastTier] + '）。';
+      var msg = added + ' 件を登録しました' + (star && added ? '（★ お気に入り）' : '') + '。';
       if (dup) msg += ' すでに登録済みの ' + dup + ' 件は飛ばしました。';
       if (r.failed.length) msg += ' 読み取れなかった行が ' + r.failed.length + ' 行あります。';
       if (firstOther) msg += ' 別の日・ホールのサークルは、上のタブを切り替えると見られます。';
@@ -1212,12 +1214,9 @@
     var list = sortCircles(dayCircles());
     $('listTitle').textContent = '登録したサークル（' + S.day + '日目・' + list.length + ' 件）';
     var lg = $('legend'); lg.textContent = '';
-    TIERS.forEach(function (t) {
-      var n = list.filter(function (c) { return c.tier === t && !c.visited; }).length;
-      var s = el('span'); var dot = el('span', 'dot'); dot.style.background = TIER_FILL[t];
-      s.appendChild(dot); s.appendChild(document.createTextNode(TIER_NAME[t] + ' ' + n));
-      lg.appendChild(s);
-    });
+    var ns = list.filter(function (c) { return c.star && !c.visited; }).length;
+    var s0 = el('span'); s0.appendChild(el('span', 'lgstar', '★'));
+    s0.appendChild(document.createTextNode('お気に入り ' + ns)); lg.appendChild(s0);
     var nd = list.filter(function (c) { return c.visited; }).length;
     var sd = el('span'); var dd = el('span', 'dot'); dd.style.background = '#fff';
     sd.appendChild(dd); sd.appendChild(document.createTextNode('回った ' + nd)); lg.appendChild(sd);
@@ -1226,10 +1225,20 @@
     $('listEmpty').textContent = 'この日にはまだ登録がありません。';
     list.forEach(function (c) {
       var li = el('li', c.visited ? 'done' : '');
-      var dot = el('span', 'dot'); dot.style.background = c.visited ? '#fff' : TIER_FILL[c.tier];
+      var dot = el('span', 'dot'); dot.style.background = c.visited ? '#fff' : REG_FILL;
       li.appendChild(dot);
       li.appendChild(el('span', 'sp', labelOf(c)));
       li.appendChild(el('span', 'nm', (c.name || '') + (c.gk !== S.gk ? '（' + grpLabel(c.gk) + '）' : '') + (c.notes ? ' 📝' : '')));
+      var fb = el('button', 'fav'); fb.type = 'button'; fb.setAttribute('data-id', c.id);
+      var fic = el('span', 'ic'); fic.setAttribute('aria-hidden', 'true'); fb.appendChild(fic);
+      setFav(fb, c.star, true);
+      fb.addEventListener('click', function (e) {
+        e.stopPropagation(); /* 行を押した時の「編集を開く」は動かさない */
+        c.star = !c.star; save(); renderAll();
+        var nb = $('clist').querySelector('button.fav[data-id="' + c.id + '"]');
+        if (nb) nb.focus();
+      });
+      li.appendChild(fb);
       li.addEventListener('click', function () {
         var go = function () { var ci = circleCi(c); if (ci >= 0) flashCell(ci); openCircleDialog({ ci: ci, id: c.id }); };
         if (c.gk !== S.gk) {
@@ -1249,9 +1258,9 @@
   }
   $('csvBtn').addEventListener('click', function () {
     if (!plan || !plan.circles.length) { toast('まだ登録がありません'); return; }
-    var rows = [['日', 'ホール', 'スペース', 'サークル名', '重要度', '回った', 'メモ']];
+    var rows = [['日', 'ホール', 'スペース', 'サークル名', 'お気に入り', '回った', 'メモ']];
     plan.circles.slice().sort(function (a, b) { return (a.day - b.day) || a.gk.localeCompare(b.gk, 'ja') || a.col.localeCompare(b.col, 'ja') || (a.spot - b.spot); })
-      .forEach(function (c) { rows.push([c.day + '日目', grpLabel(c.gk), labelOf(c), c.name, TIER_NAME[c.tier], c.visited ? '○' : '', c.notes]); });
+      .forEach(function (c) { rows.push([c.day + '日目', grpLabel(c.gk), labelOf(c), c.name, c.star ? '★' : '', c.visited ? '○' : '', c.notes]); });
     var csv = '﻿' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -1368,21 +1377,22 @@
       var ci = circleCi(c);
       if (ci < 0) return;
       var s = by[ci];
-      if (!s) { s = by[ci] = { ci: ci, tier: c.tier, ids: [] }; list.push(s); }
-      if (TIER_RANK[c.tier] > TIER_RANK[s.tier]) s.tier = c.tier;
+      if (!s) { s = by[ci] = { ci: ci, star: false, ids: [] }; list.push(s); }
+      if (c.star) s.star = true; /* 同じ机に 2 つ登録して片方だけ★でも、机は★として回る */
       s.ids.push(c.id);
     });
     void m;
     var cut = 0;
     if (list.length > W.maxStops) {
-      var keep = list.slice().sort(function (a, b) { return TIER_RANK[b.tier] - TIER_RANK[a.tier]; }).slice(0, W.maxStops);
+      /* 上限を超えた時は★のサークルを先に残す（★どうし・★なしどうしは登録の順のまま） */
+      var keep = list.filter(function (x) { return x.star; }).concat(list.filter(function (x) { return !x.star; })).slice(0, W.maxStops);
       cut = list.length - keep.length;
       list = list.filter(function (s) { return keep.indexOf(s) >= 0; });
     }
     return { stops: list, cut: cut };
   }
   function sigOf(stops, start, back) {
-    var s = JSON.stringify([stops.map(function (x) { return [x.ci, x.tier]; }), [Math.round(start.x), Math.round(start.y)], !!back, W]);
+    var s = JSON.stringify([stops.map(function (x) { return [x.ci, x.star ? 1 : 0]; }), [Math.round(start.x), Math.round(start.y)], !!back, W]);
     var h = 5381;
     for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return String(h >>> 0);
@@ -1398,7 +1408,7 @@
     $('routeBtn').disabled = true; $('prog').hidden = false; setProg(0, 1);
     setTimeout(function () {
       var G = grids[file] || (grids[file] = RC.buildGrid(m, W));
-      RC.planRoute(G, m, cs.stops.map(function (s) { return { ci: s.ci, tier: s.tier }; }), start, back, W, setProg).then(function (res) {
+      RC.planRoute(G, m, cs.stops.map(function (s) { return { ci: s.ci, star: s.star }; }), start, back, W, setProg).then(function (res) {
         var legs = res.legs.map(function (l) { return { ids: l.to >= 0 ? cs.stops[l.to].ids : null, m: Math.round(l.m) }; });
         plan.routes[key] = {
           marks: RC.sanitizeMarks(res.marks), legs: legs, totalM: Math.round(res.totalM),
@@ -1407,7 +1417,7 @@
           sig: sigOf(cs.stops, start, back), at: Date.now()
         };
         save();
-        if (cs.cut) toast('回るサークルが多いので、重要度の高い ' + W.maxStops + ' か所で引きました（' + cs.cut + ' か所は外れています）');
+        if (cs.cut) toast('回るサークルが多いので、★のサークルを先に残して ' + W.maxStops + ' か所で引きました（' + cs.cut + ' か所は外れています）');
         var total = plan.routes[key].marks.length + curPens().length;
         if (total > RC.MAX_MARKS) toast('ペンと合わせて ' + RC.MAX_MARKS + ' 本を超えています。アプリへ送る前にペンを減らしてください');
       }).catch(function (e) {
@@ -1570,7 +1580,7 @@
 
   // ── 起動 ──────────────────────────────────────────────────────────────
   renderAcct();
-  renderPasteTier();
+  renderPasteStar();
   buildToolbar();
   if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe($('mapbox'));
   else window.addEventListener('resize', resize);
