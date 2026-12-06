@@ -20,6 +20,11 @@
  *   ③ 紙（.sh）の中身が紙の外へ出ている（scrollHeight > clientHeight）
  *   どれも許容は 0.05mm（ブラウザの小数の丸め）だけ。
  *
+ * ■ 自己試験（2026-12-06 追加）
+ *   「印刷」の組みごとに、測った後の紙をわざと壊して測り直す（回る順の欄へ紙より 10mm 高い箱を入れる→①②、
+ *   紙の中へ紙より 10mm 高い箱を足す→③）。どれか 1 つでも赤にならなければ、測りが壊れているとして EXIT 2。
+ *   壊した紙はその場で戻し、次の組みでは組み直すので、本番の測りには混ざらない。
+ *
  * ■ 動かし方
  *   npm run check:route-sheet
  *   ブラウザ＝Edge（既定の場所）。別の Chromium 系を使う時は ROUTE_SHEET_BROWSER にその exe のパス。
@@ -135,6 +140,7 @@ try {
       rows: sh.querySelectorAll('ol li').length, more: (q('.more') || {}).textContent || '', pdf: sh.classList.contains('pdf') };
   }`;
   const rows = [];
+  let selfOk = 0;
   for (const M of MAPS) {
     for (const n of NS) {
       await cmd('Page.navigate', { url: BASE }); await sleep(800);
@@ -155,7 +161,21 @@ try {
             if (${JSON.stringify(mode)} === 'print') {
               document.getElementById('printLnk').click();
               const sh = host.querySelector('.sh');
-              return sh ? meas(sh, ${M.map.w}, ${M.map.h}) : { err: '紙が組まれませんでした（' + ((document.getElementById('toast') || {}).textContent || '知らせ無し') + '）' };
+              if (!sh) return { err: '紙が組まれませんでした（' + ((document.getElementById('toast') || {}).textContent || '知らせ無し') + '）' };
+              const base = meas(sh, ${M.map.w}, ${M.map.h});
+              /* 自己試験：組み上がった紙をわざと壊して、①②③ が赤を出せることを確かめる（測った後・この紙はこの後捨てる） */
+              /* ①②：回る順の欄（.rt＝縦の flex）へ紙より 10mm 高い箱を入れる（ほかの箱が縮んでも吸い込めない高さ） */
+              const rtEl = sh.querySelector('.rt'), mm10 = 10 * 96 / 25.4;
+              const tall = document.createElement('div'); tall.style.cssText = 'flex:none;min-height:0;height:' + (sh.clientHeight + mm10) + 'px';
+              rtEl.appendChild(tall);
+              const t1 = meas(sh, ${M.map.w}, ${M.map.h});
+              tall.remove();
+              const pad = document.createElement('div'); pad.style.cssText = 'flex:none;height:' + (sh.clientHeight + mm10) + 'px';
+              sh.appendChild(pad);
+              const t2 = meas(sh, ${M.map.w}, ${M.map.h});
+              pad.remove();
+              base.self = { line: t1.pastLine, bd: t1.pastBd, over: t2.shOver };
+              return base;
             }
             let got = null;
             const mo = new MutationObserver(() => { const sh = host.querySelector('.sh.pdf'); if (sh && !got) got = meas(sh, ${M.map.w}, ${M.map.h}); });
@@ -169,6 +189,11 @@ try {
           })()`);
           if (r.err) throw new Error(`${M.label}・${n} か所・${pz}・${mode}：${r.err}`);
           if (mode === 'pdf' && !r.pdf) throw new Error(`${M.label}・${n} か所・${pz}：PDF の組み（.sh.pdf）ではありませんでした`);
+          if (mode === 'print') {
+            const s = r.self;
+            if (!(s && s.line > TOL_MM && s.bd > TOL_MM && s.over > TOL_MM)) throw new Error(`${M.label}・${n} か所・${pz}：自己試験で赤を出せませんでした（わざと紙より 10mm 高い箱を入れた紙で ① ${s && s.line}mm・② ${s && s.bd}mm・③ ${s && s.over}mm）＝この検査の測りが壊れています`);
+            selfOk++;
+          }
           const bad = [];
           if (r.pastLine > TOL_MM) bad.push(`欄が下の線より ${r.pastLine}mm 下へ出ている`);
           if (r.pastBd > TOL_MM) bad.push(`欄が紙の中身の欄より ${r.pastBd}mm 下へ出ている`);
@@ -181,7 +206,7 @@ try {
   }
   if (errs.length) throw new Error('ページでエラー：' + errs.slice(0, 3).join(' / '));
   const red = rows.filter((x) => x.bad.length);
-  console.log(`\ncheck:route-sheet ${rows.length} 組を測りました。はみ出し ${red.length} 組。`);
+  console.log(`\ncheck:route-sheet ${rows.length} 組を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組とも通りました。`);
   if (process.env.ROUTE_SHEET_JSON) fs.writeFileSync(process.env.ROUTE_SHEET_JSON, JSON.stringify(rows, null, 1));
   code = red.length ? 1 : 0;
 } catch (e) {
