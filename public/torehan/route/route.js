@@ -1627,14 +1627,27 @@
     }
   }
   /* 並び イ（地図を紙の幅いっぱい・回る順番は地図の下）にする。地図の高さは紙の中身の欄の MAP_MAX_FRAC まで
-     （残りを回る順番に使う）。地図の縮み方（紙の上の 1 mm あたりの地図の px）を返す */
+     （残りを回る順番に使う）。さらに、地図の下の欄（右の細い欄の「出発」「見かた」）が紙の中身の欄（.bd）の下へ
+     はみ出す時は、出た分だけ地図を低くする（2026-12-06・§12-4 案 1。右の欄の幅は変えないので、折り返しの行数は
+     地図の高さで変わらない）。地図の縮み方（紙の上の 1 mm あたりの地図の px）を返す */
   var MAP_MAX_FRAC = 0.62;
+  function rtOverflow(sh) { /* 地図の下の欄の中身の下の端 − 紙の中身の欄の下の端（px・0 以下なら収まっている） */
+    var bd = sh.querySelector('.bd'), rt = sh.querySelector('.rt'), bot = -Infinity;
+    for (var i = 0; i < rt.children.length; i++) bot = Math.max(bot, rt.children[i].getBoundingClientRect().bottom);
+    return bot - bd.getBoundingClientRect().bottom;
+  }
   function fitMap(sh, m) {
     var bd = sh.querySelector('.bd'), mp = sh.querySelector('.mp');
     bd.classList.add('i');
-    var bw = mp.offsetWidth - mp.clientWidth, bh = mp.offsetHeight - mp.clientHeight;
+    var bh = mp.offsetHeight - mp.clientHeight;
     var h = Math.min(mp.clientWidth * m.h / m.w, bd.clientHeight * MAP_MAX_FRAC);
     mp.style.height = (h + bh) + 'px';
+    for (var i = 0; i < 4; i++) {
+      var ov = rtOverflow(sh);
+      if (ov <= 0) break;
+      h = Math.max(0, h - Math.ceil(ov));
+      mp.style.height = (h + bh) + 'px';
+    }
     return mapScale(sh, m);
   }
   function mapScale(sh, m) {
