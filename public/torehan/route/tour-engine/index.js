@@ -75,7 +75,7 @@ export const EVENTS = [
       "東2": "ア",
       "東1": "ア"
     },
-    "deskSha1": "305d9c298b62d80782d0ca220e8d9886ba62cf3f"
+    "deskSha1": "5ee2ce63e7345709f143f3d735bdb4f11d056a92"
   }
 ];
 
@@ -94,3 +94,14 @@ export async function networkFor(ev) {
 export function weightsFor(ev, day) { return pickWeights(ROUTE_WEIGHTS, ev, day); }
 
 export { deskFor, prepare, estimateTime, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW, VENUE };
+/** アプリのルート案内の会場の地図と線（紙の 1 枚目・塊の図）＝アプリと同じ部品をそのまま渡す。 */
+export { withDesks, pickWeights };
+export * as Plan from './engine/plan.js';
+export * as Router from './engine/router.js';
+export * as Carry from './engine/routeCarry.js';
+export * as Band from './engine/roadBand.js';
+export * as Atrium from './engine/atriumOutline.js';
+export * as Arrows from './engine/routeArrows.js';
+export * as Proj from './engine/hallProjection.js';
+export * as Floor from './engine/floorTags.js';
+export * as Early from './engine/westSouthEarly.js';

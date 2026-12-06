@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/weights.ts sha1=10c310bbb56943e083b8d17ad31d0ae9d5e08e07
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/weights.ts sha1=76387a8b60f0f6fd7c187501d0a8c54d6fb3a0ef
 /** route/weights.ts — ルート用ファイル（docs/route_weights）の形と、計算用の重みへの変換（Rev1012） */
                                               
 
@@ -30,10 +30,21 @@ export function pickWeights(T              , eventId        , day        )      
   const e = T[eventId];
   if (!e || !e.default) return null;
   const f = e.days[String(day)] ?? null;
-  const file = f ?? e.default;
+  return toPicked(f ?? e.default, !f);
+}
+
+/** 要望J（ホール間の道案内）: 日を問わない default.json だけを選ぶ（通行止めは全日分＝日の UI は出さない）。
+ *  イベントのファイルが無ければ null。日別のファイルは見ない。 */
+export function pickDefaultWeights(T              , eventId        )                       {
+  const e = T[eventId];
+  if (!e || !e.default) return null;
+  return toPicked(e.default, true);
+}
+
+function toPicked(file                  , isDefault         )                {
   return {
     file,
-    isDefault: !f,
+    isDefault,
     weights: {
       closures: file.closures.map((c) => c.id),
       oneway: file.oneway.map((o) => ({ id: o.id, dir: o.dir })),

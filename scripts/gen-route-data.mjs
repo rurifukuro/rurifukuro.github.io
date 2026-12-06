@@ -15,6 +15,7 @@
  *   node scripts/gen-route-data.mjs --check         … 一時フォルダへ作り直して、public の写しとバイト単位で比べる（違えば終了コード 1）
  *   node scripts/gen-route-data.mjs --check --against=<フォルダ>  … public の代わりに <フォルダ> と比べる（検査の自己試験用）
  *   アプリの場所: TOREHAN_APP_DIR（無ければ C:/wt_m15）／版: TOREHAN_APP_REF（無ければ HEAD）
+ *   ブランチの印: TOREHAN_APP_BRANCH（REF にコミットを渡した時に、SOURCE.json へ残すブランチ名）
  *   ※ アプリの生成器は tsc を使う＝アプリの node_modules を読む（一時フォルダからジャンクションで指すだけ・書かない）。
  */
 import { createHash } from 'node:crypto';
@@ -42,8 +43,8 @@ const git = (args, opt = {}) => execFileSync('git', ['-C', APP, ...args], { maxB
 let COMMIT;
 try { COMMIT = git(['rev-parse', '--verify', REF + '^{commit}']).toString().trim(); }
 catch { die(`アプリの ${REF} が読めません（TOREHAN_APP_DIR・TOREHAN_APP_REF を確かめる）`); }
-let BRANCH = REF;
-try { if (REF === 'HEAD') BRANCH = git(['rev-parse', '--abbrev-ref', 'HEAD']).toString().trim(); } catch { BRANCH = '(不明)'; }
+let BRANCH = process.env.TOREHAN_APP_BRANCH || REF;
+try { if (!process.env.TOREHAN_APP_BRANCH && REF === 'HEAD') BRANCH = git(['rev-parse', '--abbrev-ref', 'HEAD']).toString().trim(); } catch { BRANCH = '(不明)'; }
 const COMMIT_DATE = git(['log', '-1', '--format=%cI', COMMIT]).toString().trim();
 if (!fs.existsSync(path.join(APP, 'node_modules', 'typescript', 'bin', 'tsc'))) die(`アプリの node_modules に typescript がありません（${APP}）`);
 

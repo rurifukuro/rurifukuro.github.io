@@ -1,26 +1,51 @@
 {
   "what": "Web 版「巡回ルート」の計算部品の写し。手で直さない＝scripts/gen-tour-engine.mjs の生成物",
-  "venue_sha1": "bdf249eb2d70f3295eeb6aeb9270487637f9bcd3",
+  "engine": [
+    "atriumOutline",
+    "bendRules",
+    "desks",
+    "eastQueue",
+    "floorTags",
+    "hallProjection",
+    "network",
+    "plan",
+    "roadBand",
+    "routeArrows",
+    "routeCarry",
+    "router",
+    "tour",
+    "weights",
+    "westSouthEarly"
+  ],
+  "venue_sha1": "690404747d46526855a49a5da8d5f80694a745d0",
   "desks_sha1": {
     "C108": "e7053fdc42a4dd4a34a19af6b8efc2d4c6a7bfaf",
-    "C109": "305d9c298b62d80782d0ca220e8d9886ba62cf3f"
+    "C109": "5ee2ce63e7345709f143f3d735bdb4f11d056a92"
   },
   "sources": {
     "src/config/eventSchedule.generated.ts": "6e72a855b41f2a2d7158a35cbbfc37f4ece7a29a",
     "src/data/routeDesks/C108.json": "09098ac48301634c01685a93f92579b7ee05e3e0",
-    "src/data/routeDesks/C109.json": "a1b5056d3a6a6baf8512f3af0cb6a3ac98dcefda",
-    "src/data/routeNetwork.bigsight.json": "bcfacb816742d1a91a1a933f8e99436fdb699d88",
-    "src/data/routeWeights.generated.ts": "33d1b2402b6acb46d78162bad801c1f6937d156e",
+    "src/data/routeDesks/C109.json": "96c6e5b625952c4a731d01dbcb95580785688bb7",
+    "src/data/routeNetwork.bigsight.json": "752cffefa30682fa918d3ad1a3990c13634b349a",
+    "src/data/routeWeights.generated.ts": "c3f8cfaab8d625c837d8b1d65aad0f256098f89a",
     "src/utils/hallLayout/hallCols.ts": "3418005a151db401dc2c951659899ca24cde7444",
+    "src/utils/route/atriumOutline.ts": "0587d856b7d2a43127486b795d32427192f22f53",
+    "src/utils/route/bendRules.ts": "8cf7d6b5b8601a0b7e8d1254f867ef1010088b15",
     "src/utils/route/desks.ts": "3a5b5b4a6abe8813de88bab299bc0da106c6f542",
     "src/utils/route/eastQueue.ts": "dccdc153240b5508b95b18a9e0074672f4c17f1b",
-    "src/utils/route/network.ts": "6e3d5d9f2aa798c23960a35d33d5a42b70a34697",
-    "src/utils/route/plan.ts": "a254b12fc6a6dada5769ee6f5d2b1e02d1cbb6b7",
-    "src/utils/route/router.ts": "90fe6590bfa7570f824a8a41ab7d74676dca61db",
+    "src/utils/route/floorTags.ts": "6ff1b70e48aa887c7d5662bced7f220029bba02a",
+    "src/utils/route/hallProjection.ts": "72c1e260310b3f12e1f0bdfe9b87a95ae2e9448a",
+    "src/utils/route/network.ts": "813da57c52415044b9ad5f85fab760edd52b0e40",
+    "src/utils/route/plan.ts": "696008b2f3559bcfbc7f96e9c2d4f1c8ed8fe029",
+    "src/utils/route/roadBand.ts": "e32eca406a99db550f1acba99bbd6968b3541676",
+    "src/utils/route/routeArrows.ts": "41cfb920bd2c162da86fbc9f6f06335eb3ee136f",
+    "src/utils/route/routeCarry.ts": "9124c5a0250b8967d5b13bffbb47cedf7b21b951",
+    "src/utils/route/router.ts": "fb82f1b31d37c7c864097d2dab52268415e05053",
     "src/utils/route/tour.ts": "e9ae46bf9746dd698a332ae5a792adc7e09bdfc6",
-    "src/utils/route/weights.ts": "10c310bbb56943e083b8d17ad31d0ae9d5e08e07",
-    "src/utils/route/westSouthEarly.ts": "85941d5f3cb2770199c4dad0927c593f137229e6"
+    "src/utils/route/weights.ts": "76387a8b60f0f6fd7c187501d0a8c54d6fb3a0ef",
+    "src/utils/route/westSouthEarly.ts": "cb82e1c67c1abe5eb7ec99778b67dff2a0e3789b"
   },
-  "app_commit": "5e60e067564a5c7f12e74c49cfcd6f59049002ce",
-  "app_commit_date": "2026-11-30T01:17:57+09:00"
+  "app_branch": "try/m-e10n",
+  "app_commit": "75e3b746702faecc26b30efc0472a7f819639faf",
+  "app_commit_date": "2026-12-07T01:37:31+09:00"
 }

@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/plan.ts sha1=a254b12fc6a6dada5769ee6f5d2b1e02d1cbb6b7
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/plan.ts sha1=696008b2f3559bcfbc7f96e9c2d4f1c8ed8fe029
 /** route/plan.ts — 巡回ルートの組み立て（Rev1012）
  *
  *  設計書 §8-D・§9 の 11〜26 とモック ㉑〜㉖：
@@ -12,7 +12,7 @@
 import {                                                    buildGraph } from './network.js';
 import {                                                      addDesks, distanceRows, leg, polylines } from './router.js';
 import { eastQueueStart } from './eastQueue.js';
-import { westSouthEarlyStart } from './westSouthEarly.js';
+import { westSouthEarlyStart, westSouthGeneralStart } from './westSouthEarly.js';
 import { deskFor } from './desks.js';
 import {              cheapestInsert, orderLength, solveOrder } from './tour.js';
 
@@ -25,8 +25,10 @@ import {              cheapestInsert, orderLength, solveOrder } from './tour.js'
                 
                         
                 
-                                               
+                                                                                               
                     
+                                                                                                
+                  
  
 
                            
@@ -42,15 +44,19 @@ import {              cheapestInsert, orderLength, solveOrder } from './tour.js'
                                              
                  
                                                                                
-                                                                                                     
-                                                                               
+                                                                             
+                                                                     
                  
+                                                                            
+                                                                                         
+                   
  
 
 /** 出発点の選び方。eastQueue＝東の待機列から入る（Rev1056 要望E・ビッグサイトの東だけ）。
- *  westSouthEarly＝西南のアーリー入場から（Rev1057 要望F・ビッグサイトだけ）。両方 true なら両方の机を足す。 */
+ *  westSouthEarly＝西南のアーリー入場から（Rev1057 要望F・ビッグサイトだけ）。
+ *  westSouthGeneral＝西南の午前・午後入場から（Rev1089・ビッグサイトだけ）。いくつ true でも、その数だけ机を足す。 */
                               
-                                                
+                                                                            
                                                                                                                  
                    
  
@@ -69,14 +75,16 @@ export function prepare(D                  , W              , stops             
   const DG2 = ok.length === placed.length ? DG : addDesks(buildGraph(D, W), okDesk, transit);
   // 出発点を後ろに足す。机どうしの表は足さない時と同じ（出発点の点は行き止まり）。
   // 出発点の行は出発点から測り直す（表は j > i を対称に写す＝一方通行の道があると向きで長さが違う・F は行き先で出る点も変わる）。
-  const want                                              = [];
+  const want                                                          = [];
   if (opts?.eastQueue) {
     // Rev1075 要望H: 左右に分かれる回だけ、館の中の通路の線（回ごと）を見て、シャッターから入る線を作る
     const sp = eastQueueStart(D, opts.edition ? { edition: opts.edition, G: buildGraph(D, W) } : undefined);
     if (sp) want.push({ key: 'queue', sp });
   }
-  // Rev1081: 南 2F の廊下の ★ から。線の終わりを網の点に合わせるので網を渡す
+  // Rev1089: アーリーは屋上（西・東の館へ）と南の館 2F の通路（南の館へ）から。線の終わりを網の点に合わせるので網を渡す
   if (opts?.westSouthEarly) { const sp = westSouthEarlyStart(D, buildGraph(D, W)); if (sp) want.push({ key: 'early', sp }); }
+  // 要望G（Rev1089 から午前・午後）: 広場の出発点から西・東・南の線へ
+  if (opts?.westSouthGeneral) { const sp = westSouthGeneralStart(D, buildGraph(D, W)); if (sp) want.push({ key: 'general', sp }); }
   // つながらない出発点は落として作り直す（番号は ok.length から詰める）
   let DG3                   = null;
   for (let tries = 0; tries < 3 && want.length; tries++) {
@@ -189,10 +197,14 @@ export const round10 = (min        ) => (min <= 0 ? 0 : Math.max(10, Math.floor(
                                                             
  
 
-/** 歩く m と回るサークルから、回る時間（分・10 分単位）を出す。丸める前の合計で丸める。 */
+/** 歩く m と回るサークルから、回る時間（分・10 分単位）を出す。丸める前の合計で丸める。
+ *  Rev1181（L18）: 並ぶ時間は机ごとではなくスペースの組ごと（stop.groups・無い時は 1）＝a と b が別の組の壁の机は 20 分 × 2。 */
 export function estimateTime(meters        , stops             )               {
   const counts = { wall: 0, island: 0, shutter: 0 };
-  for (const s of stops) { if (s.shutter) counts.shutter++; else if (s.wall) counts.wall++; else counts.island++; }
+  for (const s of stops) {
+    const g = s.groups !== undefined && s.groups > 0 ? s.groups : 1;
+    if (s.shutter) counts.shutter += g; else if (s.wall) counts.wall += g; else counts.island += g;
+  }
   const q = counts.wall * QUEUE_MIN.wall + counts.island * QUEUE_MIN.island + counts.shutter * QUEUE_MIN.shutter;
   const wf = meters / WALK_SPEED_FAST, ws = meters / WALK_SPEED_SLOW;
   return {

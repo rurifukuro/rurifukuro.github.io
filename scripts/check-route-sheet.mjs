@@ -25,16 +25,31 @@
  *   紙の中へ紙より 10mm 高い箱を足す→③）。どれか 1 つでも赤にならなければ、測りが壊れているとして EXIT 2。
  *   壊した紙はその場で戻し、次の組みでは組み直すので、本番の測りには混ざらない。
  *
- * ■ PDF の 2 枚目から（2026-12-06 追加・とれはんっ！10 の修正指示）
- *   PDF は 1 枚目＝全体、2 枚目から「ホールのルート図 → そのホールのサークル一覧」をルートで入るホールの順に並べる。
+ * ■ 紙の並び（2026-12-07 に変更・とれはんっ！10 の修正指示 f4c93bd2 と追補）
+ *   1 枚目＝会場全体のルート図（.bd.vn＝アプリのルート案内と同じ計算の地図＋右に回る順・見かた）。
+ *   2 枚目から＝公式の配置の塊（東1・2・3／東7／西1・2／南1・2 など＝maps/index.json の groups）ごとに 1 枚：
+ *   上にその塊のルート図・下にその塊のサークル一覧（.bd.bk）。一覧が入りきらない時は次の紙「X の続き（NN〜）」（.bd.ls）。
+ *   塊が 1 つだけでも 2 枚（全体＋塊の紙）。ブラウザの印刷と PDF は同じ組み（buildPages）。
  *   「PDF を作る」の組みでは、保存の直前（a.click の時）に #sheet にある全部の紙を測る。赤にする条件（どれか 1 つでも）：
  *   ④ どの紙でも、紙（.sh）の中身が紙の外へ出ている
- *   ⑤ 一覧の紙：行の下の端が欄（.lc）の下の端より下へ出ている／紙の下の線より下へ出ている
- *   ⑥ ホールのルート図の紙：地図の欄（.mp）が紙の中身の欄・下の線より下へ出ている
- *   ⑦ 一覧の番号が 1〜か所の数を 1 回ずつ、ちょうど揃っていない（抜け・重なり）
- *   ⑧ 紙の順：1 枚目が全体でない／ホールが 2 つ以上の地図で、一覧の紙の前にそのホールのルート図が無い・
- *      ルート図が同じホールで 2 枚ある／足の「k／N 枚」が紙の順と合わない
- *   自己試験：一覧の紙の欄へ欄より 10mm 高い箱を入れて ⑤ が赤になること、番号を 1 つ抜いた並びで ⑦ が赤になることを毎回確かめる。
+ *   ⑤ 塊の紙・続きの紙：一覧の行の下の端が欄（.lc）の下の端より下へ出ている／紙の下の線より下へ出ている
+ *   ⑥ 塊の紙：地図の欄（.mp）が紙の中身の欄・下の線より下へ出ている
+ *   ⑦ 一覧の番号が 1〜か所の数を 1 回ずつ、ちょうど揃っていない（抜け・重なり。紙をまたいで数える）
+ *   ⑧ 紙の順：1 枚目が会場全体の紙（.bd.vn）でない／塊の紙の見出しが「X のルート」でない・同じ塊が 2 枚ある／
+ *      続きの紙の見出しが「X の続き（NN〜）」でない・直前の塊と違う・NN がその紙の最初の番号と違う／塊の紙が 1 枚も無い／
+ *      足の「k／N 枚」が紙の順と合わない
+ *   自己試験：一覧の欄（塊の紙・続きの紙）へ欄より 10mm 高い箱を入れて ⑤ が赤になること、番号を 1 つ抜いた並びで ⑦ が赤になることを毎回確かめる。
+ *
+ * ■ 2026-12-07 に変えた期待（並びを変えた分だけ。許容 0.05mm・自己試験・①〜⑦ の測り方は変えていない）
+ *   a. 1 枚目：並び イ（.bd.i）→ 会場全体（.bd.vn）。「回る順番の欄（ol li）の行数」は 1 枚目に一覧が無くなったので数えない。
+ *      地図の大きさは Web の配置図の縦横ではなく、会場全体の図の縦横（.mp の data-aspect）で contain した大きさを出す。
+ *      配置図の番号の字の高さ（digit）は 1 枚目に配置図が無くなったので出さない。1 枚目が .bd.vn でなければ赤。
+ *   b. 2 枚目から：「ホールのルート図の紙（.bd.hm）→ そのホールの一覧の紙（.bd.ls）」→「塊の紙（.bd.bk＝図＋一覧）→ 続きの紙（.bd.ls）」。
+ *      ⑤ は塊の紙の一覧にも掛ける。⑥ は塊の紙の地図の欄に掛ける。⑤ の自己試験は最初の一覧の欄（塊の紙でも続きの紙でも）で行う。
+ *   c. 見出し：「X のサークル一覧（つづき N）」→「X の続き（NN〜）」。NN が最初の行の番号と合う事を足した。
+ *   d. 「ホールが 1 つの地図にルート図の紙がある」で赤にしていたのをやめ、逆に「塊の紙が 1 枚も無い」で赤にする（塊が 1 つでも 2 枚）。
+ *   e. 「同じホールのルート図が 2 枚」→「同じ塊の紙が 2 枚」（行き来しても塊は 1 回だけ出す）。
+ *   f. 「ブラウザの印刷で出す」：押した後、紙が組み上がる（body に .printing が付く）まで最大 60 秒待ってから測る（紙を組むのが非同期になったため）。
  *
  * ■ 動かし方
  *   npm run check:route-sheet
@@ -144,23 +159,22 @@ try {
     for (var i = 0; i < rt.children.length; i++) bot = Math.max(bot, rt.children[i].getBoundingClientRect().bottom);
     var cs = getComputedStyle(mp);
     var w = mp.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = mp.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    var k = Math.min(w / mw, h / mh), L = window.ROUTE_WEIGHTS.labelSize;
-    var c = document.createElement('canvas').getContext('2d'); c.font = 'bold ' + L + 'px sans-serif';
-    var mt = c.measureText('8');
+    /* 2026-12-07：1 枚目は会場全体の図（.bd.vn）。地図の大きさは、その図の縦横（data-aspect）で欄に contain した大きさ */
+    var a = parseFloat(mp.getAttribute('data-aspect')) || (mw / mh), dw = Math.min(w, h * a), dh = dw / a;
     var r1 = function (v) { return Math.round(v * 100) / 100; };
-    return { lay: bd.classList.contains('i') ? 'イ' : 'ア', pastLine: r1((bot - ft.getBoundingClientRect().top) * PX), pastBd: r1((bot - bd.getBoundingClientRect().bottom) * PX),
-      shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), mapW: r1(mw * k * PX), mapH: r1(mh * k * PX), digit: r1((mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent) * k * PX),
-      rows: sh.querySelectorAll('ol li').length, more: (q('.more') || {}).textContent || '', pdf: sh.classList.contains('pdf') };
+    return { lay: bd.classList.contains('vn') ? '全体' : '？', pastLine: r1((bot - ft.getBoundingClientRect().top) * PX), pastBd: r1((bot - bd.getBoundingClientRect().bottom) * PX),
+      shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), mapW: r1(dw * PX), mapH: r1(dh * PX),
+      pdf: sh.classList.contains('pdf') };
   }`;
   // PDF の全部の紙を測る（④⑤⑥ と、⑦⑧ の材料）。保存の直前に呼ぶ
   const MEASURE_ALL = `function (host) {
     var PX = 25.4 / 96, r1 = function (v) { return Math.round(v * 100) / 100; }, out = [], nos = [];
     host.querySelectorAll('.sh.pdf').forEach(function (sh, i) {
       var bd = sh.querySelector('.bd'), ft = sh.querySelector('.ft'), ftTop = ft.getBoundingClientRect().top;
-      var kind = i === 0 ? 'all' : bd.classList.contains('hm') ? 'map' : bd.classList.contains('ls') ? 'list' : '?';
+      var kind = bd.classList.contains('vn') ? 'all' : bd.classList.contains('bk') ? 'block' : bd.classList.contains('ls') ? 'list' : '?';
       var o = { kind: kind, h1: sh.querySelector('h1').textContent, pz: (sh.querySelector('.ft .pz') || {}).textContent || '',
-        shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), pastCol: -99, pastLine: -99, pastBd: -99, rows: 0 };
-      if (kind === 'list') {
+        shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), pastCol: -99, pastLine: -99, pastBd: -99, rows: 0, first: null };
+      if (kind === 'list' || kind === 'block') {
         var wc = -Infinity, wl = -Infinity;
         sh.querySelectorAll('.lc').forEach(function (lc) {
           var lb = lc.getBoundingClientRect().bottom;
@@ -170,11 +184,11 @@ try {
           }
         });
         o.pastCol = r1(wc * PX); o.pastLine = r1(wl * PX);
-        sh.querySelectorAll('.lr[data-no]').forEach(function (x) { nos.push(x.getAttribute('data-no')); o.rows++; });
+        sh.querySelectorAll('.lr[data-no]').forEach(function (x) { var v = x.getAttribute('data-no'); nos.push(v); if (o.first === null && v !== '') o.first = +v; o.rows++; });
       }
-      if (kind === 'map') {
+      if (kind === 'block') {
         var mb = sh.querySelector('.mp').getBoundingClientRect().bottom;
-        o.pastBd = r1((mb - bd.getBoundingClientRect().bottom) * PX); o.pastLine = r1((mb - ftTop) * PX);
+        o.pastBd = r1((mb - bd.getBoundingClientRect().bottom) * PX); o.pastLine = Math.max(o.pastLine, r1((mb - ftTop) * PX));
       }
       out.push(o);
     });
@@ -188,22 +202,25 @@ try {
     return '';
   };
   // ⑧：紙の順
-  const orderBad = (pages, multi) => {
+  const orderBad = (pages) => {
     const N = pages.length, bad = [];
-    if (!N || pages[0].kind !== 'all') bad.push('1 枚目が全体の紙ではない');
-    pages.forEach((p, i) => { if (p.pz.indexOf((i + 1) + '／' + N + ' 枚') < 0) bad.push(`${i + 1} 枚目の足が「${p.pz}」`); if (p.kind === '?') bad.push(`${i + 1} 枚目が何の紙か分からない`); });
+    if (!N || pages[0].kind !== 'all') bad.push('1 枚目が会場全体の紙ではない');
+    pages.forEach((p, i) => { if (p.pz.indexOf((i + 1) + '／' + N + ' 枚') < 0) bad.push(`${i + 1} 枚目の足が「${p.pz}」`); if (p.kind === '?') bad.push(`${i + 1} 枚目が何の紙か分からない`); if (i > 0 && p.kind === 'all') bad.push(`${i + 1} 枚目にも会場全体の紙がある`); });
     let cur = null; const seen = new Set();
     pages.forEach((p, i) => {
-      if (p.kind === 'map') {
+      if (p.kind === 'block') {
         const h = p.h1.replace(/ のルート$/, '');
-        if (seen.has(h)) bad.push(`${h} のルート図が 2 枚ある`);
+        if (h === p.h1) bad.push(`${i + 1} 枚目（塊の紙）の見出しが「${p.h1}」`);
+        if (seen.has(h)) bad.push(`${h} の塊の紙が 2 枚ある`);
         seen.add(h); cur = h;
       } else if (p.kind === 'list') {
-        const h = p.h1.replace(/ のサークル一覧(（つづき \d+）)?$/, '');
-        if (multi && cur !== h) bad.push(`${i + 1} 枚目（${h} の一覧）の前に ${h} のルート図が無い`);
-        if (!multi && pages.some((q) => q.kind === 'map')) bad.push('ホールが 1 つの地図にルート図の紙がある');
+        const m = p.h1.match(/^(.*) の続き（(\d+)〜）$/);
+        if (!m) { bad.push(`${i + 1} 枚目（続きの紙）の見出しが「${p.h1}」`); return; }
+        if (cur !== m[1]) bad.push(`${i + 1} 枚目（${m[1]} の続き）の前の塊の紙が ${cur || '無い'}`);
+        if (p.first !== null && +m[2] !== p.first) bad.push(`${i + 1} 枚目の見出しの番号 ${m[2]} と最初の行の番号 ${p.first} が違う`);
       }
     });
+    if (!seen.size) bad.push('塊の紙が 1 枚も無い');
     return bad;
   };
   const rows = [];
@@ -226,7 +243,10 @@ try {
             document.querySelector('#paperSeg [data-paper=${pz}]').click();
             const host = document.getElementById('sheet');
             if (${JSON.stringify(mode)} === 'print') {
+              document.body.classList.remove('printing'); host.textContent = '';
               document.getElementById('printLnk').click();
+              /* 2026-12-07：紙は会場全体の図（アプリの計算）を待ってから組む＝押した後に組み上がる（body.printing）まで待つ */
+              for (let i = 0; i < 240 && !document.body.classList.contains('printing'); i++) await new Promise(r => setTimeout(r, 250));
               const sh = host.querySelector('.sh');
               if (!sh) return { err: '紙が組まれませんでした（' + ((document.getElementById('toast') || {}).textContent || '知らせ無し') + '）' };
               const base = meas(sh, ${M.map.w}, ${M.map.h});
@@ -251,11 +271,11 @@ try {
             const measAll = ${MEASURE_ALL};
             HTMLAnchorElement.prototype.click = function () {
               all = measAll(host);
-              const lc = host.querySelector('.sh.pdf .bd.ls .lc');
+              const lc = host.querySelector('.sh.pdf .bd.bk .lc, .sh.pdf .bd.ls .lc');
               if (lc) {
                 const tall = document.createElement('div'); tall.style.cssText = 'height:' + (lc.clientHeight + 10 * 96 / 25.4) + 'px';
                 lc.appendChild(tall);
-                const t = measAll(host).pages.filter(p => p.kind === 'list');
+                const t = measAll(host).pages.filter(p => p.kind === 'list' || p.kind === 'block');
                 tall.remove();
                 all.selfCol = Math.max.apply(null, t.map(p => p.pastCol));
               }
@@ -277,6 +297,7 @@ try {
             selfOk++;
           }
           const bad = [];
+          if (r.lay !== '全体') bad.push('1 枚目が会場全体の紙（.bd.vn）ではない');
           if (r.pastLine > TOL_MM) bad.push(`欄が下の線より ${r.pastLine}mm 下へ出ている`);
           if (r.pastBd > TOL_MM) bad.push(`欄が紙の中身の欄より ${r.pastBd}mm 下へ出ている`);
           if (r.shOver > TOL_MM) bad.push(`紙の中身が紙の外へ ${r.shOver}mm 出ている`);
@@ -290,17 +311,17 @@ try {
             P.forEach((p, i) => {
               const w = `${i + 1} 枚目（${p.h1}）`;
               if (p.shOver > TOL_MM) bad.push(`${w}：紙の中身が紙の外へ ${p.shOver}mm 出ている`);
-              if (p.kind === 'list' && p.pastCol > TOL_MM) bad.push(`${w}：一覧の行が欄の下へ ${p.pastCol}mm 出ている`);
+              if ((p.kind === 'list' || p.kind === 'block') && p.pastCol > TOL_MM) bad.push(`${w}：一覧の行が欄の下へ ${p.pastCol}mm 出ている`);
               if (p.kind !== 'all' && p.pastLine > TOL_MM) bad.push(`${w}：下の線より ${p.pastLine}mm 下へ出ている`);
-              if (p.kind === 'map' && p.pastBd > TOL_MM) bad.push(`${w}：地図の欄が紙の中身の欄より ${p.pastBd}mm 下へ出ている`);
+              if (p.kind === 'block' && p.pastBd > TOL_MM) bad.push(`${w}：地図の欄が紙の中身の欄より ${p.pastBd}mm 下へ出ている`);
             });
             const nb = numBad(A.nos, n);
             if (nb) bad.push(nb);
-            orderBad(P, M.map.halls.length > 1).forEach((x) => bad.push(x));
-            pdfNote = `｜PDF ${P.length} 枚（${P.map((p) => p.kind === 'all' ? '全体' : p.kind === 'map' ? '図' : '表' + p.rows).join('・')}）`;
+            orderBad(P).forEach((x) => bad.push(x));
+            pdfNote = `｜PDF ${P.length} 枚（${P.map((p) => p.kind === 'all' ? '全体' : p.kind === 'block' ? '図＋表' + p.rows : '表' + p.rows).join('・')}）`;
           }
           rows.push({ map: M.label, n, pz, mode, ...r, bad });
-          console.log(`${bad.length ? '✗' : '✓'} ${M.label}・${String(n).padStart(3)} か所・${pz}・${mode === 'pdf' ? 'PDF ' : '印刷'}・${r.lay}｜地図 ${r.mapW}×${r.mapH}mm・番号の字 ${r.digit}mm｜欄の下の端−下の線 ${r.pastLine}mm・−中身の欄 ${r.pastBd}mm${pdfNote}${bad.length ? '｜' + bad.join('／') : ''}`);
+          console.log(`${bad.length ? '✗' : '✓'} ${M.label}・${String(n).padStart(3)} か所・${pz}・${mode === 'pdf' ? 'PDF ' : '印刷'}・${r.lay}｜地図 ${r.mapW}×${r.mapH}mm｜欄の下の端−下の線 ${r.pastLine}mm・−中身の欄 ${r.pastBd}mm${pdfNote}${bad.length ? '｜' + bad.join('／') : ''}`);
         }
       }
     }

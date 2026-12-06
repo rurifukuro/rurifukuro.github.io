@@ -43,8 +43,10 @@ const REF = process.env.TOREHAN_APP_REF || 'HEAD';
 /**
  * 写す計算部品の入口。ここから import（型だけの import は外した後）を辿って、読まれる部品を全部写す。
  *  plan・desks・weights＝入口（index.js）が読む物／routeArrows＝進行方向の矢印（アプリの地図の矢印と同じ置き方）
+ *  routeCarry（出発の点）・roadBand（灰色の帯・道路）・atriumOutline・hallProjection（会場の線を配置図へ写す）・floorTags（階の札）
+ *  ＝アプリのルート案内の会場の地図を Web 版の紙の 1 枚目に同じ形で描くための部品（とれはんっ！10 の 12-07 f4c93bd2）
  */
-const ROOTS = ['plan', 'desks', 'weights', 'routeArrows'];
+const ROOTS = ['plan', 'desks', 'weights', 'routeArrows', 'routeCarry', 'roadBand', 'atriumOutline', 'hallProjection', 'floorTags', 'westSouthEarly'];
 const SRC = {
   venue: 'src/data/routeNetwork.bigsight.json',
   desksDir: 'src/data/routeDesks',
@@ -199,6 +201,17 @@ export async function networkFor(ev) {
 export function weightsFor(ev, day) { return pickWeights(ROUTE_WEIGHTS, ev, day); }
 
 export { deskFor, prepare, estimateTime, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW, VENUE };
+/** アプリのルート案内の会場の地図と線（紙の 1 枚目・塊の図）＝アプリと同じ部品をそのまま渡す。 */
+export { withDesks, pickWeights };
+export * as Plan from './engine/plan.js';
+export * as Router from './engine/router.js';
+export * as Carry from './engine/routeCarry.js';
+export * as Band from './engine/roadBand.js';
+export * as Atrium from './engine/atriumOutline.js';
+export * as Arrows from './engine/routeArrows.js';
+export * as Proj from './engine/hallProjection.js';
+export * as Floor from './engine/floorTags.js';
+export * as Early from './engine/westSouthEarly.js';
 `;
 
 // ── 5) どの元から写したか ───────────────────────────────────────────────────

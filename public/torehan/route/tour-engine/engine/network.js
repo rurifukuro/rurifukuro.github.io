@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/network.ts sha1=6e3d5d9f2aa798c23960a35d33d5a42b70a34697
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/network.ts sha1=813da57c52415044b9ad5f85fab760edd52b0e40
 /** route/network.ts — 巡回ルートの通路網（グラフ）を作る（Rev1012・コミケ回のビッグサイト）
  *
  *  正典＝`_assistant_images/bigsite_route/部品/real_template.html` の build(false)（モック ㉑〜㉖ の赤ルートと同じ計算）。
@@ -86,6 +86,8 @@ export const NO_WEIGHTS               = { closures: [], oneway: [], weights: {} 
                          
                                                
                 
+                                                                                          
+                                                                                              
  
 
 export const dist = (a                          , b                          ) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -102,6 +104,15 @@ export const LINK_JA                         = {
   'K-2F-南東': '南2 の東の外の階段（O39 の外）→ 2F の渡り廊下 → 階段',
   'K-1F-西東-東1': '1F 西1 の西側の外 → 東ターミナル前 → 東1 の右の通路', 'K-1F-東3ギャラリア': '東1〜3 の左の外の通路 → ギャラリア',
   'K-1F-東待機列': '東の待機列 → 岸壁沿い → 道路 → 東1〜3 の左の外の通路',
+  // 要望L（2026-12-02）: 西1 と西2 の間の中央通路（館の中の境の通路の上の端 → 上の外の通路）
+  'K-1F-西中央通路': '西1 と西2 の間の中央通路 → 上の外の通路',
+  'K-1F-アトリウム-中央通路': 'アトリウム（降りた所 → 西1 と西2 の間の中央通路）',
+  'K-1F-アトリウム-O46': 'アトリウム（降りた所 → 西1 の入口 O46）',
+  'K-1F-アトリウム-O47': 'アトリウム（降りた所 → 西1 の入口 O47）',
+  'K-1F-アトリウム-O48': 'アトリウム（降りた所 → 西1 の入口 O48）',
+  'K-1F-アトリウム-O49': 'アトリウム（降りた所 → 西2 の入口 O49）',
+  'K-1F-アトリウム-O50': 'アトリウム（降りた所 → 西2 の入口 O50）',
+  'K-1F-アトリウム-O51': 'アトリウム（降りた所 → 西2 の入口 O51）',
   // Rev1057（要望F）: 西南のアーリー入場（網の辺にはしない＝出発点の線だけ）
   // Rev1063: 区間3＝屋上の線そのものを東の階段まで延ばした（K-2F-南東 に合流しない）／② の降り口＝南2 の館内のエスカレーター（候補 B）
   // Rev1081: ①② はサークルのルートに使わない（データは残す）。アーリー入場は南 2F の廊下（K-2F-南東）の 1 点から＝westSouthEarly.ts
@@ -346,7 +357,7 @@ export function buildGraph(D                  , W               = NO_WEIGHTS)   
     const F = pts[pts.length - 1];
     ed(u, nd(F[0], F[1]), layerKind(ly), layerLab(ly), 1, pts, ids, useOw);
   }
-  return { N, adj, pieces, groupOf, data: D, gates };
+  return { N, adj, pieces, groupOf, data: D, gates, rules: { closed, oneway } };
 }
 
 /* ── 壁を越えない検査（Rev1033・不明点 18＝K-O37 が 西2 の上の壁を越えていた） ── */
