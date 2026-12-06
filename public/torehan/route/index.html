@@ -314,6 +314,21 @@
   .sh .bd.i .rt ol{columns:3}
   .sh .bd.i .rt.w2 ol{columns:4}
   .sh .bd.i .rt.w3 ol{columns:5}
+  /* PDF の 2 枚目から（2026-12-06）：ホールのルート図（.bd.hm＝地図だけ・紙いっぱい）と、ホールのサークル一覧（.bd.ls＝左右 2 つの欄。
+     入らない行は次の紙へ。欄の高さで測るので .lc は display:block・行は縮ませない） */
+  .sh .bd.hm .mp{padding:calc(2mm*var(--k))}
+  .sh .bd.ls{gap:calc(5mm*var(--k))}
+  .sh .bd.ls .lc{flex:1;min-width:0;overflow:hidden;display:block}
+  .sh .lr{display:grid;grid-template-columns:2.4em 7.2em 1fr 1.6em 2.2em;column-gap:1.6mm;align-items:center;font-size:calc(8.5pt*var(--k));line-height:1.35;padding:calc(1.1mm*var(--k)) 1mm;border-bottom:.2mm solid #cbd5e1}
+  .sh .lr.hd{background:#f1f5f9;font-weight:800;font-size:calc(7.5pt*var(--k));color:#334155;border-bottom:.3mm solid #475569}
+  .sh .ls.memo .lr{grid-template-columns:2.4em 7.2em 1fr 1.6em 34% 2.2em}
+  .sh .lr .n{text-align:right;font-weight:800;color:#e11d48}
+  .sh .lr.hd .n{color:#334155}
+  .sh .lr .t,.sh .lr .o{min-width:0;word-break:break-all}
+  .sh .lr .o{font-size:calc(7.5pt*var(--k));color:#444}
+  .sh .lr .s{text-align:center;color:#b45309}
+  .sh .lr .k{text-align:center}
+  .sh .lr .k.bx1{justify-self:center;width:calc(3.4mm*var(--k));height:calc(3.4mm*var(--k));border:.3mm solid #475569;border-radius:.6mm;line-height:calc(3.4mm*var(--k));font-size:calc(8pt*var(--k));color:#047857;font-weight:800;box-sizing:border-box}
   @media (max-width:900px){
     .lay{grid-template-columns:1fr}
     .mapbox{height:62vh;min-height:360px}

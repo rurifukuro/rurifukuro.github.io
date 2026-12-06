@@ -1525,13 +1525,15 @@
   $('printLnk').textContent = PDF_READY ? 'PDF が作れない時は、ブラウザの印刷で出す' : 'ブラウザの印刷で出す（印刷の画面で「PDF に保存」も選べます）';
   renderPaper();
 
-  function mapImageForPaper(m, r, longPx, type, quality) {
-    var sc = Math.min(3, longPx / Math.max(m.w, m.h));
+  /* box＝地図のうち描く範囲（地図の px・無ければ全体）。ホールごとのルート図は同じ地図・同じ線を、そのホールの所だけ切り出す */
+  function mapImageForPaper(m, r, longPx, type, quality, box) {
+    var b = box || { x0: 0, y0: 0, x1: m.w, y1: m.h }, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+    var sc = Math.min(3, longPx / Math.max(bw, bh));
     var c = document.createElement('canvas');
-    c.width = Math.round(m.w * sc); c.height = Math.round(m.h * sc);
+    c.width = Math.round(bw * sc); c.height = Math.round(bh * sc);
     var g = c.getContext('2d');
     g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height);
-    g.setTransform(sc, 0, 0, sc, 0, 0);
+    g.setTransform(sc, 0, 0, sc, -b.x0 * sc, -b.y0 * sc);
     paintMap(g, m, sc, { label: '#1b2438' });
     if (r) r.marks.forEach(function (mk) { drawMark(g, mk); });
     curPens().forEach(function (mk) { drawMark(g, mk); });
@@ -1674,6 +1676,147 @@
     host.textContent = ''; host.appendChild(a.node);
     return a;
   }
+
+  /* ── PDF の 2 枚目から：ホールごとの「ルート図」と「サークル一覧」（2026-12-06・とれはんっ！10 の修正指示） ──
+     1 枚目＝全体（いままでの紙そのまま）。2 枚目から、ルートで入るホールの順に「そのホールのルート図 → そのホールのサークル一覧」。
+     ホールのルート図は 1 枚目と同じ地図・同じ線を、そのホールの所だけ切り出したもの（別の地図は作らない）。
+     Claude 案（まだ決まっていない・報告 §16）：
+       ・同じホールに 2 回入る時は、最初に入った所に 1 回だけ置く。番号は回る順の通し番号のまま（飛ぶ）
+         （PDF_SPLIT_VISITS＝true にすると、入るたびに分ける）
+       ・一覧の欄＝番号・配置・サークル名・★・回ったかの□（回り終えたものは ✓）（PDF_LIST_MEMO＝true でメモの欄も）
+       ・ホールが 1 つだけの地図では、ホールのルート図は 1 枚目と同じ図になるので省く
+       ・一覧が 1 枚に入らない時は、次の紙へ続ける（行を捨てない）
+     ルートをまだ引いていない時は、この地図に登録したサークルをホールの順に（番号無し）。登録者数は出さない。 */
+  var PDF_SPLIT_VISITS = false;
+  var PDF_LIST_MEMO = false;
+  function hallSections(m, r) {
+    var secs = [], byHall = {}, prev = null;
+    function add(hall, row) {
+      var s = PDF_SPLIT_VISITS ? (prev === hall ? secs[secs.length - 1] : null) : byHall[hall];
+      if (!s) {
+        s = { hall: hall, hi: m.halls.indexOf(hall), rows: [], runs: 0 };
+        secs.push(s);
+        if (!PDF_SPLIT_VISITS) byHall[hall] = s;
+      }
+      if (prev !== hall) s.runs++;
+      prev = hall;
+      s.rows.push(row);
+    }
+    function rowOf(cs, no) {
+      return {
+        no: no,
+        sp: cs.map(labelOf).join('・'),
+        nm: cs.map(function (c) { return c.name; }).filter(Boolean).join('・'),
+        star: cs.some(function (c) { return c.star; }),
+        done: cs.every(function (c) { return c.visited; }),
+        memo: cs.map(function (c) { return c.notes; }).filter(Boolean).join('／')
+      };
+    }
+    if (r) {
+      var no = 0;
+      r.legs.forEach(function (x) {
+        if (!x.ids) return;
+        no++;
+        var cs = x.ids.map(function (id) { return plan.circles.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean);
+        if (cs.length) add(cs[0].hall, rowOf(cs, no)); // 消した登録は 1 枚目にだけ出る
+      });
+    } else {
+      m.halls.forEach(function (h) {
+        plan.circles.forEach(function (c) {
+          if (c.day === S.day && c.gk === S.gk && c.hall === h) add(h, rowOf([c], null));
+        });
+      });
+    }
+    return secs;
+  }
+  function hallBox(m, hi) { /* そのホールのマスを囲む範囲（地図の px）＋列の名札の分の余白 */
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    m.cells.forEach(function (c) {
+      if (c[4] !== hi) return;
+      x0 = Math.min(x0, c[0]); y0 = Math.min(y0, c[1]); x1 = Math.max(x1, c[0] + c[2]); y1 = Math.max(y1, c[1] + c[3]);
+    });
+    if (!isFinite(x0)) return null;
+    var pad = 48;
+    return { x0: Math.max(0, x0 - pad), y0: Math.max(0, y0 - pad), x1: Math.min(m.w, x1 + pad), y1: Math.min(m.h, y1 + pad) };
+  }
+  function noRanges(rows) { /* 番号を「1〜4・9〜10」の形に */
+    var out = [], a = null, b = null;
+    rows.forEach(function (x) {
+      if (x.no == null) return;
+      if (b !== null && x.no === b + 1) { b = x.no; return; }
+      if (a !== null) out.push(a === b ? String(a) : a + '〜' + b);
+      a = b = x.no;
+    });
+    if (a !== null) out.push(a === b ? String(a) : a + '〜' + b);
+    return out.join('・');
+  }
+  function secSub(s) {
+    var t = whereText() + '　｜　このホールで回る所 ' + s.rows.length + ' か所';
+    var rg = noRanges(s.rows);
+    if (rg) t += '（番号 ' + rg + '）';
+    if (s.runs > 1) t += '・このホールには ' + s.runs + ' 回入ります';
+    return t;
+  }
+  function pdfPage(title, sub) {
+    var sh = el('div', 'sh pdf' + (paper === 'A3' ? ' a3' : ''));
+    var hd = el('div', 'hd1'), l = el('div');
+    l.appendChild(el('h1', '', title));
+    l.appendChild(el('div', 'sub', sub));
+    hd.appendChild(l); sh.appendChild(hd);
+    var bd = el('div', 'bd'); sh.appendChild(bd);
+    var ft = el('div', 'ft');
+    ft.appendChild(el('span', '', '作成 ' + stamp(new Date())));
+    ft.appendChild(el('span', '', '地図：とれはんっ！アプリと同じ配置図（主催・会場の公式の図ではありません）'));
+    ft.appendChild(el('span', 'pz', ''));
+    sh.appendChild(ft);
+    return { node: sh, bd: bd, ft: ft };
+  }
+  function buildHallMap(s) {
+    var p = pdfPage(s.hall + ' のルート', secSub(s));
+    p.bd.className = 'bd hm';
+    var mp = el('div', 'mp'), img = el('img');
+    img.alt = '地図';
+    mp.appendChild(img); p.bd.appendChild(mp);
+    p.ft.insertBefore(el('span', '', 'ピンクの線＝ルート／番号＝回る順（黄色の番号は★）'), p.ft.lastChild);
+    p.img = img;
+    return p;
+  }
+  function listRow(x, head) {
+    var li = el('div', 'lr' + (head ? ' hd' : ''));
+    li.appendChild(el('span', 'n', head ? '順' : (x.no == null ? '' : String(x.no))));
+    li.appendChild(el('span', 'sp', head ? '配置' : x.sp));
+    li.appendChild(el('span', 't', head ? 'サークル名' : (x.nm || '')));
+    li.appendChild(el('span', 's', head ? '★' : (x.star ? '★' : '')));
+    if (PDF_LIST_MEMO) li.appendChild(el('span', 'o', head ? 'メモ' : (x.memo || '')));
+    li.appendChild(el('span', head ? 'k' : 'k bx1', head ? '済' : (x.done ? '✓' : '')));
+    if (!head) li.setAttribute('data-no', x.no == null ? '' : String(x.no));
+    return li;
+  }
+  /* 一覧を紙に流し込む：左の欄 → 右の欄 → 次の紙。入るかは組んだ紙の上で測る（行数を決め打ちしない） */
+  function buildListPages(s, host, san) {
+    var rows = s.rows.slice(), pages = [], miss = 0;
+    for (var part = 1; rows.length; part++) {
+      var p = pdfPage(s.hall + ' のサークル一覧' + (part > 1 ? '（つづき ' + part + '）' : ''), secSub(s));
+      p.bd.className = 'bd ls' + (PDF_LIST_MEMO ? ' memo' : '');
+      var cols = [el('div', 'lc'), el('div', 'lc')];
+      cols.forEach(function (c) { c.appendChild(listRow(null, true)); p.bd.appendChild(c); });
+      if (san) miss += san(p.node);
+      host.appendChild(p.node);
+      var placed = 0;
+      for (var ci = 0; ci < cols.length && rows.length; ci++) {
+        var col = cols[ci];
+        while (rows.length) {
+          var li = listRow(rows[0]);
+          if (san) miss += san(li);
+          col.appendChild(li);
+          if (col.scrollHeight > col.clientHeight + 1 && placed) { col.removeChild(li); break; }
+          rows.shift(); placed++;
+        }
+      }
+      pages.push(p.node);
+    }
+    return { pages: pages, miss: miss };
+  }
   var pageStyle = null;
   function clearPrinting() { document.body.classList.remove('printing'); $('sheet').textContent = ''; }
   window.addEventListener('afterprint', clearPrinting);
@@ -1761,7 +1904,7 @@
     return [Math.round(+m[1]), Math.round(+m[2]), Math.round(+m[3])];
   }
   /* 組み上がった紙（sh）を PDF に写す。ox, oy＝紙の左上を PDF のどこに置くか（mm） */
-  function pdfDraw(doc, sh, ox, oy) {
+  function pdfDraw(doc, sh, ox, oy, alias) {
     var base = sh.getBoundingClientRect();
     var X = function (px) { return ox + (px - base.left) * PX_MM; };
     var Y = function (px) { return oy + (px - base.top) * PX_MM; };
@@ -1818,7 +1961,7 @@
     if (img && img.naturalWidth) {
       var ir = img.getBoundingClientRect(), k = Math.min(ir.width / img.naturalWidth, ir.height / img.naturalHeight);
       var dw = img.naturalWidth * k, dh = img.naturalHeight * k;
-      doc.addImage(img.src, 'JPEG', X(ir.left + (ir.width - dw) / 2), Y(ir.top + (ir.height - dh) / 2), dw * PX_MM, dh * PX_MM, 'map', 'NONE');
+      doc.addImage(img.src, 'JPEG', X(ir.left + (ir.width - dw) / 2), Y(ir.top + (ir.height - dh) / 2), dw * PX_MM, dh * PX_MM, alias || 'map', 'NONE'); // 紙ごとに別の名前（同じ名前だと 1 枚目の地図が使い回される）
     }
     // 3) 字：1 字ずつ、組みの位置に置く。太字（600 以上）は同じ色の細い縁を足して太らせる
     var rg = document.createRange(), tw = document.createTreeWalker(sh, NodeFilter.SHOW_TEXT), tn;
@@ -1861,27 +2004,51 @@
     loadPdfLib().then(function (L) {
       var doc = pdfDoc(L, A3), meta = doc.getFont().metadata;
       var has = function (cp) { return meta.characterToGlyph(cp) !== 0; };
-      var s = layoutSheet(m, r, $('sheet'), { pdf: true, san: function (n) { return pdfSanitize(n, has); } });
-      // 地図の画像：長い辺の px と JPEG の質。10 MB を超えたら次の段へ（普通は 1 段目で数 MB に収まる）
-      var tries = A3 ? [[3600, 0.92], [2800, 0.85], [2000, 0.8]] : [[2600, 0.92], [2000, 0.85], [1400, 0.8]];
-      return new Promise(function (ok, ng) {
-        var k = 0;
-        function attempt() {
-          s.img.onload = function () {
-            try {
-              var d = k === 0 ? doc : pdfDoc(L, A3);
-              var pw = A3 ? 420 : 297, ph = A3 ? 297 : 210, shr = s.node.getBoundingClientRect();
-              pdfDraw(d, s.node, (pw - shr.width * PX_MM) / 2, (ph - shr.height * PX_MM) / 2);
-              var blob = d.output('blob');
-              if (blob.size > PDF_MAX_BYTES && k + 1 < tries.length) { k++; attempt(); return; }
-              ok({ blob: blob, miss: s.miss || 0 });
-            } catch (e) { ng(e); }
-          };
-          s.img.onerror = function () { ng(new Error('map')); };
-          s.img.src = mapImageForPaper(m, r, tries[k][0], 'image/jpeg', tries[k][1]);
+      var san = function (n) { return pdfSanitize(n, has); }, host = $('sheet');
+      var s = layoutSheet(m, r, host, { pdf: true, san: san });
+      // 2 枚目から：ルートで入るホールの順に「そのホールのルート図 → そのホールのサークル一覧」
+      var pages = [{ node: s.node, img: s.img, box: null }], miss = s.miss || 0, multi = m.halls.length > 1;
+      hallSections(m, r).forEach(function (sec) {
+        var box = multi && sec.hi >= 0 ? hallBox(m, sec.hi) : null;
+        if (box) {
+          var hm = buildHallMap(sec);
+          miss += san(hm.node);
+          host.appendChild(hm.node);
+          pages.push({ node: hm.node, img: hm.img, box: box });
         }
-        attempt();
+        var lp = buildListPages(sec, host, san);
+        miss += lp.miss;
+        lp.pages.forEach(function (n) { pages.push({ node: n, img: null, box: null }); });
       });
+      pages.forEach(function (p, i) {
+        var pz = p.node.querySelector('.ft .pz');
+        if (pz) pz.textContent = paper + ' 横・' + (i + 1) + '／' + pages.length + ' 枚';
+      });
+      var imgs = pages.filter(function (p) { return p.img; });
+      // 地図の画像：長い辺の px と JPEG の質。10 MB を超えたら次の段へ（全部の紙の地図を作り直す）
+      var tries = A3 ? [[3600, 0.92], [2800, 0.85], [2000, 0.8]] : [[2600, 0.92], [2000, 0.85], [1400, 0.8]];
+      var loadImg = function (p, k) {
+        return new Promise(function (ok, ng) {
+          p.img.onload = function () { ok(); };
+          p.img.onerror = function () { ng(new Error('map')); };
+          p.img.src = mapImageForPaper(m, r, tries[k][0], 'image/jpeg', tries[k][1], p.box);
+        });
+      };
+      var attempt = function (k) {
+        return Promise.all(imgs.map(function (p) { return loadImg(p, k); })).then(function () {
+          var d = k === 0 ? doc : pdfDoc(L, A3);
+          var pw = A3 ? 420 : 297, ph = A3 ? 297 : 210;
+          pages.forEach(function (p, i) {
+            if (i) d.addPage();
+            var shr = p.node.getBoundingClientRect();
+            pdfDraw(d, p.node, (pw - shr.width * PX_MM) / 2, (ph - shr.height * PX_MM) / 2, 'map' + i);
+          });
+          var blob = d.output('blob');
+          if (blob.size > PDF_MAX_BYTES && k + 1 < tries.length) return attempt(k + 1);
+          return { blob: blob, miss: miss, n: pages.length };
+        });
+      };
+      return attempt(0);
     }).then(function (res) {
       var mb = (res.blob.size / 1048576).toFixed(1);
       if (res.blob.size > PDF_MAX_BYTES) {
@@ -1893,7 +2060,7 @@
       a.download = name;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
-      toast('PDF を作りました（' + paper + ' 横 1 枚・' + mb + ' MB）' +
+      toast('PDF を作りました（' + paper + ' 横 ' + res.n + ' 枚・' + mb + ' MB）' +
         (res.miss ? '。PDF の字に無い文字 ' + res.miss + ' 字を「?」にしました。元の字のまま出す時は「ブラウザの印刷で出す」を使ってください' : ''));
     }).catch(function () {
       toast('PDF を作れませんでした。「ブラウザの印刷で出す」を使ってください');

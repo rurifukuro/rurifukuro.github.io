@@ -25,6 +25,17 @@
  *   紙の中へ紙より 10mm 高い箱を足す→③）。どれか 1 つでも赤にならなければ、測りが壊れているとして EXIT 2。
  *   壊した紙はその場で戻し、次の組みでは組み直すので、本番の測りには混ざらない。
  *
+ * ■ PDF の 2 枚目から（2026-12-06 追加・とれはんっ！10 の修正指示）
+ *   PDF は 1 枚目＝全体、2 枚目から「ホールのルート図 → そのホールのサークル一覧」をルートで入るホールの順に並べる。
+ *   「PDF を作る」の組みでは、保存の直前（a.click の時）に #sheet にある全部の紙を測る。赤にする条件（どれか 1 つでも）：
+ *   ④ どの紙でも、紙（.sh）の中身が紙の外へ出ている
+ *   ⑤ 一覧の紙：行の下の端が欄（.lc）の下の端より下へ出ている／紙の下の線より下へ出ている
+ *   ⑥ ホールのルート図の紙：地図の欄（.mp）が紙の中身の欄・下の線より下へ出ている
+ *   ⑦ 一覧の番号が 1〜か所の数を 1 回ずつ、ちょうど揃っていない（抜け・重なり）
+ *   ⑧ 紙の順：1 枚目が全体でない／ホールが 2 つ以上の地図で、一覧の紙の前にそのホールのルート図が無い・
+ *      ルート図が同じホールで 2 枚ある／足の「k／N 枚」が紙の順と合わない
+ *   自己試験：一覧の紙の欄へ欄より 10mm 高い箱を入れて ⑤ が赤になること、番号を 1 つ抜いた並びで ⑦ が赤になることを毎回確かめる。
+ *
  * ■ 動かし方
  *   npm run check:route-sheet
  *   ブラウザ＝Edge（既定の場所）。別の Chromium 系を使う時は ROUTE_SHEET_BROWSER にその exe のパス。
@@ -99,7 +110,9 @@ const BASE = `http://127.0.0.1:${server.address().port}/torehan/route/`;
 const exe = BROWSERS.find((b) => fs.existsSync(b));
 if (!exe) { server.close(); fail2('Edge／Chrome が見つかりません（ROUTE_SHEET_BROWSER に exe のパスを入れてください）'); }
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'route-sheet-'));
-const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
+  /* 2026-12-06：この PC の Edge は新しい紙（プロファイル）でも拡張のタブを前に開くことがある。測る頁が裏へ回るとタイマーが絞られて止まる／拡張のタブを測ってしまうので、拡張を切り・裏でも絞らない */
+  '--disable-extensions', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: 'ignore' });
 let ws = null;
 const cleanup = async () => { try { ws && ws.close(); } catch {} proc.kill(); server.close(); await sleep(500); try { fs.rmSync(prof, { recursive: true, force: true }); } catch {} };
 let code = 2;
@@ -109,7 +122,7 @@ try {
   if (!port) throw new Error('ブラウザのデバッグの口が開きませんでした');
   let targets = [];
   for (let i = 0; i < 50; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); if (targets.some((t) => t.type === 'page')) break; } catch {} await sleep(200); }
-  const pg = targets.find((t) => t.type === 'page');
+  const pg = targets.find((t) => t.type === 'page' && t.url === 'about:blank') || targets.find((t) => t.type === 'page');
   if (!pg) throw new Error('ブラウザのページが見つかりません');
   ws = new WebSocket(pg.webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListener('error', j); });
@@ -139,8 +152,62 @@ try {
       shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), mapW: r1(mw * k * PX), mapH: r1(mh * k * PX), digit: r1((mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent) * k * PX),
       rows: sh.querySelectorAll('ol li').length, more: (q('.more') || {}).textContent || '', pdf: sh.classList.contains('pdf') };
   }`;
+  // PDF の全部の紙を測る（④⑤⑥ と、⑦⑧ の材料）。保存の直前に呼ぶ
+  const MEASURE_ALL = `function (host) {
+    var PX = 25.4 / 96, r1 = function (v) { return Math.round(v * 100) / 100; }, out = [], nos = [];
+    host.querySelectorAll('.sh.pdf').forEach(function (sh, i) {
+      var bd = sh.querySelector('.bd'), ft = sh.querySelector('.ft'), ftTop = ft.getBoundingClientRect().top;
+      var kind = i === 0 ? 'all' : bd.classList.contains('hm') ? 'map' : bd.classList.contains('ls') ? 'list' : '?';
+      var o = { kind: kind, h1: sh.querySelector('h1').textContent, pz: (sh.querySelector('.ft .pz') || {}).textContent || '',
+        shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), pastCol: -99, pastLine: -99, pastBd: -99, rows: 0 };
+      if (kind === 'list') {
+        var wc = -Infinity, wl = -Infinity;
+        sh.querySelectorAll('.lc').forEach(function (lc) {
+          var lb = lc.getBoundingClientRect().bottom;
+          for (var j = 0; j < lc.children.length; j++) {
+            var b = lc.children[j].getBoundingClientRect().bottom;
+            wc = Math.max(wc, b - lb); wl = Math.max(wl, b - ftTop);
+          }
+        });
+        o.pastCol = r1(wc * PX); o.pastLine = r1(wl * PX);
+        sh.querySelectorAll('.lr[data-no]').forEach(function (x) { nos.push(x.getAttribute('data-no')); o.rows++; });
+      }
+      if (kind === 'map') {
+        var mb = sh.querySelector('.mp').getBoundingClientRect().bottom;
+        o.pastBd = r1((mb - bd.getBoundingClientRect().bottom) * PX); o.pastLine = r1((mb - ftTop) * PX);
+      }
+      out.push(o);
+    });
+    return { pages: out, nos: nos };
+  }`;
+  // ⑦：番号が 1〜n を 1 回ずつ
+  const numBad = (nos, n) => {
+    const v = nos.map(Number), set = new Set(v);
+    if (v.length !== n || set.size !== n) return `一覧の番号が ${v.length} 行（重なりを除いて ${set.size}）・か所は ${n}`;
+    for (let i = 1; i <= n; i++) if (!set.has(i)) return `一覧に番号 ${i} が無い`;
+    return '';
+  };
+  // ⑧：紙の順
+  const orderBad = (pages, multi) => {
+    const N = pages.length, bad = [];
+    if (!N || pages[0].kind !== 'all') bad.push('1 枚目が全体の紙ではない');
+    pages.forEach((p, i) => { if (p.pz.indexOf((i + 1) + '／' + N + ' 枚') < 0) bad.push(`${i + 1} 枚目の足が「${p.pz}」`); if (p.kind === '?') bad.push(`${i + 1} 枚目が何の紙か分からない`); });
+    let cur = null; const seen = new Set();
+    pages.forEach((p, i) => {
+      if (p.kind === 'map') {
+        const h = p.h1.replace(/ のルート$/, '');
+        if (seen.has(h)) bad.push(`${h} のルート図が 2 枚ある`);
+        seen.add(h); cur = h;
+      } else if (p.kind === 'list') {
+        const h = p.h1.replace(/ のサークル一覧(（つづき \d+）)?$/, '');
+        if (multi && cur !== h) bad.push(`${i + 1} 枚目（${h} の一覧）の前に ${h} のルート図が無い`);
+        if (!multi && pages.some((q) => q.kind === 'map')) bad.push('ホールが 1 つの地図にルート図の紙がある');
+      }
+    });
+    return bad;
+  };
   const rows = [];
-  let selfOk = 0;
+  let selfOk = 0, selfPdf = 0;
   for (const M of MAPS) {
     for (const n of NS) {
       await cmd('Page.navigate', { url: BASE }); await sleep(800);
@@ -177,14 +244,29 @@ try {
               base.self = { line: t1.pastLine, bd: t1.pastBd, over: t2.shOver };
               return base;
             }
-            let got = null;
+            let got = null, all = null;
             const mo = new MutationObserver(() => { const sh = host.querySelector('.sh.pdf'); if (sh && !got) got = meas(sh, ${M.map.w}, ${M.map.h}); });
             mo.observe(host, { childList: true });
+            /* 保存の直前（a.click）に、#sheet にある全部の紙を測る。続けて自己試験：一覧の欄へ欄より 10mm 高い箱を入れて測り直す */
+            const measAll = ${MEASURE_ALL};
+            HTMLAnchorElement.prototype.click = function () {
+              all = measAll(host);
+              const lc = host.querySelector('.sh.pdf .bd.ls .lc');
+              if (lc) {
+                const tall = document.createElement('div'); tall.style.cssText = 'height:' + (lc.clientHeight + 10 * 96 / 25.4) + 'px';
+                lc.appendChild(tall);
+                const t = measAll(host).pages.filter(p => p.kind === 'list');
+                tall.remove();
+                all.selfCol = Math.max.apply(null, t.map(p => p.pastCol));
+              }
+            };
             const b = document.getElementById('pdfBtn');
             if (b.offsetParent === null) { mo.disconnect(); return { err: 'PDF のボタンが出ていません' }; }
             b.click();
-            for (let i = 0; i < 240 && !(got && !b.disabled); i++) await new Promise(r => setTimeout(r, 250));
+            for (let i = 0; i < 240 && !(got && all && !b.disabled); i++) await new Promise(r => setTimeout(r, 250));
             mo.disconnect();
+            if (got && !all) return { err: 'PDF の全部の紙を測れませんでした（保存まで行きませんでした：' + ((document.getElementById('toast') || {}).textContent || '知らせ無し') + '）' };
+            if (got) got.all = all;
             return got || { err: 'PDF の紙を測れませんでした' };
           })()`);
           if (r.err) throw new Error(`${M.label}・${n} か所・${pz}・${mode}：${r.err}`);
@@ -198,15 +280,34 @@ try {
           if (r.pastLine > TOL_MM) bad.push(`欄が下の線より ${r.pastLine}mm 下へ出ている`);
           if (r.pastBd > TOL_MM) bad.push(`欄が紙の中身の欄より ${r.pastBd}mm 下へ出ている`);
           if (r.shOver > TOL_MM) bad.push(`紙の中身が紙の外へ ${r.shOver}mm 出ている`);
+          let pdfNote = '';
+          if (mode === 'pdf') {
+            const A = r.all, P = A.pages, tag = `${M.label}・${n} か所・${pz}`;
+            /* 自己試験（PDF）：⑤ が欄より 10mm 高い箱で赤になること・⑦ が番号を 1 つ抜いた並びで赤になること */
+            if (!(A.selfCol > TOL_MM)) throw new Error(`${tag}：自己試験で ⑤ が赤になりませんでした（一覧の欄へ 10mm 高い箱を入れて ${A.selfCol}mm）＝この検査の測りが壊れています`);
+            if (!numBad(A.nos.slice(1), n)) throw new Error(`${tag}：自己試験で ⑦ が赤になりませんでした（番号を 1 つ抜いた並び）＝この検査の測りが壊れています`);
+            selfPdf++;
+            P.forEach((p, i) => {
+              const w = `${i + 1} 枚目（${p.h1}）`;
+              if (p.shOver > TOL_MM) bad.push(`${w}：紙の中身が紙の外へ ${p.shOver}mm 出ている`);
+              if (p.kind === 'list' && p.pastCol > TOL_MM) bad.push(`${w}：一覧の行が欄の下へ ${p.pastCol}mm 出ている`);
+              if (p.kind !== 'all' && p.pastLine > TOL_MM) bad.push(`${w}：下の線より ${p.pastLine}mm 下へ出ている`);
+              if (p.kind === 'map' && p.pastBd > TOL_MM) bad.push(`${w}：地図の欄が紙の中身の欄より ${p.pastBd}mm 下へ出ている`);
+            });
+            const nb = numBad(A.nos, n);
+            if (nb) bad.push(nb);
+            orderBad(P, M.map.halls.length > 1).forEach((x) => bad.push(x));
+            pdfNote = `｜PDF ${P.length} 枚（${P.map((p) => p.kind === 'all' ? '全体' : p.kind === 'map' ? '図' : '表' + p.rows).join('・')}）`;
+          }
           rows.push({ map: M.label, n, pz, mode, ...r, bad });
-          console.log(`${bad.length ? '✗' : '✓'} ${M.label}・${String(n).padStart(3)} か所・${pz}・${mode === 'pdf' ? 'PDF ' : '印刷'}・${r.lay}｜地図 ${r.mapW}×${r.mapH}mm・番号の字 ${r.digit}mm｜欄の下の端−下の線 ${r.pastLine}mm・−中身の欄 ${r.pastBd}mm${bad.length ? '｜' + bad.join('／') : ''}`);
+          console.log(`${bad.length ? '✗' : '✓'} ${M.label}・${String(n).padStart(3)} か所・${pz}・${mode === 'pdf' ? 'PDF ' : '印刷'}・${r.lay}｜地図 ${r.mapW}×${r.mapH}mm・番号の字 ${r.digit}mm｜欄の下の端−下の線 ${r.pastLine}mm・−中身の欄 ${r.pastBd}mm${pdfNote}${bad.length ? '｜' + bad.join('／') : ''}`);
         }
       }
     }
   }
   if (errs.length) throw new Error('ページでエラー：' + errs.slice(0, 3).join(' / '));
   const red = rows.filter((x) => x.bad.length);
-  console.log(`\ncheck:route-sheet ${rows.length} 組を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組とも通りました。`);
+  console.log(`\ncheck:route-sheet ${rows.length} 組を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組とも通りました。`);
   if (process.env.ROUTE_SHEET_JSON) fs.writeFileSync(process.env.ROUTE_SHEET_JSON, JSON.stringify(rows, null, 1));
   code = red.length ? 1 : 0;
 } catch (e) {
