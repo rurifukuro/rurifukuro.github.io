@@ -2,10 +2,16 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>レジさぽっ！｜即売会サークルのためのレジ・会計アプリ</title>
-<meta name="description" content="コミケ・コミティアなど即売会のサークル（売り手）向けレジアプリ「レジさぽっ！」。±ボタンで秒会計・おつり自動計算、お品書きAI読み取りで頒布物登録、取り置き予約の受付・管理、売上/利益/経費の集計で確定申告もラク。姉妹アプリ「とれはんっ！」と連携。基本無料。">
+<meta name="description" content="コミケ・コミティアなど即売会のサークル（売り手）向けレジアプリ「レジさぽっ！」。±ボタンで秒会計・おつり自動計算、お品書き読み取りで頒布物登録、取り置き予約の受付・管理、売上/利益/経費の集計で確定申告もラク。姉妹アプリ「とれはんっ！」と連携。基本無料。">
 <link rel="canonical" href="https://rurifukuro.github.io/urehan/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="レジさぽっ！｜即売会サークルのためのレジ・会計アプリ">
+<meta property="og:description" content="レジも、取り置きも、確定申告も。ぜんぶ、スマホ1台で。「＋」で選ぶだけの会計、URLを渡すだけの取り置き予約、売上・経費の集計。基本無料。">
+<meta property="og:url" content="https://rurifukuro.github.io/urehan/">
+<meta property="og:image" content="https://rurifukuro.github.io/urehan/icon.png">
+<meta name="twitter:card" content="summary">
 
 <!-- ========================================================= -->
 <!-- ▼ Google広告 コンバージョン計測タグ（出稿準備の雛形）         -->
@@ -45,9 +51,27 @@
     }
     return true;
   }
+
+  /* 2026-12-07 FV をとれはんっ！LP と同じ構成へ（作法の正典＝public/torehan/index.html の同じ script）。
+     端末に合うストアを主ボタンにする（CTA は「アプリを入れる」1種類のまま＝DS28-1）。
+     描画前に <html> へ印を付けるので、ボタンの並びが後から入れ替わってチラつくことはない。
+     判定できない端末（PC など）は2つを同じ強さで並べる＝どちらかを隠すことはしない。
+     🔴 ストアのリンクそのものは全部 HTML に静的に書く＝analytics.js の APP_STORE_SEL / PLAY_SEL が
+        読み込み時に流入元（ct / referrer）を付け、クリックも数える。JS で後からリンクを作らないこと。 */
+  (function () {
+    var ua = navigator.userAgent || "";
+    var root = document.documentElement;
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) {
+      root.classList.add("is-ios");
+    } else if (/Android/i.test(ua)) {
+      root.classList.add("is-android");
+    }
+  })();
 </script>
 
 <style>
+  /* 色（DS24＝目視で選ばず比で決める）。比は地の明るい側 --bg2 #0b4a2e と、
+     カードの下地（白6%を重ねた色）の両方で測る。実測値は 2026-12-07 の作業報告に残した。 */
   :root{
     --bg1:#084028;  /* 2026-09-25 チラシ（汎用版2026-09）の帯色に合わせて焦げ茶→深緑 */
     --bg2:#0b4a2e;  /* チラシの明側 #10603a は小さい文字が多い Web では明るすぎ（白 5.18:1）＝暗側はチラシと同じ・明側だけ一段暗く（2026-09-25 DS24 実測） */
@@ -61,82 +85,92 @@
   body{
     font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Meiryo",sans-serif;
     background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 100%);
-    color:#fff; min-height:100vh; line-height:1.7;
+    background-color:var(--bg1);
+    color:#fff; min-height:100vh; line-height:1.7; font-size:16px;
+    word-break:auto-phrase; /* 日本語を文節で折り返す（対応ブラウザだけ効く・効かなくても従来どおり） */
     -webkit-font-smoothing:antialiased;
   }
-  .wrap{max-width:680px;margin:0 auto;padding:28px 24px 64px}
+  .wrap{max-width:680px;margin:0 auto;padding:16px 20px 48px}
+  img{max-width:100%}
 
-  /* ★Rev517（ラウンド57 C-1・★UI-REACH）: 押せる物は 48px 以上（Android 48dp / iOS 44pt）。
-   根拠の全文は `public/kyasuho/index.html` の同名注記。**`label` は箱ぜんぶが当たり判定**なので、
-   `padding` の無い `label` は文字1行ぶんの高さがそのままタップ目標になる。 */
-.backlink{display:inline-flex;align-items:center;min-height:48px;
-    /* ★Rev517（C-1）: 22.1px → 48px+。padding で当たり判定を伸ばし、
-       同値の負マージンで**見た目の位置は1px も動かさない**（HIT-SLOP-BASE の Web 版）。 */
-    padding:0 12px;margin-left:-12px;font-size:13px;color:#e1efe6;text-decoration:none;margin-bottom:20px}
-  .backlink:hover{color:#ffffff}
-
-  .hero{text-align:center;margin-bottom:36px}
+  /* ---------- ファーストビュー：スマホの1画面目にストアボタンまで入れる（とれはんっ！LP と同じ並び） ---------- */
+  .top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
   .icon{
-    width:120px;height:120px;border-radius:27px;
-    box-shadow:0 8px 28px rgba(0,0,0,.4);
-    border:1px solid rgba(255,255,255,.15);
-    margin-bottom:20px;background:#fff;object-fit:cover;
+    width:56px;height:56px;border-radius:13px;flex:none;
+    box-shadow:0 4px 14px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);
+    background:#fff;object-fit:cover;
   }
-  .appname{font-size:34px;font-weight:800;letter-spacing:.02em}
-  .tagline{font-size:15.5px;color:#e1efe6;margin-top:8px}
+  .appname{font-size:22px;font-weight:800;letter-spacing:.02em;line-height:1.3;color:#fff}
+  .tagline{font-size:14px;color:#e1efe6;line-height:1.4}
 
-  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
-  .chip{font-size:12.5px;font-weight:700;color:#fff0bf;background:rgba(255,210,70,.108);
-        border:1px solid rgba(255,210,70,.4);padding:5px 12px;border-radius:20px}
+  /* キャッチの文言はユーザーの言葉＝1字も変えない。大きさだけ、375px 幅で 1 行目が折れないように
+     （16字×5.2vw≈312px＜本文幅 335px）。 */
+  h1.catch{font-size:min(22px,5.2vw);font-weight:800;line-height:1.55;color:#fff;margin:0 0 14px}
+  h1.catch .o{color:var(--gold)}
 
-  .catch{
-    text-align:center;font-size:22px;font-weight:800;
-    margin:34px 0 6px;line-height:1.55;
+  .three{list-style:none;display:grid;gap:8px;margin:0 0 18px}
+  .three li{
+    display:flex;gap:10px;align-items:flex-start;
+    font-size:16px;line-height:1.6;color:#f1f8f4;
   }
-  .catch .o{color:var(--gold)}
-  .catch-sub{
-    text-align:center;font-size:14.5px;color:#e1efe6;margin:8px 0 0;line-height:1.7;
+  .three .n{
+    flex:none;width:24px;height:24px;border-radius:50%;margin-top:1px;
+    background:var(--gold);color:var(--bg1);font-size:14px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;
   }
+  .three b{color:#fff}
 
-  .dl{display:flex;flex-direction:column;gap:14px;margin:30px 0 8px}
+  /* ---------- ストアボタン（CTA は1種類＝「アプリを入れる」。DS28-1） ---------- */
+  .dl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .btn{
-    display:flex;align-items:center;justify-content:center;gap:12px;
-    text-decoration:none;font-weight:700;font-size:18px;
-    padding:18px 22px;border-radius:16px;transition:transform .12s ease,opacity .12s ease;
-    min-height:48px;  /* ★UI-REACH: padding で偶然超えるのでなく、床を宣言で保証する */
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    min-height:60px;padding:10px 16px;border-radius:14px;
+    text-decoration:none;font-weight:800;font-size:17px;line-height:1.3;
+    background:#fff;color:var(--bg1);
+    box-shadow:0 6px 18px rgba(0,0,0,.28);
+    transition:transform .12s ease;
   }
   .btn:active{transform:scale(.98)}
-  .btn-store{background:#fff;color:var(--bg1)}
-  /* 副次導線＝主CTA（App Store）より一段弱くする（DS28-1 / DS26・とれはんっ！側と同一の作法） */
-  .btn-x{
-    background:rgba(255,255,255,.07);color:#fff;border:1px solid rgba(255,255,255,.20);
-    font-size:15px;padding:13px 18px;border-radius:14px;
+  .btn .ic{font-size:22px;line-height:1;flex:none}
+  .btn small{display:block;font-size:12.5px;font-weight:600;color:#3f5a4a}
+  /* 端末が分かったら、合うほうだけを主ボタンに。もう一方は同じ行動の控え（枠線だけ・48px は保つ） */
+  .is-ios .dl,.is-android .dl{grid-template-columns:1fr}
+  .is-android .btn-play{order:-1}
+  .is-ios .btn-play,.is-android .btn-ios{
+    min-height:48px;background:transparent;color:#fff;
+    border:1px solid rgba(255,255,255,.35);box-shadow:none;font-size:15px;font-weight:700;
   }
-  .btn-x .ic{font-size:18px}
-  .btn-x small{font-size:11.5px;color:#d3e6da}  /* DS24: 緑地(2026-09-25〜)の最も明るい地でも 4.5:1 以上＝lp_green_check */
-  .btn .ic{font-size:22px;line-height:1}
-  .btn small{display:block;font-size:12px;font-weight:500;color:rgba(255,255,255,.8)}
-  .btn-store small{color:#3f5a4a}
+  .is-ios .btn-play small,.is-android .btn-ios small{display:inline;color:var(--sub);margin-left:6px}
+  .is-ios .btn-play .ic,.is-android .btn-ios .ic{font-size:17px}
+  @media (max-width:420px){ .dl{grid-template-columns:1fr} }
 
-  .note{text-align:center;font-size:13px;color:#d3e6da;margin-top:10px}
+  .note{text-align:center;font-size:15px;color:var(--sub);margin-top:10px;line-height:1.6}
   .note .free{color:#8ff0be;font-weight:700}
+
+  .mid{margin:32px 0 0}
+  .mid .note{margin-top:8px}
+
+  .catch-sub{
+    text-align:center;font-size:15px;color:#e1efe6;margin:40px 0 0;line-height:1.7;
+  }
 
   .empathy{
     background:rgba(255,210,70,.048);border:1px solid rgba(255,210,70,.18);
-    border-radius:20px;padding:24px;margin:36px 0;
+    border-radius:20px;padding:24px;margin:14px 0 36px;
   }
-  .empathy h2{font-size:17px;font-weight:800;margin-bottom:14px;color:#fff0bf}
+  .empathy h2{font-size:18px;font-weight:800;margin-bottom:14px;color:#fff0bf}
   .empathy ul{list-style:none;margin-bottom:16px}
-  .empathy li{font-size:14.5px;color:#f1f8f4;padding:7px 0;padding-left:24px;position:relative}
-  .empathy li::before{content:"✕";position:absolute;left:0;color:var(--gold);font-size:13px;font-weight:700;top:8px}
-  .empathy .answer{text-align:center;font-size:15px;font-weight:700;color:#fff;margin-top:4px}
+  .empathy li{font-size:16px;color:#f1f8f4;padding:7px 0;padding-left:24px;position:relative}
+  .empathy li::before{content:"✕";position:absolute;left:0;color:var(--gold);font-size:14px;font-weight:700;top:9px}
+  .empathy .answer{text-align:center;font-size:16px;font-weight:700;color:#fff;margin-top:4px}
 
   .showcase{margin:46px 0 10px}
   .showcase-h{font-size:21px;font-weight:800;text-align:center;letter-spacing:.01em}
-  .showcase-sub{text-align:center;color:#e1efe6;font-size:13.5px;margin:8px 0 6px}
+  .showcase-sub{text-align:center;color:#e1efe6;font-size:15px;margin:8px 0 6px}
   .feat{margin:34px 0}
-  .feat h3{font-size:17px;font-weight:800;margin-bottom:8px}
-  .feat p{font-size:14.5px;color:#f1f8f4;margin-bottom:16px}
+  .feat h3{font-size:18px;font-weight:800;margin-bottom:8px;line-height:1.5}
+  .feat p{font-size:16px;color:#f1f8f4;margin-bottom:16px}
+  .feat p small{display:block;font-size:15px;color:var(--sub);margin-top:6px}
   .shots{display:flex;gap:14px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
   .shots img{
     border-radius:16px;border:1px solid rgba(255,255,255,.14);
@@ -146,15 +180,12 @@
   .shots.one img{width:min(70%,270px)}
 
   .hero-feat{
-    background:linear-gradient(135deg,rgba(255,210,70,.09) 0%,rgba(236,72,153,.10) 100%);
+    background:rgba(255,210,70,.07);
     border:2px solid rgba(255,210,70,.5);border-radius:24px;
     padding:28px 22px 24px;margin:40px 0 10px;position:relative;
   }
-  .hero-feat::before{
-    content:"";display:none;
-  }
   .hero-feat .feat{margin:20px 0 0}
-  .hero-feat .feat h3{font-size:18.5px}
+  .hero-feat .feat h3{font-size:19px}
   .hero-feat .divider{
     border:none;border-top:1px solid rgba(255,210,70,.3);margin:28px 0 8px;
   }
@@ -165,11 +196,12 @@
   }
   .features h2{font-size:18px;margin-bottom:18px;font-weight:800}
   .features ul{list-style:none;display:grid;gap:12px}
-  .features li{display:flex;align-items:flex-start;gap:11px;font-size:15px;color:#f1f8f4}
+  .features li{display:flex;align-items:flex-start;gap:11px;font-size:16px;color:#f1f8f4}
+  /* 印の色は1つ（--gold）。✓ は地の深緑＝金の上で読める比にする（DS24） */
   .features .dot{
     flex:0 0 auto;width:22px;height:22px;border-radius:50%;
     display:flex;align-items:center;justify-content:center;
-    font-size:13px;color:#fff;margin-top:1px;
+    font-size:13px;font-weight:800;color:var(--bg1);background:var(--gold);margin-top:2px;
   }
 
   .sister{
@@ -177,7 +209,7 @@
     border-radius:20px;padding:24px;margin:40px 0;text-align:center;
   }
   .sister h2{font-size:18px;font-weight:800;margin-bottom:10px;color:#fff0bf}
-  .sister p{font-size:14.5px;color:#f1f8f4;margin-bottom:14px}
+  .sister p{font-size:16px;color:#f1f8f4;margin-bottom:14px}
   .sister a.link{
     display:inline-flex;align-items:center;gap:8px;text-decoration:none;
     font-weight:700;font-size:15px;color:#fff;background:rgba(255,255,255,.1);
@@ -185,139 +217,81 @@
     min-height:48px;  /* ★UI-REACH: 床を宣言で保証する */
   }
 
-  .tester{
-    background:rgba(255,210,70,.06);
-    border:1px solid rgba(255,210,70,.35);
-    border-radius:20px;padding:24px;margin:40px 0;
-  }
-  .tester h2{font-size:18px;font-weight:800;margin-bottom:12px}
-  .tester p{font-size:14px;color:#f1f8f4;margin-bottom:12px}
-  .tester p:last-of-type{margin-bottom:0}
-  .tester .tester-perk{
-    font-size:14px;color:#fff;line-height:1.7;
-    background:rgba(255,210,70,.132);
-    border:1px solid rgba(255,210,70,.45);
-    border-radius:12px;padding:14px 16px;
-  }
-  .tester .tester-perk b{color:#ffe27a}
-  .tester .tester-note{font-size:13px;color:#fff4d6}
-  .btn-tester{background:var(--gold);color:var(--bg1);margin-top:16px}
-  .btn-tester small{color:rgba(8,64,40,.85)}
-
-  /* テスター応募フォーム（2026-08-10 に Google フォームから移設） */
-  .tester-form{display:flex;flex-direction:column;gap:12px;margin:18px 0 14px}
-  .tester-form label.f{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:#fff4d6}
-  .tester-form input[type=email],
-  .tester-form input[type=text]{
-    width:100%;padding:16px 18px;border-radius:14px;
-    border:1px solid rgba(255,255,255,.25);
-    background:rgba(255,255,255,.06);color:#fff;
-    font-size:16px;font-family:inherit;
-  }
-  .tester-form input::placeholder{color:#c9dccf}
-  .tester-form input:focus{outline:2px solid var(--gold);outline-offset:1px}
-  .tester-form input:disabled{opacity:.6}
-  /* ★Rev517（C-1）: 21.6px（1行）→ 48px+。テスター応募の**唯一の同意チェック**がここ。 */
-  .tester-check{display:flex;gap:10px;align-items:flex-start;min-height:48px;padding:13px 0;font-size:13.5px;color:#fff4d6;line-height:1.6}
-  .tester-check input[type=checkbox]{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--gold)}
-  .btn-tester-submit{
-    background:var(--gold);color:var(--bg1);border:0;width:100%;
-    cursor:pointer;font-family:inherit;
-  }
-  .tester-msg{font-size:13.5px;min-height:1px}
-  .tester-msg.is-ok{color:#7ee2a8}
-  .tester-msg.is-err{color:#ffb4a8}
-  /* ボット用の空欄（人の目にもスクリーンリーダーにも出さない） */
-  .tester-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-
-  /* Android版リリース通知の事前登録（テスター募集とは別の導線＝色も分ける） */
-  .waitlist{
-    background:rgba(47,179,106,.10);
-    border:1px solid rgba(47,179,106,.35);
-    border-radius:20px;padding:24px;margin:40px 0;
-  }
-  .waitlist h2{font-size:18px;font-weight:800;margin-bottom:12px}
-  .waitlist p{font-size:14px;color:#f1f8f4;margin-bottom:12px}
-  .waitlist .waitlist-note{font-size:13px;color:#d3e6da;margin-bottom:0}
-  .waitlist-form{display:flex;flex-direction:column;gap:12px;margin:18px 0 14px}
-  .waitlist-form input[type=email]{
-    width:100%;padding:16px 18px;border-radius:14px;
-    border:1px solid rgba(255,255,255,.25);
-    background:rgba(255,255,255,.08);color:#fff;
-    /* 16px 未満だと iOS Safari がフォーカス時にページを拡大する */
-    font-size:16px;font-family:inherit;
-  }
-  .waitlist-form input[type=email]::placeholder{color:#c9dccf}
-  .waitlist-form input[type=email]:focus{outline:2px solid var(--money);outline-offset:1px}
-  .waitlist-form input[type=email]:disabled{opacity:.6}
-  .btn-waitlist{
-    background:var(--money);color:#fff;border:0;width:100%;
-    cursor:pointer;font-family:inherit;
-  }
-  .waitlist-consent{font-size:12.5px;color:#d3e6da;margin:0 0 12px}
-  .waitlist-msg{font-size:13.5px;min-height:1px}
-  .waitlist-msg.is-ok{color:#8ce8b4}
-  .waitlist-msg.is-err{color:#ffb4a8}
-  /* ボット用の空欄（人の目にもスクリーンリーダーにも出さない） */
-  .waitlist-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-
-  .events{text-align:center;font-size:14px;color:#e1efe6;margin:8px 0 0}
+  .events{text-align:center;font-size:15px;color:#e1efe6;margin:24px 0 0}
   .events b{color:var(--gold)}
 
   footer{
     /* DS24: #a1907e は旧・最も明るい地(#3a2a1e)で 4.45:1 と補助テキストの下限(4.5:1)を割っていた（2026-09-25 緑地へ移行後は #d3e6da） */
-    text-align:center;font-size:12px;color:#d3e6da;margin-top:48px;
-    border-top:1px solid rgba(255,255,255,.1);padding-top:24px;
+    text-align:center;font-size:13px;color:#d3e6da;margin-top:48px;line-height:1.9;
+    border-top:1px solid rgba(255,255,255,.1);padding-top:20px;
   }
+  footer p{margin-bottom:6px}
   footer a{color:#e1efe6}
+  /* フッターの文字リンクも押せる高さを持たせる（★UI-REACH・48px）。行の中に並べるので inline-flex。 */
+  footer .links a{display:inline-flex;align-items:center;min-height:48px;padding:0 10px}
+  /* ★Rev517（ラウンド57 C-1・★UI-REACH）: 押せる物は 48px 以上（Android 48dp / iOS 44pt）。
+     一覧への戻り道は 2026-12-07 にページ先頭からフッターへ移した（1画面目をストアボタンに使うため・とれはんっ！LP と同じ）。 */
+  .backlink{display:inline-flex;align-items:center;min-height:48px;padding:0 12px;font-size:14px;color:#e1efe6;text-decoration:none}
+  .backlink:hover{color:#fff}
+
+  /* ---------- 下に付くストアボタン（スマホだけ） ----------
+     出すのは「1画面目のボタンが画面の上へ消えた」あとだけ。途中と最後のボタンが見えている間は引っ込める
+     （同じボタンを2つ同時に見せない＝押し付けがましくしない。DS28）。 */
+  .fab{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(8,64,40,.94);border-top:1px solid rgba(255,255,255,.14);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    transform:translateY(110%);visibility:hidden;
+    transition:transform .22s ease,visibility 0s linear .22s;
+  }
+  .fab.show{transform:none;visibility:visible;transition:transform .22s ease}
+  .fab .dl{max-width:640px;margin:0 auto;grid-template-columns:1fr 1fr}
+  .fab .btn{min-height:52px;font-size:16px;box-shadow:none}
+  .fab .btn small{font-size:12px}
+  .is-ios .fab .btn-play,.is-android .fab .btn-ios{display:none}
+  .is-ios .fab .dl,.is-android .fab .dl{grid-template-columns:1fr}
+  @media (min-width:768px){ .fab{display:none} }
+  @media (max-width:767px){ .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))} }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <a class="backlink" href="/">← 瑠璃フクロウの開発アプリ一覧</a>
-
-  <div class="hero">
-    <img class="icon" src="icon.png" alt="レジさぽっ！ アイコン" onerror="this.style.display='none'">
-    <div class="appname">レジさぽっ！</div>
-    <div class="tagline">即売会サークルのための レジ・会計アプリ</div>
-    <div class="chips">
-      <span class="chip">レジ</span>
-      <span class="chip">会計</span>
-      <span class="chip">取り置き</span>
-      <span class="chip">売上集計</span>
-      <span class="chip">確定申告</span>
+  <header class="top">
+    <img class="icon" src="icon.png" alt="レジさぽっ！ アイコン" width="56" height="56"
+         onerror="this.style.display='none'">
+    <div>
+      <div class="appname">レジさぽっ！</div>
+      <div class="tagline">即売会サークルのための レジ・会計アプリ</div>
     </div>
-  </div>
+  </header>
 
-  <div class="catch">
-    レジも、取り置きも、確定申告も。<br>
-    <span class="o">ぜんぶ、スマホ1台で。</span>
-  </div>
-  <p class="catch-sub">同人サークル主のあなたへ——即売会の"売る"を、もっとラクに。</p>
+  <h1 class="catch">レジも、取り置きも、確定申告も。<br><span class="o">ぜんぶ、スマホ1台で。</span></h1>
 
-  <div class="dl">
-    <a class="btn btn-store" href="https://apps.apple.com/app/id6786309116" onclick="urehanTrackStoreClick()">
-      <span class="ic">📱</span>
-      <span>App Store で今すぐ入手<small>iPhone・基本無料</small></span>
+  <ul class="three">
+    <li><span class="n">1</span><span><b>売上と在庫</b>を品目ごとに記録。売り子の方とも共有でき、売れ残りは次のイベントへ</span></li>
+    <li><span class="n">2</span><span><b>お取り置き</b>は受付ページを公開するだけ。受取番号は自動で、予約はそのままレジで会計</span></li>
+    <li><span class="n">3</span><span>数の少ない頒布物は、取り置きに<b>抽選</b>を付けて締切で自動抽選</span></li>
+    <li><span class="n">4</span><span>お品書きが姉妹アプリ「とれはんっ！」の<b>検索に載り</b>、そのまま宣伝に</span></li>
+  </ul>
+
+  <div class="dl" id="cta-hero" data-cta>
+    <a class="btn btn-ios" href="https://apps.apple.com/app/id6786309116" onclick="urehanTrackStoreClick()">
+      <span class="ic" aria-hidden="true">📱</span>
+      <span>App Store で入手<small>iPhone・基本無料</small></span>
     </a>
-
-    <a class="btn btn-store" href="https://play.google.com/store/apps/details?id=com.urehan.app">
-      <span class="ic">🤖</span>
-      <span>Google Play で今すぐ入手<small>Android・基本無料</small></span>
-    </a>
-  </div>
-
-  <div class="dl" style="margin-top:0">
-    <a class="btn btn-x" href="https://x.com/rurifukuro">
-      <span class="ic">𝕏</span>
-      <span>公式X（@rurifukuro）をフォロー<small>公開・アップデート情報をお知らせ</small></span>
+    <a class="btn btn-play" href="https://play.google.com/store/apps/details?id=com.urehan.app">
+      <span class="ic" aria-hidden="true">🤖</span>
+      <span>Google Play で入手<small>Android・基本無料</small></span>
     </a>
   </div>
 
   <div class="note">
-    <span class="free">基本¥0で今すぐスタート</span>／広告なし・一部機能はアプリ内課金
+    <span class="free">基本¥0で今すぐスタート</span>／バナー・動画広告なし・一部機能はアプリ内課金
   </div>
+
+  <p class="catch-sub">同人サークル主のあなたへ——即売会の"売る"を、もっとラクに。</p>
 
   <div class="empathy">
     <h2>こんな悩み、ありませんか？</h2>
@@ -336,8 +310,8 @@
       <h3>📅 取り置き予約の"受け渡しモレ"、ゼロに</h3>
       <p>取り置き予約の公開設定から受け渡し管理まで、アプリひとつで完結。品目ごとに「お一人様1点まで」の限数や頒布上限を決められ、受付の自動〆切やパスワード保護もかけられます。「誰に・何を・いつ」は一覧で一目瞭然。受取番号で管理するので、モレもダブりも防ぎます。</p>
       <div class="shots two">
-        <img src="img/shot5.jpg" alt="取り置き予約の公開設定画面。品目ごとの限数とパスワード保護" loading="lazy">
-        <img src="img/shot6.jpg" alt="取り置き予約の管理・一覧画面。受付の自動〆切と受取番号" loading="lazy">
+        <img src="img/shot5.jpg" alt="取り置き予約の公開設定画面。品目ごとの限数とパスワード保護" width="800" height="1734" loading="lazy">
+        <img src="img/shot6.jpg" alt="取り置き予約の管理・一覧画面。受付の自動〆切と受取番号" width="800" height="1734" loading="lazy">
       </div>
     </div>
     <hr class="divider">
@@ -345,8 +319,8 @@
       <h3>🌐 買い手はブラウザから予約。アプリ不要、URLだけ</h3>
       <p>生成されたURLを共有するだけで、買い手はスマホのブラウザから取り置き予約ができます。アプリのインストールは不要。お品書きと個数を選ぶだけで受取番号が即発行されます。買い手の連絡先は取得しないので、相手にとっても気軽です。</p>
       <div class="shots two">
-        <img src="img/shot7.jpg" alt="Web取り置き予約ページ（買い手向け）" loading="lazy">
-        <img src="img/shot8.jpg" alt="取り置き完了・受取番号の画面" loading="lazy">
+        <img src="img/shot7.jpg" alt="Web取り置き予約ページ（買い手向け）" width="800" height="1734" loading="lazy">
+        <img src="img/shot8.jpg" alt="取り置き完了・受取番号の画面" width="800" height="1734" loading="lazy">
       </div>
     </div>
   </div>
@@ -360,17 +334,18 @@
       <h3>🧮 もう暗算しない。ワンタップで、"秒"会計</h3>
       <p>頒布物を選んで数量を押すだけ。合計もおつりも自動で、もう暗算に迷いません。行列ができる頒布時間でもサッとお会計。現金・キャッシュレスどちらも記録できます。</p>
       <div class="shots two">
-        <img src="img/shot1.jpg" alt="レジ画面（一覧モード）" loading="lazy">
-        <img src="img/shot2.jpg" alt="会計・おつり計算の画面" loading="lazy">
+        <img src="img/shot1.jpg" alt="レジ画面（一覧モード）" width="800" height="1734" loading="lazy">
+        <img src="img/shot2.jpg" alt="会計・おつり計算の画面" width="800" height="1734" loading="lazy">
       </div>
     </div>
 
     <div class="feat">
-      <h3>🤖 お品書きを撮るだけ。手入力ゼロで、すぐ頒布開始</h3>
-      <p>お品書きを撮影するだけで、名前も価格もAIが自動で読み取り。手入力の手間なく、ワンタップで商品リストが完成します。セット組み合わせも自由に作れて、レジ画面はお品書き画像つきの表示にも切り替えられます。</p>
+      <h3>🤖 お品書きを撮るだけ。AIが名前と価格を読み取り</h3>
+      <p>お品書きを撮影すると、名前と価格をAIが読み取って商品リストに入れます。セット組み合わせも自由に作れて、レジ画面はお品書き画像つきの表示にも切り替えられます。
+        <small>AIによる読み取りは任意です。手入力でも登録できます。</small></p>
       <div class="shots two">
-        <img src="img/shot3.jpg" alt="セット編集画面。お品書き画像からのAI自動入力" loading="lazy">
-        <img src="img/shot4.jpg" alt="お品書き画像つきで並ぶレジ画面（画像モード）" loading="lazy">
+        <img src="img/shot3.jpg" alt="セット編集画面。お品書き画像からのAI自動入力" width="800" height="1734" loading="lazy">
+        <img src="img/shot4.jpg" alt="お品書き画像つきで並ぶレジ画面（画像モード）" width="800" height="1734" loading="lazy">
       </div>
     </div>
 
@@ -378,16 +353,16 @@
       <h3>📦 残りが何部か、いつでも即答。在庫は自動で減る</h3>
       <p>会計・取り置き・売り子共有で売れたぶんは、そのまま在庫から引かれます。残数はイベントをまたいで1つの一覧に並ぶので、次の即売会に何を何部持っていくかもここで決められます。増刷や当日の追加搬入は「在庫を直す」から書き換えるだけ。完売した頒布物だけを絞り込むこともできます。</p>
       <div class="shots two">
-        <img src="img/shot13.jpg" alt="在庫一覧。イベントをまたいだ残数と完売の絞り込み" loading="lazy">
-        <img src="img/shot14.jpg" alt="在庫を直す画面。増刷や追加搬入を反映" loading="lazy">
+        <img src="img/shot13.jpg" alt="在庫一覧。イベントをまたいだ残数と完売の絞り込み" width="800" height="1734" loading="lazy">
+        <img src="img/shot14.jpg" alt="在庫を直す画面。増刷や追加搬入を反映" width="800" height="1734" loading="lazy">
       </div>
     </div>
 
     <div class="feat">
       <h3>🔗 「とれはんっ！」連携で、買い手に見つけてもらう</h3>
-      <p>レジさぽっ！で登録したお品書きは、買い手向けアプリ「とれはんっ！」に自動掲載。来場者の横断検索であなたのサークルが発見されやすくなります。「登録者数」で事前の注目度も把握できます（この表示だけはイベント開催日ごとの買い切り課金です）。</p>
+      <p>レジさぽっ！で登録したお品書きは、同意すると、買い手向けアプリ「とれはんっ！」の横断検索に掲載されます（設定でいつでもオフ）。来場者にあなたのサークルを見つけてもらいやすくなります。「登録者数」で事前の注目度も把握できます（この表示だけはイベント開催日ごとの買い切り課金です）。</p>
       <div class="shots one">
-        <img src="img/shot9.jpg" alt="商品画面の登録者数・とれはんっ！連携" loading="lazy">
+        <img src="img/shot9.jpg" alt="商品画面の登録者数・とれはんっ！連携" width="800" height="1734" loading="lazy">
       </div>
     </div>
 
@@ -395,17 +370,32 @@
       <h3>📊 確定申告、もう怖くない。売上も経費もその場で集計</h3>
       <p>売上と利益をその場で自動集計。支払方法別・品目別の内訳まで出ます。委託品の売上は自分の売上と分けて集計されるので、参加費や材料費などの経費を足せば、そのまま確定申告の準備になります。確定申告サマリーは無料でお使いいただけます。売り子共有で複数端末の売上を同期することも。</p>
       <div class="shots two">
-        <img src="img/shot10.jpg" alt="売上画面。支払方法別と委託品の内訳" loading="lazy">
-        <img src="img/shot11.jpg" alt="確定申告画面。売上から経費を引いた差引利益" loading="lazy">
+        <img src="img/shot10.jpg" alt="売上画面。支払方法別と委託品の内訳" width="800" height="1734" loading="lazy">
+        <img src="img/shot11.jpg" alt="確定申告画面。売上から経費を引いた差引利益" width="800" height="1734" loading="lazy">
       </div>
     </div>
 
     <div class="feat">
-      <h3>⚙️ 電波なしでもサクサク。オフラインで安心動作</h3>
-      <p>レジの挙動やAI読み取りの枚数など、設定は好みに合わせて調整できます。オフラインでもサクサク動くので、電波が弱い会場でも安心です。</p>
+      <h3>⚙️ レジ・在庫・売上は端末内で動作。電波が混む会場でも快適</h3>
+      <p>レジの挙動やAI読み取りの枚数など、設定は好みに合わせて調整できます。会計・在庫・売上の記録は端末の中で動くので、電波が混み合う会場でも待たされません。
+        <small>AI読み取り・取り置き予約の受付・売り子共有・とれはんっ！への掲載は通信を使います。</small></p>
       <div class="shots one">
-        <img src="img/shot12.jpg" alt="設定画面" loading="lazy">
+        <img src="img/shot12.jpg" alt="設定画面" width="800" height="1734" loading="lazy">
       </div>
+    </div>
+
+    <div class="mid">
+      <div class="dl" data-cta>
+        <a class="btn btn-ios" href="https://apps.apple.com/app/id6786309116" onclick="urehanTrackStoreClick()">
+          <span class="ic" aria-hidden="true">📱</span>
+          <span>App Store で入手<small>iPhone・基本無料</small></span>
+        </a>
+        <a class="btn btn-play" href="https://play.google.com/store/apps/details?id=com.urehan.app">
+          <span class="ic" aria-hidden="true">🤖</span>
+          <span>Google Play で入手<small>Android・基本無料</small></span>
+        </a>
+      </div>
+      <div class="note">基本¥0・バナー・動画広告なし</div>
     </div>
   </div>
 
@@ -413,160 +403,98 @@
   <div class="features">
     <h2>あなたの即売会を変える、12の機能</h2>
     <ul>
-      <li><span class="dot" style="background:#e67a38">✓</span>ワンタップで"秒"会計。おつりも自動計算</li>
-      <li><span class="dot" style="background:#8b5cf6">✓</span>お品書きを撮るだけ。AIが頒布物を自動登録</li>
-      <li><span class="dot" style="background:#3b82f6">✓</span>セット割・まとめ買い会計もワンタップ</li>
-      <li><span class="dot" style="background:#0ea5e9">✓</span>在庫は会計と連動して自動で減算。完売も一目で</li>
-      <li><span class="dot" style="background:#f59e0b">✓</span>取り置き予約の受付・管理をアプリで一元化</li>
-      <li><span class="dot" style="background:#ec4899">✓</span>Web予約ページで、どこからでも取り置き受付</li>
-      <li><span class="dot" style="background:#22c55e">✓</span>売上・利益を支払方法別・品目別にその場で自動集計</li>
-      <li><span class="dot" style="background:#14b8a6">✓</span>経費記録で確定申告がぐっとラクに</li>
-      <li><span class="dot" style="background:#ef4444">✓</span>現金もキャッシュレスも支払い記録</li>
-      <li><span class="dot" style="background:#a855f7">✓</span>売り子共有で複数端末の売上を同期</li>
-      <li><span class="dot" style="background:#6366f1">✓</span>電波なしでもサクサク。オフライン完全対応</li>
-      <li><span class="dot" style="background:#f97316">✓</span>「とれはんっ！」連携で買い手に発見される</li>
+      <li><span class="dot" aria-hidden="true">✓</span>ワンタップで"秒"会計。おつりも自動計算</li>
+      <li><span class="dot" aria-hidden="true">✓</span>お品書きを撮ると、AIが頒布物を登録（任意・手入力も可）</li>
+      <li><span class="dot" aria-hidden="true">✓</span>セット割・まとめ買い会計もワンタップ</li>
+      <li><span class="dot" aria-hidden="true">✓</span>在庫は会計と連動して自動で減算。完売も一目で</li>
+      <li><span class="dot" aria-hidden="true">✓</span>取り置き予約の受付・管理をアプリで一元化</li>
+      <li><span class="dot" aria-hidden="true">✓</span>Web予約ページで、どこからでも取り置き受付</li>
+      <li><span class="dot" aria-hidden="true">✓</span>売上・利益を支払方法別・品目別にその場で自動集計</li>
+      <li><span class="dot" aria-hidden="true">✓</span>経費記録で確定申告がぐっとラクに</li>
+      <li><span class="dot" aria-hidden="true">✓</span>現金もキャッシュレスも支払い記録</li>
+      <li><span class="dot" aria-hidden="true">✓</span>売り子共有で複数端末の売上を同期</li>
+      <li><span class="dot" aria-hidden="true">✓</span>レジ・在庫・売上は端末内で動作。電波が混む会場でも快適</li>
+      <li><span class="dot" aria-hidden="true">✓</span>「とれはんっ！」連携で買い手に発見される</li>
     </ul>
   </div>
 
   <!-- 姉妹アプリ連携 -->
   <div class="sister">
     <h2>🤝 売り手のあなたと、買い手をつなぐ</h2>
-    <p>レジさぽっ！で登録した頒布物は、買い手向けアプリ「とれはんっ！」に自動で掲載。来場者の横断検索であなたのサークルが見つかりやすくなり、新しいお客さんとの出会いが生まれます。「登録者数」であなたのサークルへの注目度も事前に確認できます（この表示だけはイベント開催日ごとの買い切り課金です）。頒布物の在庫・完売の状況を買い手側へ知らせるかどうかも、イベントごとに選べます。</p>
+    <p>同意すると、とれはんっ！の横断検索に掲載（設定でいつでもオフ）。</p>
     <a class="link" href="/torehan/">
       とれはんっ！を見る →
     </a>
   </div>
 
-  <!-- ダウンロード（2回目・機能説明のあと） -->
-  <div class="dl" style="margin-top:40px">
-    <a class="btn btn-store" href="https://apps.apple.com/app/id6786309116" onclick="urehanTrackStoreClick()">
-      <span class="ic">📱</span>
-      <span>App Store で今すぐ入手<small>iPhone・基本無料</small></span>
+  <!-- ダウンロード（最後・機能説明のあと） -->
+  <p class="note" style="margin:40px 0 14px">会場でのお会計の負担を少しでも下げたくて、このアプリを作りました。</p>
+  <div class="dl" data-cta>
+    <a class="btn btn-ios" href="https://apps.apple.com/app/id6786309116" onclick="urehanTrackStoreClick()">
+      <span class="ic" aria-hidden="true">📱</span>
+      <span>App Store で入手<small>iPhone・基本無料</small></span>
     </a>
-
-    <a class="btn btn-store" href="https://play.google.com/store/apps/details?id=com.urehan.app">
-      <span class="ic">🤖</span>
-      <span>Google Play で今すぐ入手<small>Android・基本無料</small></span>
-    </a>
-  </div>
-
-  <div class="dl" style="margin-top:0">
-    <a class="btn btn-x" href="https://x.com/rurifukuro">
-      <span class="ic">𝕏</span>
-      <span>公式X（@rurifukuro）をフォロー<small>公開・アップデート情報をお知らせ</small></span>
+    <a class="btn btn-play" href="https://play.google.com/store/apps/details?id=com.urehan.app">
+      <span class="ic" aria-hidden="true">🤖</span>
+      <span>Google Play で入手<small>Android・基本無料</small></span>
     </a>
   </div>
 
-  <!-- 2026-08-25: Android版のテスターさん募集は必要人数が集まったため一旦非表示。
-       再募集するときは、このコメントの開始と終了を外すだけで戻る
-       （/tester.js は読み込んだままだが、フォーム要素が無ければ何もしない実装）。
-  <div class="tester" id="tester">
-    <h2>🤖 Android版 テスターさん募集中</h2>
-    <p>
-      現在、Android版を Google Play で公開する準備を進めています。
-      Google Play でアプリを正式公開するには、配信前に
-      <b>一定人数（12名以上）のテスターに14日間アプリを使ってもらう</b>という
-      Google の公開ルールがあります。実機で試していただくことで不具合の発見や
-      使い心地の改善につながり、正式リリースへ近づきます。
-      Android版を一緒に育ててくださるテスターさんを募集しています。
-    </p>
-    <p class="tester-perk">
-      🎁 <b>テスターさん特典</b><br>
-      ご参加いただいた方は、Android版の正式公開後も
-      <b>アプリ内課金の機能をずっと無料</b>でお使いいただけます。<br>
-      <small>※ ご利用時の購入操作は通常どおり必要ですが、料金は発生しません。</small>
-    </p>
-    <p class="tester-note">
-      ※ テスターは必要人数が集まり次第、こちらから順次ご連絡します。
-      ご応募いただいても、すぐにテストが始まらない場合があります。
-      あらかじめご了承ください。ご登録の Google アカウント（Gmail）は、
-      Google Play のテスター登録にのみ使用します。
-    </p>
-    <form id="tester-form" class="tester-form" novalidate>
-      <div class="tester-hp" aria-hidden="true">
-        <label>ウェブサイト<input type="text" id="tester-website" name="website" tabindex="-1" autocomplete="off"></label>
-      </div>
-      <label class="f">
-        Google Play でお使いの Google アカウント（Gmail アドレス）※必須
-        <input id="tester-email" type="email" name="email"
-               inputmode="email" autocomplete="email" spellcheck="false"
-               placeholder="例 sample@gmail.com" required>
-      </label>
-      <label class="f">
-        お使いの Android 端末（機種名）※任意
-        <input id="tester-device" type="text" name="device" autocomplete="off" placeholder="例 Pixel 7">
-      </label>
-      <label class="f">
-        Android のバージョン（わかる範囲で）※任意
-        <input id="tester-os" type="text" name="os_version" autocomplete="off" placeholder="例 Android 15">
-      </label>
-      <label class="tester-check">
-        <input id="tester-agree" type="checkbox">
-        <span>上記の内容（順次ご連絡・Gmail の利用目的）を了承して応募します ※必須</span>
-      </label>
-      <label class="tester-check">
-        <input id="tester-notify" type="checkbox" checked>
-        <span>Android 版を公開できたら、このアドレスにお知らせも受け取る（任意）</span>
-      </label>
-      <button id="tester-submit" type="submit" class="btn btn-tester-submit">
-        <span class="ic">📝</span>
-        <span id="tester-btn-label">テスターに応募する</span>
-      </button>
-    </form>
-    <p id="tester-msg" class="tester-msg" role="status" aria-live="polite"></p>
-  </div>
-  -->
-
-  <!-- 2026-09-09: Google Play で製品版を公開したため、「出たらお知らせします」の事前登録は非表示にした。
-       すでに登録済みの方への一斉送信は android_waitlist 側で行う（この面とは別）。
-       再掲するときは、このコメントの開始と終了を外すだけで戻る
-       （/waitlist.js は読み込んだままだが、フォーム要素が無ければ何もしない実装）。
-  <div class="waitlist">
-    <h2>📬 Android版が出たらお知らせします</h2>
-    <p>
-      「Android版が出たら使ってみたい」という方は、
-      こちらにメールアドレスをご登録ください。Google Play で公開できましたら、
-      このアドレスへお知らせをお送りします。
-    </p>
-    <form id="waitlist-form" class="waitlist-form" novalidate>
-      <div class="waitlist-hp" aria-hidden="true">
-        <label>ウェブサイト<input type="text" id="waitlist-website" name="website" tabindex="-1" autocomplete="off"></label>
-      </div>
-      <input id="waitlist-email" type="email" name="email"
-             inputmode="email" autocomplete="email" spellcheck="false"
-             placeholder="メールアドレス（例 sample@example.com）"
-             aria-label="メールアドレス" required>
-      <button id="waitlist-submit" type="submit" class="btn btn-waitlist">
-        <span class="ic">🔔</span>
-        <span id="waitlist-btn-label">お知らせを受け取る</span>
-      </button>
-    </form>
-    <p class="waitlist-consent">
-      ※ 送信をもって、Android版公開のお知らせメールの受け取りにご同意いただいたものとします。
-    </p>
-    <p id="waitlist-msg" class="waitlist-msg" role="status" aria-live="polite"></p>
-    <p class="waitlist-note">
-      ご登録のアドレスは Android版公開のお知らせにのみ使用し、他の目的には使いません。
-      第三者へ提供することもありません。お知らせのメールには配信停止用のリンクを載せますので、
-      いつでも解除していただけます。
-    </p>
-  </div>
-  -->
+  <!-- 2026-12-07: Android版テスター募集（2026-08-25 から非表示）と Android版リリース通知の事前登録
+       （2026-09-09 から非表示）の欄は、CSS と /tester.js・/waitlist.js の読み込みごと撤去した。
+       戻すときは、この日より前の git 履歴の public/urehan/index.html から欄・CSS・script をまとめて戻す。 -->
 
   <div class="events">
     <b>コミケ・コミティア</b> をはじめ、あらゆる即売会の「売る」をスマホ1台でサポート
   </div>
 
   <footer>
-    © レジさぽっ！ ｜ お問い合わせ：<a href="mailto:rurifukuro@gmail.com">rurifukuro@gmail.com</a>
-    ｜ <a href="./support.html">サポート・よくあるご質問</a>
+    <p class="links">
+      <a href="./support.html">サポート・よくあるご質問</a>｜<a href="./privacy.html">プライバシーポリシー</a>｜<a href="https://x.com/rurifukuro">公式X</a>
+    </p>
+    <p>© レジさぽっ！ ｜ お問い合わせ：<a href="mailto:rurifukuro@gmail.com">rurifukuro@gmail.com</a></p>
+    <a class="backlink" href="/">← 瑠璃フクロウの開発アプリ一覧</a>
   </footer>
 
 </div>
-<script src="/waitlist.js"></script>
-<script>window.initWaitlist("urehan");</script>
-<script src="/tester.js"></script>
-<script>window.initTester("urehan");</script>
+
+<!-- 下に付くストアボタン（スマホだけ・出し入れは下の script） -->
+<div class="fab" id="fab">
+  <div class="dl">
+    <a class="btn btn-ios" href="https://apps.apple.com/app/id6786309116" onclick="urehanTrackStoreClick()">
+      <span class="ic" aria-hidden="true">📱</span>
+      <span>App Store で入手<small>iPhone・基本無料</small></span>
+    </a>
+    <a class="btn btn-play" href="https://play.google.com/store/apps/details?id=com.urehan.app">
+      <span class="ic" aria-hidden="true">🤖</span>
+      <span>Google Play で入手<small>Android・基本無料</small></span>
+    </a>
+  </div>
+</div>
+<script>
+  /* 出す条件＝「1画面目のボタンが画面の上へ抜けた」かつ「ページ内のどのストアボタンも見えていない」。
+     作法の正典＝public/torehan/index.html の同じ script（IntersectionObserver は描画を間引く環境で
+     発火しないことがあった＝スクロールのたびに位置を直接測る。測るのはボタンの塊3つだけ＝軽い）。 */
+  (function () {
+    var fab = document.getElementById("fab");
+    var hero = document.getElementById("cta-hero");
+    var blocks = document.querySelectorAll("[data-cta]");
+    if (!fab || !hero) return;
+    function update() {
+      var h = window.innerHeight || document.documentElement.clientHeight;
+      var passed = hero.getBoundingClientRect().bottom < 0;
+      var anyVisible = false;
+      for (var k = 0; k < blocks.length; k++) {
+        var r = blocks[k].getBoundingClientRect();
+        if (r.bottom > 0 && r.top < h) { anyVisible = true; break; }
+      }
+      fab.classList.toggle("show", passed && !anyVisible);
+    }
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+  })();
+</script>
 <script defer src="/analytics.js"></script>
 </body>
 </html>

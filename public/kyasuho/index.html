@@ -44,7 +44,7 @@ header{padding:34px 0 24px;text-align:center;border-bottom:2px solid var(--line)
 .badge{
   display:inline-block;margin-top:14px;padding:6px 16px;border-radius:999px;
   background:var(--card);border:1px solid var(--line-strong);
-  font-size:13px;font-weight:700;color:var(--gray);
+  font-size:14px;font-weight:700;color:var(--gray);
 }
 section{padding:38px 0;border-bottom:1px solid var(--line)}
 
@@ -58,23 +58,23 @@ section{padding:38px 0;border-bottom:1px solid var(--line)}
 h2{font-size:21px;font-weight:800;margin-bottom:6px;display:flex;align-items:flex-start;gap:10px}
 h2::before{content:"";flex:0 0 auto;width:6px;height:20px;margin-top:7px;
   background:var(--pink);border-radius:3px}
-.lead{color:var(--gray);font-size:15px;margin-bottom:20px}
+.lead{color:var(--gray);font-size:16px;margin-bottom:20px}
 p+p{margin-top:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
 .card+.card{margin-top:12px}
 .feat{display:grid;gap:12px}
 @media(min-width:600px){.feat{grid-template-columns:1fr 1fr}}
 .feat h3{font-size:15px;font-weight:800;margin-bottom:4px}
-.feat p{font-size:13.5px;color:var(--gray);line-height:1.7}
+.feat p{font-size:16px;color:var(--gray);line-height:1.7}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
 th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left}
 th{font-weight:700;white-space:nowrap}
 td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.tblnote{font-size:12.5px;color:var(--gray);margin-top:10px}
+.tblnote{font-size:14px;color:var(--gray);margin-top:10px}
 .scroll{overflow-x:auto}
 
 /* ── 特典カード（料金表の直後に1枚だけ）───────────
-   🔴 ここをボタンにしない（[[web_design_rules]] DS28-1＝CTAは「アンケートへ」の1種類だけ）。
+   🔴 ここをボタンにしない（[[web_design_rules]] DS28-1＝CTAは「無料で30日間利用してみる」の1種類だけ・2026-10-24〜）。
       押させる導線を足した時点で、このページの目的が2つになる。
    🔴 色は実測済みの組みだけを使う（DS24）＝地は白／文字は navy と gray、
       ブランドピンク #ff5c8d は罫線と枠にしか使わない（白文字を載せると 2.93:1）。
@@ -83,10 +83,10 @@ td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .offer-label{
   display:inline-block;padding:4px 12px;border-radius:999px;
   background:var(--cream);border:1px solid var(--line-strong);
-  font-size:12px;font-weight:800;color:var(--gray);
+  font-size:14px;font-weight:800;color:var(--gray);
 }
 .offer-lead{margin-top:12px;font-size:16px;font-weight:700;line-height:1.7}
-.offer-body{margin-top:10px;font-size:14px;color:var(--gray)}
+.offer-body{margin-top:10px;font-size:16px;color:var(--gray)}
 
 /* ── フォーム ─────────────────────────────── */
 .kp-page{margin-top:26px}
@@ -154,8 +154,9 @@ td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 }
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 /* 🔴 CTAは1種類しか置かない（[[web_design_rules]] DS28-1）＝
-      「アンケートへ」だけ。問い合わせ・料金への誘導をボタンにしない（目的が複数になった時点でLPでなくなる）。
-   🔴 FV直下のリンクと末尾の送信ボタンは**同じ意味なので同じ形・同じ色**（DS27）＝
+      「無料で30日間利用してみる」だけ（2026-10-24〜・旧「アンケートへ」はアンケート終了で廃止）。
+      ストアの2つは枠線ボタンの2番手（下の★2026-10-24）。問い合わせ・料金への誘導をボタンにしない（目的が複数になった時点でLPでなくなる）。
+   🔴 FV・途中・最後・スマホ下部の CTA は**同じ意味なので同じ形・同じ色**（DS27）＝
       片方だけ色を変えない。 */
 .cta,button{
   display:block;width:100%;margin-top:26px;
@@ -164,18 +165,18 @@ td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 }
 .cta{text-align:center;text-decoration:none;margin-top:22px}
 .cta:hover,button:hover{background:var(--pink-btn-hover)}
-.cta-note{margin-top:10px;font-size:12.5px;color:var(--gray);text-align:center}
+.cta-note{margin-top:10px;font-size:14px;color:var(--gray);text-align:center}
 /* ★2026-10-02: 両ストア公開に合わせて CTA をストアボタン2つへ（DS28-1＝行き先は違っても「アプリを入れる」の1種類）。
    色は既存の --pink-btn（白文字 5.82:1・DS24）をそのまま使う＝新しい色を足さない。 */
 .stores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
 .stores .cta{margin-top:0;padding:14px 10px;line-height:1.35}
-.stores .cta small{display:block;margin-top:2px;font-size:12px;font-weight:600}
+.stores .cta small{display:block;margin-top:2px;font-size:14px;font-weight:600}
 /* ★2026-10-24 ユーザー決定: 主導線を「無料で30日間利用してみる（Web版で店舗登録）」にし、ストアは登録後の2番手に下げる。
    DS28＝押してほしい行動は1つ。同じ塗りのボタンが3つ並ぶと押す先が決まらない＝ストアは枠線ボタンにする。
    枠線ボタンの文字色は --pink-btn on #fff＝5.82:1（DS24・白文字 on --pink-btn と同じ組）＝新しい色は足さない。 */
 .cta-primary{font-size:18px;padding:19px 20px;line-height:1.35}
-.cta-primary small{display:block;margin-top:3px;font-size:12.5px;font-weight:600}
-.stores-lead{margin-top:24px;font-size:13px;color:var(--gray);text-align:center}
+.cta-primary small{display:block;margin-top:3px;font-size:14px;font-weight:600}
+.stores-lead{margin-top:24px;font-size:14px;color:var(--gray);text-align:center}
 .stores-lead + .stores{margin-top:10px}
 .stores .cta{background:#fff;color:var(--pink-btn);border:2px solid var(--pink-btn)}
 .stores .cta:hover{background:#fff7f9}
@@ -183,8 +184,23 @@ button:disabled{opacity:.55;cursor:default}
 .kp-msg{font-size:14px;margin-top:16px;min-height:1px;line-height:1.7}
 .kp-msg.is-ok{color:#0f7a4a;font-weight:700}
 .kp-msg.is-err{color:#b3261e;font-weight:700}
-footer{padding:30px 0 56px;font-size:13px;color:var(--gray);text-align:center}
-footer a{color:var(--gray)}
+footer{padding:30px 0 56px;font-size:14px;color:var(--gray);text-align:center}
+footer a{color:var(--gray);display:inline-block;padding:10px 2px}
+/* ★2026-12-07: 途中と最後の CTA（data-cta）＋スマホの下に付く CTA（torehan/index.html の .fab と同じ仕組み）。
+   出すのは「1画面目の CTA が画面の上へ消えた」かつ「途中・最後の CTA が見えていない」ときだけ＝同じボタンを2つ同時に見せない（DS28）。
+   色は既存の --pink-btn（白文字 5.82:1・DS24）＝新しい色は足さない。地はページと同じ cream。 */
+.cta-block .cta{margin-top:0}
+.fab{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  background:rgba(255,247,249,.96);border-top:1px solid var(--line-strong);
+  transform:translateY(110%);visibility:hidden;
+  transition:transform .22s ease,visibility 0s linear .22s;
+}
+.fab.show{transform:none;visibility:visible;transition:transform .22s ease}
+.fab .cta{margin:0 auto;max-width:720px;font-size:17px;padding:12px 16px}
+@media (min-width:768px){ .fab{display:none} }
+@media (max-width:767px){ footer{padding-bottom:calc(120px + env(safe-area-inset-bottom))} }
 </style>
 </head>
 <body>
@@ -227,12 +243,15 @@ footer a{color:var(--gray)}
       ご登録から30日間は、全機能を無料でお試しいただけます。
       まずはWeb版でお店を登録して、実際のお店の情報で使い心地を確かめてみてください。
     </p>
+    <p style="font-size:13px;line-height:1.6;margin-top:6px;color:var(--gray)">※ 無料期間中は、シフト作成AIとレシートの読み取りを各10回までご利用いただけます。</p>
 
     <!-- ★2026-10-24 ユーザー決定: 「ストアで入手」より先に「無料で30日間試す」を置く。
          まずお店に無料で使ってもらい、登録したお店をアプリ（ストア）へ案内する流れ＝試すお店を増やすのが目的。
          行き先は管理サイトの新規登録画面（?signup=1 で登録フォームを直接開く＝kyasuho 側の対応と同じ Rev で出す）。 -->
+    <div id="cta-hero">
     <a class="cta cta-primary" href="https://kyasurin-app.github.io/admin?signup=1" target="_blank" rel="noopener">無料で30日間利用してみる<small>Web版でお店を登録します</small></a>
     <p class="cta-note">お試し期間が終わったあとに、自動で課金されることはありません。</p>
+    </div>
 
     <!-- 🔴 ストアの URL に計測の引数は書かない＝/analytics.js がクリック時に付ける（App Store=ct／Play=referrer）。
          iPad は非対応（app.json supportsTablet=false）なので「iPhone」とだけ書く。
@@ -252,7 +271,7 @@ footer a{color:var(--gray)}
     <div class="feat">
       <div class="card">
         <h3>base｜予約と受付</h3>
-        <p>お客様が自分で予約できるページ。指名・キャストの管理、来店前の通知、Q&amp;Aの自動応答まで。</p>
+        <p>お客様が自分で予約できるページ。指名・キャストの管理、来店前の通知まで。使い方に迷ったら、オーナー向けのAIヘルプに質問できます。</p>
       </div>
       <div class="card">
         <h3>register｜オーダーと会計</h3>
@@ -288,8 +307,9 @@ footer a{color:var(--gray)}
 
 <section id="price">
   <div class="wrap">
-    <!-- ★2026-10-02: 両ストア公開。課金はまだ止めてある（kyasuho src/config/features.ts IAP_ENABLED=false・BILLING_GATE_ENFORCED=false）
-         ＝全機能が無料。下の表は「有料プランが始まったときの料金」として残す。開始日が決まったらこの lead を直す。
+    <!-- ★2026-10-02: 両ストア公開（当時は課金を止めていた＝IAP_ENABLED=false・BILLING_GATE_ENFORCED=false）。
+         ✅ 2026-11-01 課金ON（kyasuho Rev605・iOS 1.0.3）。2026-12-07 実測＝src/config/billingGate.generated.ts で両方 true。
+            下の表は現行の料金（お試し期間のあと）。
          ★2026-10-24: 旧 lead「現在は全機能を無料で公開しています」は有料プラン開始で虚偽になるため、
             開始の前後どちらでも正しい「登録から30日間は無料（D-132）＋表はお試し期間のあとの料金」に差し替えた。
             開始日（2026-11-01）をこのページに書くかは未決＝書くならこの lead に足す。 -->
@@ -337,6 +357,8 @@ footer a{color:var(--gray)}
               ＝「縛りがない」は実態と違う。なお最低契約期間・解約金の定めは規約に存在しない
               （grep 0 件）＝この2点は真なので残す。
            ② CSV 書き出しは 7 面のみ。予約・顧客・キャストの台帳には downloadCsv が 0 件。
+           ✅ 2026-12-07 更新: 顧客台帳・予約データは管理Web（オーナーのみ）から書き出せるようになった
+              ＝lp/ の CSV 一覧と同じ内容に揃えた。キャストの台帳は今も対象外。
            🔴 ここに「今後対応予定」と書かない＝予定が確定していない約束は新しい虚偽文言になる。 -->
       <p class="tblnote">
         <strong>最低契約期間の定めはなく、解約金もかかりません。</strong>
@@ -344,12 +366,13 @@ footer a{color:var(--gray)}
         クレジットカード（Stripe）・銀行振込でご契約の場合は、解約専用ページの準備が整うまでのあいだ、お問い合わせで承ります。
         銀行振込は半年払い・年払いの一括前払いに限り、いずれの決済方法でも日割り返金は行いません（解約後も契約期間の満了日までご利用いただけます）。
         トライアルが終わっても、こちらから自動で課金することはありません。
-        売上・給与・勤怠・キャスト実績・経費・日報・在庫は CSV で書き出せます。
+        売上・給与・勤怠・キャスト実績・経費・日報・在庫・顧客台帳・予約データ（管理Webから・オーナーのみ）は CSV で書き出せます。
       </p>
     </div>
 
     <!-- ★きゃすりん SPEC §75-1（2026-09-19 ユーザー決定）: Web版の登録リンクと「Web版の方が安い」の紹介。
-         🔴 CTA はこのページで「アンケートへ」の1種類だけ（DS28-1）＝ここはボタンにせず本文中のテキストリンクにする。
+         🔴 CTA はこのページで「無料で30日間利用してみる」の1種類だけ（DS28-1・2026-10-24〜）＝ここはボタンにせず本文中のテキストリンクにする
+            （ボタンはこのカードの直後の data-cta）。
          🔴 比較は双方とも税込にそろえる（ストアの価格は税込・上の表は税別）＝Web の税込は税別×1.1。
          🔴 ストア側の数字は 2026-07-31 に App Store Connect へ登録した税込価格（kyasuho SPEC §52-11-5）。
             ★2026-10-02 に API で実測（R74/R77）: ASC の日本の価格＝m5 29,800／m3 25,800／m8 47,800（いずれも MISSING_METADATA＝未販売）。
@@ -383,6 +406,12 @@ footer a{color:var(--gray)}
       </p>
     </div>
 
+    <!-- ★2026-12-07: 途中の CTA（料金と比較を読み終えた位置）。文言・行き先は FV（#cta-hero）と同じ＝1種類だけ（DS28-1）。 -->
+    <div class="cta-block" data-cta style="margin-top:22px">
+      <a class="cta cta-primary" href="https://kyasurin-app.github.io/admin?signup=1" target="_blank" rel="noopener">無料で30日間利用してみる<small>Web版でお店を登録します</small></a>
+      <p class="cta-note">お試し期間が終わったあとに、自動で課金されることはありません。</p>
+    </div>
+
     <!-- ★2026-10-24 ユーザー決定: アンケート（お知らせ登録フォーム）を外したので、旧対象①「このページで登録したお店」と
          ②「開始から1か月以内に申し込んだお店」をやめ、「今だけ、お試し期間を1か月延長」の1本にした。
          **終了時期はユーザーが決める**（決まった時点でこの欄を直す）。旧文は index.html.bak_20261024。
@@ -393,19 +422,9 @@ footer a{color:var(--gray)}
          🔴 終えるときは、この欄とクーポンコードの受付を同じ日に止める（欄だけ消えてコードが生きている／その逆、を作らない）。
          🔴 文言を変えるときは DM文面と同じ日に直す。
          ★2026-11-01 ユーザー決定（kyasuho Rev605）: 終了日＝2026-11-30・コード KYASUTRY。入力した日から60日間。
-         📌 2026-12-01 にこの欄を外す。延長しない（CP23-32）。 -->
-    <div class="card offer">
-      <p class="offer-label">期間限定・お試し期間の延長</p>
-      <p class="offer-lead">2026年11月30日まで、お試し期間を延ばせるクーポンをお渡ししています。コードを入力した日から60日間、無料でご利用いただけます。</p>
-      <p class="offer-body">
-        対象は、11月30日までにお店を登録し、コードを入力いただいたお店です。
-        コードは管理サイトとアプリの「お知らせ」でお届けしています。
-      </p>
-      <p class="tblnote">
-        クーポンを使わない場合のお試しは30日間です。
-        どちらの場合も、期間が終わったあとに自動で課金されることはありません。
-      </p>
-    </div>
+         📌 2026-12-01 にこの欄を外す。延長しない（CP23-32）。
+         ✅ 2026-12-07 欄を外した（予定日から6日遅れ）。旧本文は index.html.bak_20261207。
+            .offer 系の CSS は再利用に備えて残してある（今はどこからも使っていない）。 -->
   </div>
 </section>
 
@@ -427,16 +446,53 @@ footer a{color:var(--gray)}
   </div>
 </section>
 
+<!-- ★2026-12-07: 最後の CTA（フッターの直前）。文言・行き先は FV と同じ。 -->
+<section>
+  <div class="wrap">
+    <div class="cta-block" data-cta>
+      <a class="cta cta-primary" href="https://kyasurin-app.github.io/admin?signup=1" target="_blank" rel="noopener">無料で30日間利用してみる<small>Web版でお店を登録します</small></a>
+      <p class="cta-note">お試し期間が終わったあとに、自動で課金されることはありません。</p>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <footer>
   <div class="wrap">
     <p>きゃすりん／個人開発 瑠璃フクロウ</p>
     <p>お問い合わせ <a href="mailto:rurifukuro@gmail.com">rurifukuro@gmail.com</a>　／　<a href="https://x.com/RuriFukuro" rel="noopener">X @RuriFukuro</a></p>
-    <p><a href="/kyasuho/lp/">サービス紹介ページ</a>　／　<a href="/kyasuho/tokushoho/">特定商取引法に基づく表記</a></p>
+    <p><a href="/kyasuho/lp/">サービス紹介ページ</a>　／　<a href="/kyasuho/tokushoho/">特定商取引法に基づく表記</a>　／　<a href="https://kyasurin-app.github.io/legal/privacy" target="_blank" rel="noopener">プライバシーポリシー</a></p>
   </div>
 </footer>
 
+<!-- スマホの下に付く CTA（出し入れは下の script） -->
+<div class="fab" id="fab">
+  <a class="cta cta-primary" href="https://kyasurin-app.github.io/admin?signup=1" target="_blank" rel="noopener">無料で30日間利用してみる<small>Web版でお店を登録します</small></a>
+</div>
+<script>
+  /* 出す条件＝「1画面目の CTA が画面の上へ抜けた」かつ「途中・最後の CTA（data-cta）が見えていない」。
+     IntersectionObserver はプレビューで発火しないことがあった（torehan 2026-09-30 実測）ので、スクロールのたびに位置を測る。 */
+  (function () {
+    var fab = document.getElementById("fab");
+    var hero = document.getElementById("cta-hero");
+    var blocks = document.querySelectorAll("[data-cta]");
+    if (!fab || !hero) return;
+    function update() {
+      var h = window.innerHeight || document.documentElement.clientHeight;
+      var passed = hero.getBoundingClientRect().bottom < 0;
+      var anyVisible = false;
+      for (var k = 0; k < blocks.length; k++) {
+        var r = blocks[k].getBoundingClientRect();
+        if (r.bottom > 0 && r.top < h) { anyVisible = true; break; }
+      }
+      fab.classList.toggle("show", passed && !anyVisible);
+    }
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+  })();
+</script>
 <script defer src="/analytics.js"></script>
 </body>
 </html>

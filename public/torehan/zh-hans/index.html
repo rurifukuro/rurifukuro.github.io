@@ -24,7 +24,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary">
 
-<!-- Google広告のコンバージョン計測（値は日本語版 /torehan/ と同じ＝ストアボタンのクリックを数える） -->
+<!-- Google広告のコンバージョン計測（値は日本語版 /torehan/ と同じ＝稼働中。送るのは App Store ボタンのクリックだけ・Google Play ボタンは送らない） -->
 <script>
   window.GADS_TAG_ID           = "AW-18258676158";
   window.GADS_CONVERSION_LABEL = "7h44CNnR_9YcEL6TtYJE";
@@ -299,7 +299,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2026-11-16T00:00:00+09:00" hidden>🗺️ 已收录会场地图：11/14（六）VGGC 12th · 11/15（日）学园明星祭 04</p>
+  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ 已收录会场地图：12/13（日）COMITIA 158 · 12/29（二）～31（四）Comiket C109</p>
   <script>
     (function () {
       var el = document.getElementById("soon");
@@ -331,8 +331,9 @@
 
   <!-- 対応イベントの集合は日本語版と同じ（専用の会場マップが実装済み かつ 掲載許可のある種別）。
        🔴 増減は日本語版と同じ Rev で strings.json の events_list を直す＝`npm run check:event-faces`（とれはんっ！側）が
-          public/torehan/** を全部数えるので、食い違えば赤で止まる。 -->
-  <div class="events">支持的同人展 7 类，持续增加中：<b>科米凯特（Comiket）/ Design Festa / 学园明星祭 / IDOL STAR FESTIVAL / Holokle / SHINY STAR FESTIV@L / VGGC</b></div>
+          public/torehan/** を全部数えるので、食い違えば赤で止まる。
+       2026-12-07: コミティアを足して 8 種（日本語版と同じ Rev）。下の events_disclaimer はアプリの settings_disclaimer のその言語の文。 -->
+  <div class="events">支持的同人展 8 类，持续增加中：<b>科米凯特（Comiket）/ COMITIA / Design Festa / 学园明星祭 / IDOL STAR FESTIVAL / Holokle / SHINY STAR FESTIV@L / VGGC</b><br>※ 本应用为非官方应用，与上述活动的主办方·运营方无任何关系。</div>
 
   <section>
     <h2 class="sec">Torehan! 能帮你做的 3 件事</h2>
@@ -463,7 +464,7 @@
       </ul>
     </div>
 
-    <p class="plans-foot">好友推荐成立后，邀请方与被邀请方双方都可免费获得 1 个举办日的准备包。<br>以上为日本的含税参考价格。商店可能以你所在地区的货币显示，最新价格和购买条件请以商店显示为准。<br>「准备时间缩短 90%」是开发者与手动制作同一清单相比的实测值。</p>
+    <p class="plans-foot">好友推荐成立后，邀请方与被邀请方双方都可免费获得 1 个举办日的准备包。<br>受邀好友在接受邀请之后举办的活动中登记满 10 个社团时即成立（邀请方最多可获得 5 次）。<br>以上为日本的含税参考价格。商店可能以你所在地区的货币显示，最新价格和购买条件请以商店显示为准。<br>「准备时间缩短 90%」是开发者与手动制作同一清单相比的实测值。</p>
   </div>
   </section>
 
@@ -492,6 +493,7 @@
       <a href="/torehan/fr/" hreflang="fr" lang="fr">Français</a>
     </nav>
     <p>新增支持的同人展会在官方 X <a href='https://x.com/rurifukuro'>@rurifukuro</a>（日文）上公布。</p>
+    <p><a href="/torehan/privacy/">隐私政策（日文）</a></p>
     <p>© Torehan! ｜ 联系方式： <a href="mailto:rurifukuro@gmail.com">rurifukuro@gmail.com</a></p>
     <a class="backlink" href="/">← Ruri Fukuro 的全部应用（日文）</a>
   </footer>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>とれはんっ！｜同人イベント攻略アプリ ダウンロード</title>
-<meta name="description" content="コミケ・デザインフェスタ・学園スターフェス・アイドルスターフェス・ホロクル・SHINY STAR FESTIV@L・VGGCに対応した同人イベント攻略アプリ「とれはんっ！」。会場マップに行きたいサークルを登録、お品書きの読み取り（手入力も可）、軍資金と必要予算の自動計算、仲間との分担。6言語対応・基本無料・広告なし。">
+<meta name="description" content="コミケ・コミティア・デザインフェスタ・学園スターフェス・アイドルスターフェス・ホロクル・SHINY STAR FESTIV@L・VGGCに対応した同人イベント攻略アプリ「とれはんっ！」。会場マップに行きたいサークルを登録、お品書きの読み取り（手入力も可）、軍資金と必要予算の自動計算、仲間との分担。6言語対応・基本無料・広告なし。">
 <link rel="canonical" href="https://rurifukuro.github.io/torehan/">
 <link rel="alternate" hreflang="ja" href="https://rurifukuro.github.io/torehan/">
 <link rel="alternate" hreflang="en" href="https://rurifukuro.github.io/torehan/en/">
@@ -21,16 +21,17 @@
 <meta name="twitter:card" content="summary">
 
 <!-- ========================================================= -->
-<!-- ▼ Google広告 コンバージョン計測タグ（出稿準備の雛形）         -->
-<!--   ★Google広告アカウント作成後、下の2つの値だけ書き換えれば有効化されます: -->
-<!--     1) GADS_TAG_ID           … Google広告のタグID（例 AW-1234567890）      -->
+<!-- ▼ Google広告 コンバージョン計測タグ（稼働中・2026-12-07 時点）             -->
+<!--   下の2つの値は Google広告で発行済みの値を設定済み＝計測は有効です。          -->
+<!--     1) GADS_TAG_ID           … Google広告のタグID                           -->
 <!--     2) GADS_CONVERSION_LABEL … コンバージョンアクションのラベル              -->
-<!--        （Google広告 → 目標 → コンバージョン → 「ウェブサイト」のクリックで発行） -->
-<!--   ※「XXXX」を含むプレースホルダのままなら計測は無効・ページは正常に動きます。 -->
-<!--   ※ App Storeボタンのクリックをコンバージョンとして送信します。              -->
+<!--   書き換えるのは、広告アカウントやコンバージョンアクションを替える時だけ。      -->
+<!--   ※ 値が「XXXX」を含む見本のままなら計測は止まり、ページは正常に動きます（安全側）。 -->
+<!--   ※ コンバージョンとして送るのは App Storeボタン（onclick の4か所）のクリックだけ。 -->
+<!--     Google Play ボタンのクリックは送っていません。                           -->
 <!-- ========================================================= -->
 <script>
-  /* ▼▼ ここの2つを、Google広告で発行された値に置き換えてください ▼▼ */
+  /* ▼▼ Google広告で発行された値（設定済み。替えるのはアカウントを替える時だけ） ▼▼ */
   window.GADS_TAG_ID           = "AW-18258676158";        /* 例: AW-1234567890 */
   window.GADS_CONVERSION_LABEL = "7h44CNnR_9YcEL6TtYJE";  /* 例: AbC-D_efG12hIjkl */
   /* ▲▲ ここまで。これ以降は編集不要です ▲▲ */
@@ -375,7 +376,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2026-11-16T00:00:00+09:00" hidden>🗺️ 11/14(土) VGGC 12th・11/15(日) 学園スターフェス04 の会場マップ入り</p>
+  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ 12/13(日) コミティア158・12/29(火)〜31(木) コミケ C109 の会場マップ入り</p>
   <script>
     /* 期限（開催日の翌日 0:00 JST）までだけ出す。JS が動かない環境では出ない＝古い告知が残る方向には倒れない */
     (function () {
@@ -417,16 +418,21 @@
          ただしその他だけは例外でOK／またLPやStoreページなどに公開するイベントも同様にして」。
        数え方＝**専用の会場マップが実装済み かつ 掲載許可のある** EVENTS を種別に畳んだ数
        （旧: hidden: true でない EVENTS を畳んだ数＝6種）。
-       ＝コミティア・デザインフェスタは**許可はあるが専用マップが未実装**なので落ちて 4 種。
+       ＝当時（2026-09-16）は、コミティア・デザインフェスタが**許可はあるが専用マップが未実装**なので落ちて 4 種だった
+         （その後どちらも専用マップを収録済み＝下の 2026-10-19・2026-12-07 の追記）。
        🔴 実装したらここも増える＝数えるのは人手でなく `npm run check:event-faces`（とれはんっ！側）。
           この面も検査対象に入っているので、食い違えばビルド前に赤で止まる。
        🔴 赤ブー系（COMIC CITY / SUPER COMIC CITY / TOKYO FES / COMIC CITY VEGA）は
        2026-09-01 に掲載許可が得られず対応イベントから除外済み＝ここに書かない（〔OK-29〕〔OK-31〕）。
        2026-09-30 LP作り直し: ページ最下部から1画面目へ移した（広告から来た人が「自分の行くイベントに使えるか」を
        最初に確かめられるように＝LP3 広告とLPの一致）。
-       2026-10-19（とれはんっ！Rev808）: デザインフェスタ vol.64 の専用マップを収録し選べるイベントに入った（Rev797/800）＝上の「実装したら戻す」に従い 6種→7種。 -->
+       2026-10-19（とれはんっ！Rev808）: デザインフェスタ vol.64 の専用マップを収録し選べるイベントに入った（Rev797/800）＝上の「実装したら戻す」に従い 6種→7種。
+       2026-12-07（開発7）: コミティア158 の専用マップを収録（とれはんっ！Rev933）。その版が iOS 1.0.25（ASC API で READY_FOR_SALE）と
+       Android 1.0.19（Google Play の公開ページの版表示）で公開中なのを数えた＝7種→8種。
+       下の「※…非公式アプリです」はアプリの設定画面の免責文（settings_disclaimer の ja）と同じ文。 -->
   <div class="events">
-    対応イベント 7種＋拡大中：<b>コミケ / デザインフェスタ / 学園スターフェス / アイドルスターフェス / ホロクル / SHINY STAR FESTIV@L / VGGC</b>
+    対応イベント 8種＋拡大中：<b>コミケ / コミティア / デザインフェスタ / 学園スターフェス / アイドルスターフェス / ホロクル / SHINY STAR FESTIV@L / VGGC</b><br>
+    ※ このアプリは上記イベントの主催・運営元とは一切関係のない非公式アプリです
   </div>
 
   <section>
@@ -550,6 +556,7 @@
 
     <p class="plans-foot">
       友達紹介が成立すると、招待した方・された方の双方に「じゅんびパック」（開催日1日ぶん）が無料で付きます。<br>
+      成立は、招待された方が招待後に開催されるイベントでサークルを10件登録した時点です（招待した方が受け取れるのは5回ぶんまで）。<br>
       価格は税込の目安です。最新の価格・購入条件はストアの表示をご確認ください。<br>
       「準備の時間が90%短くなる」は、同じ一覧を手作業で作った場合との開発者による実測値です。
     </p>
@@ -559,6 +566,7 @@
   <section class="end">
     <p class="catch2">もう1冊も、<span class="o">逃さない。</span></p>
     <p class="sec-sub">基本無料・広告なし。まずは5サークルまで、無料で試せます。</p>
+    <p class="sec-sub">あなたにもコミケで悔いを残さず目いっぱい楽しんで欲しくて、このアプリを作りました。</p>
     <div class="dl" data-cta>
       <a class="btn btn-ios" href="https://apps.apple.com/jp/app/id6776913607" onclick="torehanTrackStoreClick()">
         <span class="ic" aria-hidden="true">📱</span>
@@ -670,11 +678,13 @@
          ただしその他だけは例外でOK／またLPやStoreページなどに公開するイベントも同様にして」。
        数え方＝**専用の会場マップが実装済み かつ 掲載許可のある** EVENTS を種別に畳んだ数
        （旧: hidden: true でない EVENTS を畳んだ数＝6種）。
-       ＝コミティア・デザインフェスタは**許可はあるが専用マップが未実装**なので落ちて 4 種。
+       ＝当時（2026-09-16）は、コミティア・デザインフェスタが**許可はあるが専用マップが未実装**なので落ちて 4 種だった
+         （その後どちらも専用マップを収録済み＝2026-12-07 時点で 8 種）。
        🔴 実装したらここも増える＝数えるのは人手でなく `npm run check:event-faces`（とれはんっ！側）。
           この面も検査対象に入っているので、食い違えばビルド前に赤で止まる。
        🔴 赤ブー系（COMIC CITY / SUPER COMIC CITY / TOKYO FES / COMIC CITY VEGA）は
-       2026-09-01 に掲載許可が得られず対応イベントから除外済み＝ここに書かない（〔OK-29〕〔OK-31〕）。 -->
+       2026-09-01 に掲載許可が得られず対応イベントから除外済み＝ここに書かない（〔OK-29〕〔OK-31〕）。
+       ※ これは1画面目の対応イベント（class="events"）の上にあるコメントの写し。今の種別数と経緯はそちらを正とする。 -->
   <footer>
     <nav class="langs" aria-label="言語 / Language">
       <a href="/torehan/" hreflang="ja" lang="ja" aria-current="page">日本語</a>
@@ -685,6 +695,7 @@
       <a href="/torehan/fr/" hreflang="fr" lang="fr">Français</a>
     </nav>
     <p>対応イベントの追加は、公式X <a href="https://x.com/rurifukuro">@rurifukuro</a> でお知らせしています。</p>
+    <p><a href="/torehan/privacy/">プライバシーポリシー</a></p>
     <p>© とれはんっ！ ｜ お問い合わせ：<a href="mailto:rurifukuro@gmail.com">rurifukuro@gmail.com</a></p>
     <a class="backlink" href="/">← 瑠璃フクロウの開発アプリ一覧</a>
   </footer>

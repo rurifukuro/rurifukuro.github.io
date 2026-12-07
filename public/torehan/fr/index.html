@@ -24,7 +24,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary">
 
-<!-- Google広告のコンバージョン計測（値は日本語版 /torehan/ と同じ＝ストアボタンのクリックを数える） -->
+<!-- Google広告のコンバージョン計測（値は日本語版 /torehan/ と同じ＝稼働中。送るのは App Store ボタンのクリックだけ・Google Play ボタンは送らない） -->
 <script>
   window.GADS_TAG_ID           = "AW-18258676158";
   window.GADS_CONVERSION_LABEL = "7h44CNnR_9YcEL6TtYJE";
@@ -299,7 +299,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2026-11-16T00:00:00+09:00" hidden>🗺️ Plans ajoutés  VGGC 12th (sam. 14 nov.) et Gakuen Star Festival 04 (dim. 15 nov.)</p>
+  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ Plans ajoutés : COMITIA 158 (dim. 13 déc.) et Comiket C109 (du mar. 29 au jeu. 31 déc.)</p>
   <script>
     (function () {
       var el = document.getElementById("soon");
@@ -327,34 +327,35 @@
     </a>
   </div>
 
-  <div class="note">Gratuit pour commencer · Sans publicité / <span class='paid'>Achats intégrés</span> (Pack Préparation / Pack Stratégie, achetés par jour d’événement  traductions supplémentaires)</div>
+  <div class="note">Gratuit pour commencer · Sans publicité / <span class='paid'>Achats intégrés</span> (Pack Préparation / Pack Stratégie, achetés par jour d’événement ; traductions supplémentaires)</div>
 
   <!-- 対応イベントの集合は日本語版と同じ（専用の会場マップが実装済み かつ 掲載許可のある種別）。
        🔴 増減は日本語版と同じ Rev で strings.json の events_list を直す＝`npm run check:event-faces`（とれはんっ！側）が
-          public/torehan/** を全部数えるので、食い違えば赤で止まる。 -->
-  <div class="events">Événements pris en charge — 7 types, et d’autres à venir  <b>Comic Market (Comiket) / Design Festa / Gakuen Star Festival / IDOL STAR FESTIVAL / Holokle / SHINY STAR FESTIV@L / VGGC</b></div>
+          public/torehan/** を全部数えるので、食い違えば赤で止まる。
+       2026-12-07: コミティアを足して 8 種（日本語版と同じ Rev）。下の events_disclaimer はアプリの settings_disclaimer のその言語の文。 -->
+  <div class="events">Événements pris en charge — 8 types, et d’autres à venir : <b>Comic Market (Comiket) / COMITIA / Design Festa / Gakuen Star Festival / IDOL STAR FESTIVAL / Holokle / SHINY STAR FESTIV@L / VGGC</b><br>* Application non officielle, sans aucun lien avec les organisateurs des événements ci-dessus.</div>
 
   <section>
     <h2 class="sec">3 choses que Torehan! fait pour vous</h2>
 
     <div class="feat">
-      <p class="kicker">Vous ne savez pas lire les noms des cercles  Pas besoin.</p>
+      <p class="kicker">Vous ne savez pas lire les noms des cercles ? Pas besoin.</p>
       <h3><span class="num">1</span>Noms de cercles et d’articles, traduits dans votre langue</h3>
-      <p>Les noms de cercles, d’auteurs et les articles de leurs listes sont presque toujours écrits en japonais. Touchez « Traduire » et ils s’affichent dans la langue de l’appli  vous savez ce que vous allez acheter avant de faire la queue. Les prix restent en yens, tels qu’affichés.</p>
+      <p>Les noms de cercles, d’auteurs et les articles de leurs listes sont presque toujours écrits en japonais. Touchez « Traduire » et ils s’affichent dans la langue de l’appli : vous savez ce que vous allez acheter avant de faire la queue. Les prix restent en yens, tels qu’affichés.</p>
       <div class="demo">
         <p class="demo-label">Exemple (à titre indicatif)</p>
         <div class="demo-row"><span class="ja" lang="ja">新刊セット <span class="yen">¥1,500</span></span><span class="arr" aria-hidden="true">→</span><span class="tr">Set nouveautés <span class="yen">¥1,500</span></span></div>
         <div class="demo-row"><span class="ja" lang="ja">アクリルスタンド <span class="yen">¥1,200</span></span><span class="arr" aria-hidden="true">→</span><span class="tr">Stand en acrylique <span class="yen">¥1,200</span></span></div>
         <div class="demo-row"><span class="ja" lang="ja">既刊 <span class="yen">¥500</span></span><span class="arr" aria-hidden="true">→</span><span class="tr">Ancien numéro <span class="yen">¥500</span></span></div>
       </div>
-      <p><small>La traduction est facultative et ne se lance que lorsque vous touchez « Traduire ». Elle utilise une IA fournie par Anthropic  les noms de cercles, d’auteurs et d’articles lui sont envoyés pour être traduits. Les 10 premiers cercles sont gratuits, puis ¥100 pour 50 cercles de plus. Les traductions sont enregistrées sur votre appareil  revoir un cercle ne consomme rien, et le texte japonais d’origine est conservé.</small></p>
+      <p><small>La traduction est facultative et ne se lance que lorsque vous touchez « Traduire ». Elle utilise une IA fournie par Anthropic : les noms de cercles, d’auteurs et d’articles lui sont envoyés pour être traduits. Les 10 premiers cercles sont gratuits, puis ¥100 pour 50 cercles de plus. Les traductions sont enregistrées sur votre appareil : revoir un cercle ne consomme rien, et le texte japonais d’origine est conservé.</small></p>
     </div>
 
     <div class="feat">
-      <p class="kicker">Menus, boutons, guides  tout dans votre langue</p>
+      <p class="kicker">Menus, boutons, guides : tout dans votre langue</p>
       <h3><span class="num">2</span>Toute l’appli parle votre langue</h3>
       <div class="chips"><span>English</span><span lang="zh-Hans">简体中文</span><span lang="zh-Hant">繁體中文</span><span lang="ko">한국어</span><span lang="fr">Français</span><span lang="ja">日本語</span></div>
-      <p>Pas seulement la fiche de la boutique  menus, boutons, réglages, guide du Comiket et liste d’affaires à emporter, chaque écran est disponible dans votre langue.<small>Les infos des cercles proviennent de sources japonaises  pour les noms de cercles et d’articles, utilisez la traduction ci-dessus. Les prix sont affichés en yens.</small></p>
+      <p>Pas seulement la fiche de la boutique : menus, boutons, réglages, guide du Comiket et liste d’affaires à emporter, chaque écran est disponible dans votre langue.<small>Les infos des cercles proviennent de sources japonaises : pour les noms de cercles et d’articles, utilisez la traduction ci-dessus. Les prix sont affichés en yens.</small></p>
     </div>
 
     <div class="feat">
@@ -390,14 +391,14 @@
         <img src="/torehan/img/feat-add.jpg" alt="Écran d’ajout d’un cercle en photographiant sa liste d’articles pour en lire les noms et les prix" width="720" height="1498" loading="lazy">
         <div>
           <h3>📷 Lire une liste d’articles en photo</h3>
-          <p>Photographiez la liste d’articles d’un cercle  les noms et les prix sont lus et ajoutés directement à votre liste et à votre budget.<small>La lecture par IA est facultative  vous pouvez toujours saisir à la main.</small></p>
+          <p>Photographiez la liste d’articles d’un cercle : les noms et les prix sont lus et ajoutés directement à votre liste et à votre budget.<small>La lecture par IA est facultative : vous pouvez toujours saisir à la main.</small></p>
         </div>
       </div>
       <div class="mcard">
         <img src="/torehan/img/feat-change.jpg" alt="Écran de calcul de la monnaie" width="720" height="752" loading="lazy">
         <div>
           <h3>🧮 Calcul de la monnaie</h3>
-          <p>Saisissez le total et la somme donnée  la monnaie s’affiche aussitôt. Plus de calcul mental paniqué au stand.</p>
+          <p>Saisissez le total et la somme donnée : la monnaie s’affiche aussitôt. Plus de calcul mental paniqué au stand.</p>
         </div>
       </div>
       <div class="mcard">
@@ -410,8 +411,8 @@
       <div class="mcard">
         <img src="/torehan/img/fr/feat-guide.jpg" alt="Écran du guide du Comiket" width="720" height="1214" loading="lazy">
         <div>
-          <h3>📚 Premier Comiket  Pas de panique</h3>
-          <p>Mode d’emploi de l’appli, guide du Comiket (parapluies, valises à roulettes, meilleures gares où descendre…) et liste d’affaires à emporter  tout est inclus.</p>
+          <h3>📚 Premier Comiket ? Pas de panique</h3>
+          <p>Mode d’emploi de l’appli, guide du Comiket (parapluies, valises à roulettes, meilleures gares où descendre…) et liste d’affaires à emporter : tout est inclus.</p>
         </div>
       </div>
     </div>
@@ -422,19 +423,19 @@
   <section>
   <div class="plans">
     <h2>Tarifs — gratuit pour commencer. 2 packs, seulement pour les jours où vous en avez besoin</h2>
-    <p class="plans-lead">Ni abonnement mensuel, ni renouvellement automatique. <strong>Chaque pack s’achète pour un seul jour d’événement</strong>  ne choisissez que les jours où vous y allez.</p>
+    <p class="plans-lead">Ni abonnement mensuel, ni renouvellement automatique. <strong>Chaque pack s’achète pour un seul jour d’événement</strong> : ne choisissez que les jours où vous y allez.</p>
 
     <div class="plan">
       <div class="plan-head"><span class="plan-name">Gratuit</span><span class="plan-price">¥0</span></div>
       <ul>
         <li>Jusqu’à 5 cercles enregistrés par jour d’événement</li>
-        <li>Lecture des listes d’articles, calcul du budget, plans des salles, répartition en groupe et suivi des achats  tout est gratuit</li>
-        <li>Traduction des infos de cercles  les 10 premiers cercles sont gratuits</li>
+        <li>Lecture des listes d’articles, calcul du budget, plans des salles, répartition en groupe et suivi des achats : tout est gratuit</li>
+        <li>Traduction des infos de cercles : les 10 premiers cercles sont gratuits</li>
       </ul>
     </div>
 
     <div class="plans-pitch">
-      <h3>Faire la liste, quelle corvée. Et si vous vous en libériez </h3>
+      <h3>Faire la liste, quelle corvée. Et si vous vous en libériez ?</h3>
       <p>Par rapport à la même liste faite à la main ou sur papier, la préparation prend 90 % de temps en moins. Pour le prix d’un livre, gardez le jour J libre pour parcourir tranquillement les listes d’articles.</p>
     </div>
 
@@ -450,7 +451,7 @@
       <div class="plan-head"><span class="plan-name">Pack Stratégie</span><span class="plan-price">¥1,000<small>/ par jour d’événement</small></span></div>
       <ul>
         <li>Tout le contenu du Pack Préparation</li>
-        <li>En plus, <strong>affichage et tri par « nombre d’inscrits »</strong>  repérez les cercles populaires, et donc les mouvements de vos rivaux</li>
+        <li>En plus, <strong>affichage et tri par « nombre d’inscrits »</strong> : repérez les cercles populaires, et donc les mouvements de vos rivaux</li>
       </ul>
       <p class="plan-note">Après avoir acheté un Pack Préparation, vous pouvez <strong>passer au Pack Stratégie en payant seulement la différence</strong>. Vous ne payez jamais deux fois.</p>
     </div>
@@ -459,11 +460,11 @@
       <div class="plan-head"><span class="plan-name">Traductions supplémentaires</span><span class="plan-price">¥100<small>/ 50 cercles</small></span></div>
       <ul>
         <li>Les 10 premiers cercles sont gratuits à l’essai</li>
-        <li>Utilisables pour tout événement et tout jour. Les cercles déjà traduits restent sur votre appareil  les revoir ne consomme rien</li>
+        <li>Utilisables pour tout événement et tout jour. Les cercles déjà traduits restent sur votre appareil : les revoir ne consomme rien</li>
       </ul>
     </div>
 
-    <p class="plans-foot">Lorsqu’un parrainage aboutit, le parrain et le filleul reçoivent chacun gratuitement un Pack Préparation d’une journée.<br>Les prix indiqués sont les prix japonais TTC, à titre indicatif. La boutique peut les afficher dans votre devise locale  vérifiez les prix et conditions à jour dans la boutique.<br>« 90 % de temps en moins » est une mesure du développeur, par rapport à la même liste faite à la main.</p>
+    <p class="plans-foot">Lorsqu’un parrainage aboutit, le parrain et le filleul reçoivent chacun gratuitement un Pack Préparation d’une journée.<br>Le parrainage est validé lorsqu’un ami invité enregistre 10 cercles pour un événement se déroulant après l’invitation (le parrain peut recevoir jusqu’à 5 avantages).<br>Les prix indiqués sont les prix japonais TTC, à titre indicatif. La boutique peut les afficher dans votre devise locale : vérifiez les prix et conditions à jour dans la boutique.<br>« 90 % de temps en moins » est une mesure du développeur, par rapport à la même liste faite à la main.</p>
   </div>
   </section>
 
@@ -492,7 +493,8 @@
       <a href="/torehan/fr/" hreflang="fr" lang="fr" aria-current="page">Français</a>
     </nav>
     <p>Les nouveaux événements pris en charge sont annoncés sur notre compte X <a href='https://x.com/rurifukuro'>@rurifukuro</a> (en japonais).</p>
-    <p>© Torehan! ｜ Contact  <a href="mailto:rurifukuro@gmail.com">rurifukuro@gmail.com</a></p>
+    <p><a href="/torehan/privacy/">Politique de confidentialité (en japonais)</a></p>
+    <p>© Torehan! ｜ Contact : <a href="mailto:rurifukuro@gmail.com">rurifukuro@gmail.com</a></p>
     <a class="backlink" href="/">← Toutes les applis de Ruri Fukuro (en japonais)</a>
   </footer>
 
