@@ -900,9 +900,32 @@
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     g.fillText(p.n, p.x, p.y + fs * 0.39);
   }
+  /* 2026-12-09（§19-6-4）：隣の机の丸が重なる時は、重なる丸だけを離す（重ならない丸は動かさない）。
+     丸の半径 rr は描く大きさ（画面なら拡大で変わる）＝拡大して重ならなくなれば元の所に戻る。 */
+  function spreadPins(pins, rr) {
+    var out = pins.map(function (p) { return { x: p.x, y: p.y, n: p.n, star: p.star }; }), D = rr * 2, mv = {}, i, j, k;
+    for (i = 0; i < out.length; i++) for (j = i + 1; j < out.length; j++) {
+      if (Math.hypot(out[i].x - out[j].x, out[i].y - out[j].y) < D) { mv[i] = 1; mv[j] = 1; }
+    }
+    for (k = 0; k < 12; k++) {
+      var moved = false;
+      for (i = 0; i < out.length; i++) for (j = i + 1; j < out.length; j++) {
+        if (!mv[i] && !mv[j]) continue;
+        var a = out[i], b = out[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        if (d >= D) continue;
+        if (!d) { dx = 1; dy = 0; d = 1; } else { dx /= d; dy /= d; }
+        var need = D - Math.hypot(b.x - a.x, b.y - a.y) + rr * 0.02, fa = mv[i] ? (mv[j] ? 0.5 : 1) : 0, fb = 1 - fa;
+        a.x -= dx * need * fa; a.y -= dy * need * fa; b.x += dx * need * fb; b.y += dy * need * fb;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    return out;
+  }
   /* 自動ルート（線・出発の S・進む向きの矢印・番号の丸）。画面・紙・保存画像で同じ物を使う。 */
   function drawRoute(g, m, r, px) {
-    var pins = routePins(m, r);
+    var raw = routePins(m, r), pins = spreadPins(raw, px(7));
+    if (g.canvas) g.canvas.__pins = { r: px(7), raw: raw, pins: pins }; // check:route-sheet ⑫ が画面の丸を数える
     r.marks.forEach(function (mk) { if (!isNumMark(mk)) drawMark(g, mk); });
     routeArrows(g, r.marks, px, pins);
     g.save(); g.setLineDash([]);

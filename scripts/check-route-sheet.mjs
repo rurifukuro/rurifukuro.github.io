@@ -275,8 +275,29 @@ try {
   };
   if (!pinBad(110, 40, 'normal', false) || !pinBad(110, 40, 'small', false) || !pinBad(12, 40, 'small', true) || !pinBad(12, 40, 'normal', true) || pinBad(110, 40, 'small', true) || pinBad(40, 40, 'normal', false))
     throw new Error('自己試験で ⑪（1 枚目の丸の大きさ）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
+  /* ⑫（2026-12-09・§19-6-4）：画面の地図の番号の丸。重なる丸が残る・重ならなかった丸が動いた、で赤 */
+  const scrBad = (info) => {
+    if (!info || !info.pins || !info.raw || info.pins.length !== info.raw.length) return ['⑫ 画面の丸を数えられない'];
+    const { r, raw, pins } = info, D = r * 2, eps = r * 0.01, bad = [];
+    let ov = 0, mv = 0;
+    for (let i = 0; i < pins.length; i++) for (let j = i + 1; j < pins.length; j++) if (Math.hypot(pins[i].x - pins[j].x, pins[i].y - pins[j].y) < D - eps) ov++;
+    raw.forEach((p, i) => {
+      const alone = raw.every((q, j) => j === i || Math.hypot(p.x - q.x, p.y - q.y) >= D);
+      if (alone && Math.hypot(p.x - pins[i].x, p.y - pins[i].y) > eps) mv++;
+    });
+    if (ov) bad.push(`⑫ 画面の丸が ${ov} 組重なったまま`);
+    if (mv) bad.push(`⑫ 重ならない丸が ${mv} 個動いた`);
+    return bad;
+  };
+  {
+    const P2 = (a, b) => ({ r: 7, raw: a, pins: b });
+    const o = [{ x: 0, y: 0 }, { x: 5, y: 0 }], far = [{ x: 0, y: 0 }, { x: 50, y: 0 }];
+    if (!scrBad(P2(o, o)).length || !scrBad(P2(far, [{ x: 3, y: 0 }, { x: 50, y: 0 }])).length || scrBad(P2(o, [{ x: -5, y: 0 }, { x: 10, y: 0 }])).length || scrBad(P2(far, far)).length)
+      throw new Error('自己試験で ⑫（画面の丸の重なり）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
+  }
+  const scrRows = [];
   const rows = [];
-  let selfOk = 0, selfPdf = 0, selfSrc = 0, selfCols = 0, selfPin = 0;
+  let selfOk = 0, selfPdf = 0, selfSrc = 0, selfCols = 0, selfPin = 0, selfScr = 0;
   for (const M of MAPS) {
     for (const [n, routeOn] of CASES) {
       await cmd('Page.navigate', { url: BASE }); await sleep(800);
@@ -284,6 +305,19 @@ try {
       await cmd('Page.navigate', { url: BASE }); await sleep(1500);
       const ok = !routeOn || await evalJs(`(async () => { window.confirm = () => true; window.alert = () => {}; document.getElementById('routeBtn').click(); for (let i = 0; i < 240; i++) { await new Promise(r => setTimeout(r, 500)); const s = document.getElementById('routeSum'); if (!s.hidden && s.textContent) return true; } return false; })()`);
       if (!ok) throw new Error(`${M.label}・${n} か所：ルートが 120 秒で引けませんでした`);
+      if (routeOn) {
+        /* ⑫：画面の地図を描き直させてから、描いた丸を数える。自己試験＝丸を 1 つ隣の丸に重ねた並びで赤 */
+        const si = await evalJs(`(async () => { window.dispatchEvent(new Event('resize')); await new Promise(r => setTimeout(r, 400)); const c = Array.from(document.querySelectorAll('canvas')).find(c => c.__pins); return c ? JSON.parse(JSON.stringify(c.__pins)) : null; })()`);
+        const sb = scrBad(si);
+        if (si && si.pins.length > 1) {
+          const br = JSON.parse(JSON.stringify(si)); br.pins[1] = { ...br.pins[0] };
+          if (!scrBad(br).length) throw new Error(`${M.label}・${n} か所：自己試験で ⑫ が赤になりませんでした＝この検査の測りが壊れています`);
+          selfScr++;
+        }
+        const nOv = si ? si.raw.filter((p, i) => si.raw.some((q, j) => j !== i && Math.hypot(p.x - q.x, p.y - q.y) < si.r * 2)).length : 0;
+        scrRows.push({ map: M.label, n, bad: sb });
+        console.log(`${sb.length ? '✗' : '✓'} ${M.label}・${String(n).padStart(3)} か所・画面の地図｜丸 ${si ? si.pins.length : '?'} 個・もとは重なる丸 ${nOv} 個${sb.length ? '｜' + sb.join('／') : ''}`);
+      }
       for (const pz of PAPERS) {
         for (const mode of MODES) {
           const r = await evalJs(`(async () => {
@@ -411,8 +445,8 @@ try {
     }
   }
   if (errs.length) throw new Error('ページでエラー：' + errs.slice(0, 3).join(' / '));
-  const red = rows.filter((x) => x.bad.length);
-  console.log(`\ncheck:route-sheet ${rows.length} 組を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組・（丸の注記を消して ⑪ が赤になる）${selfPin} 組とも通りました。`);
+  const red = rows.filter((x) => x.bad.length).concat(scrRows.filter((x) => x.bad.length));
+  console.log(`\ncheck:route-sheet ${rows.length} 組（と画面の地図 ${scrRows.length} 通り）を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組・（丸の注記を消して ⑪ が赤になる）${selfPin} 組・（画面の丸を重ねて ⑫ が赤になる）${selfScr} 組とも通りました。`);
   if (process.env.ROUTE_SHEET_JSON) fs.writeFileSync(process.env.ROUTE_SHEET_JSON, JSON.stringify(rows, null, 1));
   code = red.length ? 1 : 0;
 } catch (e) {
