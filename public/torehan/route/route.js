@@ -1857,9 +1857,11 @@
   /* 塊の紙：1 枚目＝上に地図・下に一覧（左右 2 つの欄）。入らない行は「の続き」の紙へ。入るかは組んだ紙の上で測る（行数を決め打ちしない） */
   function buildBlockPages(b, host, san, pdf) {
     var rows = b.rows.slice(), pages = [], miss = 0;
+    /* 2026-12-09（§19-6-1）：番号の付いた行が 1 つも無い塊（ルートを引いていない）は「X のサークル一覧」 */
+    var routed = b.rows.some(function (x) { return x.no != null; });
     for (var part = 0; part === 0 || rows.length; part++) {
       var first = part === 0, r0 = rows[0];
-      var p = sheetFrame(first ? b.label + ' のルート' : b.label + ' の続き（' + (r0.no != null ? r0.no : r0.sp) + '〜）', blockSub(b), pdf);
+      var p = sheetFrame(first ? b.label + (routed ? ' のルート' : ' のサークル一覧') : b.label + ' の続き（' + (r0.no != null ? r0.no : r0.sp) + '〜）', blockSub(b), pdf);
       var wrap = p.bd, mb = null;
       if (first) {
         p.bd.className = 'bd bk';

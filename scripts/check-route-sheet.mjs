@@ -83,6 +83,8 @@ if (!srcBad('アプリの 2000-01-01 の版の写し', '2000-01-02') || srcBad('
 const ROUTE_DIR = path.join(PUB, 'torehan', 'route');
 const TOL_MM = 0.05;
 const NS = [12, 21, 40, 110];
+/* 2026-12-09（§19-6-1）：ルートを引かない紙も 1 通り（12 か所）測る＝「X のサークル一覧」の見出し・番号の無い一覧 */
+const CASES = [...NS.map((n) => [n, true]), [12, false]];
 const PAPERS = ['A4', 'A3'];
 const MODES = ['print', 'pdf'];
 const MAPS = [
@@ -223,8 +225,11 @@ try {
     let cur = null; const seen = new Set();
     pages.forEach((p, i) => {
       if (p.kind === 'block') {
-        const h = p.h1.replace(/ のルート$/, '');
-        if (h === p.h1) bad.push(`${i + 1} 枚目（塊の紙）の見出しが「${p.h1}」`);
+        /* 2026-12-09（§19-6-1）：番号の行がある塊は「X のルート」・無い塊は「X のサークル一覧」 */
+        const hm = p.h1.match(/^(.*) の(ルート|サークル一覧)$/);
+        if (!hm) { bad.push(`${i + 1} 枚目（塊の紙）の見出しが「${p.h1}」`); return; }
+        const h = hm[1];
+        if ((p.first !== null) !== (hm[2] === 'ルート')) bad.push(`${i + 1} 枚目の見出しが「${p.h1}」なのに一覧の番号が${p.first === null ? '無い' : 'ある'}`);
         if (seen.has(h)) bad.push(`${h} の塊の紙が 2 枚ある`);
         seen.add(h); cur = h;
       } else if (p.kind === 'list') {
@@ -237,14 +242,20 @@ try {
     if (!seen.size) bad.push('塊の紙が 1 枚も無い');
     return bad;
   };
+  /* 自己試験（見出し）：番号のある塊を「のサークル一覧」・番号の無い塊を「のルート」にした並びで赤になること */
+  {
+    const pg = (h1, first) => [{ kind: 'all', pz: '1／2 枚', h1: '' }, { kind: 'block', pz: '2／2 枚', h1, first }];
+    if (!orderBad(pg('東1 のサークル一覧', 1)).length || !orderBad(pg('東1 のルート', null)).length || orderBad(pg('東1 のルート', 1)).length || orderBad(pg('東1 のサークル一覧', null)).length)
+      throw new Error('自己試験で塊の紙の見出しの判定が赤／緑を見分けませんでした＝この検査が壊れています');
+  }
   const rows = [];
   let selfOk = 0, selfPdf = 0, selfSrc = 0;
   for (const M of MAPS) {
-    for (const n of NS) {
+    for (const [n, routeOn] of CASES) {
       await cmd('Page.navigate', { url: BASE }); await sleep(800);
       await evalJs(`localStorage.clear(); localStorage.setItem('torehan.route.view.v1', ${JSON.stringify(JSON.stringify({ ev: M.ev, day: M.day, gk: M.gk }))}); localStorage.setItem('torehan.route.plan.v1:${M.ev}', ${JSON.stringify(JSON.stringify(plan(M, n)))}); true`);
       await cmd('Page.navigate', { url: BASE }); await sleep(1500);
-      const ok = await evalJs(`(async () => { window.confirm = () => true; window.alert = () => {}; document.getElementById('routeBtn').click(); for (let i = 0; i < 240; i++) { await new Promise(r => setTimeout(r, 500)); const s = document.getElementById('routeSum'); if (!s.hidden && s.textContent) return true; } return false; })()`);
+      const ok = !routeOn || await evalJs(`(async () => { window.confirm = () => true; window.alert = () => {}; document.getElementById('routeBtn').click(); for (let i = 0; i < 240; i++) { await new Promise(r => setTimeout(r, 500)); const s = document.getElementById('routeSum'); if (!s.hidden && s.textContent) return true; } return false; })()`);
       if (!ok) throw new Error(`${M.label}・${n} か所：ルートが 120 秒で引けませんでした`);
       for (const pz of PAPERS) {
         for (const mode of MODES) {
@@ -341,13 +352,13 @@ try {
               if (p.kind !== 'all' && p.pastLine > TOL_MM) bad.push(`${w}：下の線より ${p.pastLine}mm 下へ出ている`);
               if (p.kind === 'block' && p.pastBd > TOL_MM) bad.push(`${w}：地図の欄が紙の中身の欄より ${p.pastBd}mm 下へ出ている`);
             });
-            const nb = numBad(A.nos, n);
+            const nb = routeOn ? numBad(A.nos, n) : (A.nos.length !== n || A.nos.some((v) => v !== '') ? `ルート無しの一覧が ${A.nos.length} 行・番号のある行 ${A.nos.filter((v) => v !== '').length}（か所は ${n}）` : '');
             if (nb) bad.push(nb);
             orderBad(P).forEach((x) => bad.push(x));
             pdfNote = `｜PDF ${P.length} 枚（${P.map((p) => p.kind === 'all' ? '全体' : p.kind === 'block' ? '図＋表' + p.rows : '表' + p.rows).join('・')}）`;
           }
-          rows.push({ map: M.label, n, pz, mode, ...r, bad });
-          console.log(`${bad.length ? '✗' : '✓'} ${M.label}・${String(n).padStart(3)} か所・${pz}・${mode === 'pdf' ? 'PDF ' : '印刷'}・${r.lay}｜地図 ${r.mapW}×${r.mapH}mm｜欄の下の端−下の線 ${r.pastLine}mm・−中身の欄 ${r.pastBd}mm${pdfNote}${bad.length ? '｜' + bad.join('／') : ''}`);
+          rows.push({ map: M.label, n, routeOn, pz, mode, ...r, bad });
+          console.log(`${bad.length ? '✗' : '✓'} ${M.label}・${String(n).padStart(3)} か所${routeOn ? '' : '（ルート無し）'}・${pz}・${mode === 'pdf' ? 'PDF ' : '印刷'}・${r.lay}｜地図 ${r.mapW}×${r.mapH}mm｜欄の下の端−下の線 ${r.pastLine}mm・−中身の欄 ${r.pastBd}mm${pdfNote}${bad.length ? '｜' + bad.join('／') : ''}`);
         }
       }
     }
