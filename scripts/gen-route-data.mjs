@@ -135,6 +135,18 @@ function build(to) {
   }
 }
 
+const DATE_BAD = 'SOURCE.json に写した版の日付（app_commit_date）が無い＝紙の出どころを書けない';
+/** SOURCE.json の中身で赤になる物（--check の本番の判定と自己試験が同じ物を通る） */
+function recordBad(s, record) {
+  const out = [];
+  if (JSON.stringify(s.maps) !== JSON.stringify(record.maps)) out.push('SOURCE.json の地図の sha1 が今のアプリと違う');
+  if (!s.map_generator || s.map_generator.sha1 !== record.map_generator.sha1) out.push('SOURCE.json の地図の生成器の sha1 が今のアプリと違う');
+  /* 2026-12-09（B-7）：紙の下の「出どころ」は SOURCE.json の app_commit_date の日付を「アプリの YYYY-MM-DD の版の写し」と刷る。
+     日付が無い・形が違うと紙は「アプリと同じ」と言えない＝赤（刷った表記は check:route-sheet の ⑨ が数える） */
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(String(s.app_commit_date || ''))) out.push(DATE_BAD);
+  return out;
+}
+
 if (CHECK) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'route-data-check-'));
   try {
@@ -157,19 +169,21 @@ if (CHECK) {
     if (!fs.existsSync(sp)) bad.push('出どころの記録が無い: SOURCE.json');
     else {
       const s = JSON.parse(fs.readFileSync(sp, 'utf8'));
-      if (JSON.stringify(s.maps) !== JSON.stringify(record.maps)) bad.push('SOURCE.json の地図の sha1 が今のアプリと違う');
-      if (!s.map_generator || s.map_generator.sha1 !== record.map_generator.sha1) bad.push('SOURCE.json の地図の生成器の sha1 が今のアプリと違う');
-      /* 2026-12-09（B-7）：紙の下の「出どころ」は SOURCE.json の app_commit_date の日付を「アプリの YYYY-MM-DD の版の写し」と刷る。
-         日付が無い・形が違うと紙は「アプリと同じ」と言えない＝赤（刷った表記は check:route-sheet の ⑨ が数える） */
-      if (!/^\d{4}-\d{2}-\d{2}T/.test(String(s.app_commit_date || ''))) bad.push('SOURCE.json に写した版の日付（app_commit_date）が無い＝紙の出どころを書けない');
+      bad.push(...recordBad(s, record));
     }
+    /* 日付の形の自己試験：壊した日付の記録で赤が出ること・正しい形では出ないこと */
+    const BROKEN = [undefined, '', '2026-12-08', '2026/12/08T15:19:35+09:00', '12-08T15:19', '昨日'];
+    for (const v of BROKEN) {
+      if (!recordBad({ ...record, app_commit_date: v }, record).includes(DATE_BAD)) bad.push(`自己試験：日付の形の赤が出ません（${String(v)}）＝この検査が壊れています`);
+    }
+    if (recordBad({ ...record, app_commit_date: '2026-12-08T15:19:35+09:00' }, record).length) bad.push('自己試験：正しい記録が赤になりました＝この検査が壊れています');
     if (bad.length) {
       console.error(`✖ Web 版の地図・巡回ルートの写しが、アプリ ${BRANCH} ${COMMIT.slice(0, 7)} と合いません（${bad.length} 件・node scripts/gen-route-data.mjs で写し直す）`);
       for (const b of bad.slice(0, 40)) console.error('  ' + b);
       if (bad.length > 40) console.error(`  ほか ${bad.length - 40} 件`);
       process.exit(1);
     }
-    console.log(`✓ 写しはアプリ ${BRANCH} ${COMMIT.slice(0, 7)} と同じ（地図 ${want.length} ファイル・回 ${record.map_events.join('／')}・巡回ルートの部品も同じ）`);
+    console.log(`✓ 写しはアプリ ${BRANCH} ${COMMIT.slice(0, 7)} と同じ（地図 ${want.length} ファイル・回 ${record.map_events.join('／')}・巡回ルートの部品も同じ・日付の形の自己試験 ${BROKEN.length} 通りとも赤）`);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 } else {
   const to = OUT_ARG ? path.resolve(OUT_ARG.slice(6)) : PUB;

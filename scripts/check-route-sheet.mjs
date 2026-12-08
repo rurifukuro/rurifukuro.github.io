@@ -41,6 +41,8 @@
  *   ⑨（2026-12-09 追加・B-7）紙の下の「出どころ」（.ft .src）が、写しの記録（SOURCE.json の app_commit_date）の日付で
  *      「アプリの YYYY-MM-DD の版の写し」と書いていない（印刷の 1 枚目と、PDF の全部の紙）。
  *      SOURCE.json がアプリと同じかは check:route-data が数える＝この 2 つで「アプリと同じ」の表記を裏づける。
+ *      自己試験（2026-12-09 追加）：出どころの表記を消した紙（印刷の 1 枚目・PDF の全部の紙）で ⑨ が赤になること、
+ *      形の違う日付・別の日付が赤になることを毎回確かめる（出せなければ赤で終わる）。
  *   自己試験：一覧の欄（塊の紙・続きの紙）へ欄より 10mm 高い箱を入れて ⑤ が赤になること、番号を 1 つ抜いた並びで ⑦ が赤になることを毎回確かめる。
  *
  * ■ 2026-12-07 に変えた期待（並びを変えた分だけ。許容 0.05mm・自己試験・①〜⑦ の測り方は変えていない）
@@ -71,7 +73,13 @@ const ROOT = path.join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const PUB = path.join(ROOT, 'public');
 /* ⑨：紙の「出どころ」に出るはずの版（写しの記録から） */
 const SRC_DATE = String(JSON.parse(fs.readFileSync(path.join(PUB, 'torehan', 'route', 'SOURCE.json'), 'utf8')).app_commit_date || '').slice(0, 10);
-const SRC_WANT = 'アプリの ' + SRC_DATE + ' の版の写し';
+/* ⑨ の判定（本番の判定と自己試験が同じ物を通る）：日付の形が違う、または出どころに「アプリの <日付> の版の写し」が無ければ赤 */
+const srcBad = (src, date) => !/^\d{4}-\d{2}-\d{2}$/.test(date) || String(src).indexOf('アプリの ' + date + ' の版の写し') < 0;
+/* ⑨ の自己試験（日付の形・日付違い）：形の違う日付は文が合っていても赤・別の日付の文も赤・正しい組は緑 */
+for (const d of ['', '2026/12/08', '12-08', '2026-12-08T15:19:35+09:00']) {
+  if (!srcBad('アプリの ' + d + ' の版の写し', d)) throw new Error(`自己試験で ⑨ の日付の形が赤になりませんでした（「${d}」）＝この検査が壊れています`);
+}
+if (!srcBad('アプリの 2000-01-01 の版の写し', '2000-01-02') || srcBad('アプリの 2000-01-01 の版の写し', '2000-01-01')) throw new Error('自己試験で ⑨ の判定が日付を見分けませんでした＝この検査が壊れています');
 const ROUTE_DIR = path.join(PUB, 'torehan', 'route');
 const TOL_MM = 0.05;
 const NS = [12, 21, 40, 110];
@@ -230,7 +238,7 @@ try {
     return bad;
   };
   const rows = [];
-  let selfOk = 0, selfPdf = 0;
+  let selfOk = 0, selfPdf = 0, selfSrc = 0;
   for (const M of MAPS) {
     for (const n of NS) {
       await cmd('Page.navigate', { url: BASE }); await sleep(800);
@@ -268,6 +276,9 @@ try {
               const t2 = meas(sh, ${M.map.w}, ${M.map.h});
               pad.remove();
               base.self = { line: t1.pastLine, bd: t1.pastBd, over: t2.shOver };
+              /* ⑨：出どころの表記を消して測り直す */
+              const se = sh.querySelector('.ft .src');
+              if (se) { se.remove(); base.self.src = meas(sh, ${M.map.w}, ${M.map.h}).src; }
               return base;
             }
             let got = null, all = null;
@@ -285,6 +296,9 @@ try {
                 tall.remove();
                 all.selfCol = Math.max.apply(null, t.map(p => p.pastCol));
               }
+              /* ⑨：全部の紙の出どころの表記を消して測り直す（測った後・保存の絵はもう出来ている） */
+              const ses = host.querySelectorAll('.sh .ft .src');
+              if (ses.length) { ses.forEach(e => e.remove()); all.selfSrc = measAll(host).pages.map(p => p.src); }
             };
             const b = document.getElementById('pdfBtn');
             if (b.offsetParent === null) { mo.disconnect(); return { err: 'PDF のボタンが出ていません' }; }
@@ -300,25 +314,29 @@ try {
           if (mode === 'print') {
             const s = r.self;
             if (!(s && s.line > TOL_MM && s.bd > TOL_MM && s.over > TOL_MM)) throw new Error(`${M.label}・${n} か所・${pz}：自己試験で赤を出せませんでした（わざと紙より 10mm 高い箱を入れた紙で ① ${s && s.line}mm・② ${s && s.bd}mm・③ ${s && s.over}mm）＝この検査の測りが壊れています`);
+            if (!(typeof s.src === 'string' && srcBad(s.src, SRC_DATE))) throw new Error(`${M.label}・${n} か所・${pz}：自己試験で ⑨ が赤になりませんでした（出どころを消した紙で「${s.src}」）＝この検査の測りが壊れています`);
             selfOk++;
+            selfSrc++;
           }
           const bad = [];
           if (r.lay !== '全体') bad.push('1 枚目が会場全体の紙（.bd.vn）ではない');
           if (r.pastLine > TOL_MM) bad.push(`欄が下の線より ${r.pastLine}mm 下へ出ている`);
           if (r.pastBd > TOL_MM) bad.push(`欄が紙の中身の欄より ${r.pastBd}mm 下へ出ている`);
           if (r.shOver > TOL_MM) bad.push(`紙の中身が紙の外へ ${r.shOver}mm 出ている`);
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(SRC_DATE) || r.src.indexOf(SRC_WANT) < 0) bad.push(`⑨ 1 枚目の出どころが「${r.src}」（写しの記録の版は ${SRC_DATE || '無し'}）`);
+          if (srcBad(r.src, SRC_DATE)) bad.push(`⑨ 1 枚目の出どころが「${r.src}」（写しの記録の版は ${SRC_DATE || '無し'}）`);
           let pdfNote = '';
           if (mode === 'pdf') {
             const A = r.all, P = A.pages, tag = `${M.label}・${n} か所・${pz}`;
             /* 自己試験（PDF）：⑤ が欄より 10mm 高い箱で赤になること・⑦ が番号を 1 つ抜いた並びで赤になること */
             if (!(A.selfCol > TOL_MM)) throw new Error(`${tag}：自己試験で ⑤ が赤になりませんでした（一覧の欄へ 10mm 高い箱を入れて ${A.selfCol}mm）＝この検査の測りが壊れています`);
             if (!numBad(A.nos.slice(1), n)) throw new Error(`${tag}：自己試験で ⑦ が赤になりませんでした（番号を 1 つ抜いた並び）＝この検査の測りが壊れています`);
+            if (!(A.selfSrc && A.selfSrc.length === P.length && A.selfSrc.every((x) => srcBad(x, SRC_DATE)))) throw new Error(`${tag}：自己試験で ⑨ が赤になりませんでした（出どころを消した PDF の紙）＝この検査の測りが壊れています`);
             selfPdf++;
+            selfSrc++;
             P.forEach((p, i) => {
               const w = `${i + 1} 枚目（${p.h1}）`;
               if (p.shOver > TOL_MM) bad.push(`${w}：紙の中身が紙の外へ ${p.shOver}mm 出ている`);
-              if (p.src.indexOf(SRC_WANT) < 0) bad.push(`${w}：⑨ 出どころが「${p.src}」`);
+              if (srcBad(p.src, SRC_DATE)) bad.push(`${w}：⑨ 出どころが「${p.src}」`);
               if ((p.kind === 'list' || p.kind === 'block') && p.pastCol > TOL_MM) bad.push(`${w}：一覧の行が欄の下へ ${p.pastCol}mm 出ている`);
               if (p.kind !== 'all' && p.pastLine > TOL_MM) bad.push(`${w}：下の線より ${p.pastLine}mm 下へ出ている`);
               if (p.kind === 'block' && p.pastBd > TOL_MM) bad.push(`${w}：地図の欄が紙の中身の欄より ${p.pastBd}mm 下へ出ている`);
@@ -336,7 +354,7 @@ try {
   }
   if (errs.length) throw new Error('ページでエラー：' + errs.slice(0, 3).join(' / '));
   const red = rows.filter((x) => x.bad.length);
-  console.log(`\ncheck:route-sheet ${rows.length} 組を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組とも通りました。`);
+  console.log(`\ncheck:route-sheet ${rows.length} 組を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組とも通りました。`);
   if (process.env.ROUTE_SHEET_JSON) fs.writeFileSync(process.env.ROUTE_SHEET_JSON, JSON.stringify(rows, null, 1));
   code = red.length ? 1 : 0;
 } catch (e) {

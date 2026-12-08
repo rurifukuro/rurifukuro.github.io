@@ -1828,7 +1828,7 @@
     }
     var b2 = el('div', 'bx');
     b2.appendChild(el('h2', '', '見かた'));
-    b2.appendChild(el('p', '', '赤い線＝ルート' + (M.engine ? '（点線は 2 階）' : '') + '／白い矢印＝進む向き／番号＝回る順（黄色の丸は★のサークル）'));
+    b2.appendChild(el('p', '', '赤い線＝ルート' + (M.engine ? '（点線は 2 階）' : '') + '／白い矢印＝進む向き／番号＝回る順（オレンジの丸は★のサークル）'));
     if (M.engine) b2.appendChild(el('p', '', '黄色の札＝階が変わる所'));
     b2.appendChild(el('p', '', '2 枚目から：塊（東1・2・3 など）ごとのルート図とサークル一覧'));
     b2.appendChild(el('p', '', M.engine ? '距離と時間は目安です。混雑・通行止め・階段の上り下りで変わります。' : '距離は地図上の線の長さです。列・混雑・階段の上り下りは入れていません。'));
@@ -1867,7 +1867,7 @@
         p.bd.appendChild(mb.mp);
         wrap = p.bd.appendChild(el('div', 'lw' + (PDF_LIST_MEMO ? ' memo' : '')));
         var lg = [];
-        lg.push('赤い線＝ルート／白い矢印＝進む向き／番号＝回る順（黄色は★）');
+        lg.push('赤い線＝ルート／白い矢印＝進む向き／番号＝回る順（オレンジは★）');
         if (b.off.length) lg.push('この図に載っていない所 ' + b.off.length + ' か所（一覧にはあります）');
         p.ft.insertBefore(el('span', '', lg.join('　')), p.ft.lastChild);
       } else {
