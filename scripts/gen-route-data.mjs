@@ -159,6 +159,9 @@ if (CHECK) {
       const s = JSON.parse(fs.readFileSync(sp, 'utf8'));
       if (JSON.stringify(s.maps) !== JSON.stringify(record.maps)) bad.push('SOURCE.json の地図の sha1 が今のアプリと違う');
       if (!s.map_generator || s.map_generator.sha1 !== record.map_generator.sha1) bad.push('SOURCE.json の地図の生成器の sha1 が今のアプリと違う');
+      /* 2026-12-09（B-7）：紙の下の「出どころ」は SOURCE.json の app_commit_date の日付を「アプリの YYYY-MM-DD の版の写し」と刷る。
+         日付が無い・形が違うと紙は「アプリと同じ」と言えない＝赤（刷った表記は check:route-sheet の ⑨ が数える） */
+      if (!/^\d{4}-\d{2}-\d{2}T/.test(String(s.app_commit_date || ''))) bad.push('SOURCE.json に写した版の日付（app_commit_date）が無い＝紙の出どころを書けない');
     }
     if (bad.length) {
       console.error(`✖ Web 版の地図・巡回ルートの写しが、アプリ ${BRANCH} ${COMMIT.slice(0, 7)} と合いません（${bad.length} 件・node scripts/gen-route-data.mjs で写し直す）`);

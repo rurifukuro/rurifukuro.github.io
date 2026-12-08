@@ -38,6 +38,9 @@
  *   ⑧ 紙の順：1 枚目が会場全体の紙（.bd.vn）でない／塊の紙の見出しが「X のルート」でない・同じ塊が 2 枚ある／
  *      続きの紙の見出しが「X の続き（NN〜）」でない・直前の塊と違う・NN がその紙の最初の番号と違う／塊の紙が 1 枚も無い／
  *      足の「k／N 枚」が紙の順と合わない
+ *   ⑨（2026-12-09 追加・B-7）紙の下の「出どころ」（.ft .src）が、写しの記録（SOURCE.json の app_commit_date）の日付で
+ *      「アプリの YYYY-MM-DD の版の写し」と書いていない（印刷の 1 枚目と、PDF の全部の紙）。
+ *      SOURCE.json がアプリと同じかは check:route-data が数える＝この 2 つで「アプリと同じ」の表記を裏づける。
  *   自己試験：一覧の欄（塊の紙・続きの紙）へ欄より 10mm 高い箱を入れて ⑤ が赤になること、番号を 1 つ抜いた並びで ⑦ が赤になることを毎回確かめる。
  *
  * ■ 2026-12-07 に変えた期待（並びを変えた分だけ。許容 0.05mm・自己試験・①〜⑦ の測り方は変えていない）
@@ -66,6 +69,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const PUB = path.join(ROOT, 'public');
+/* ⑨：紙の「出どころ」に出るはずの版（写しの記録から） */
+const SRC_DATE = String(JSON.parse(fs.readFileSync(path.join(PUB, 'torehan', 'route', 'SOURCE.json'), 'utf8')).app_commit_date || '').slice(0, 10);
+const SRC_WANT = 'アプリの ' + SRC_DATE + ' の版の写し';
 const ROUTE_DIR = path.join(PUB, 'torehan', 'route');
 const TOL_MM = 0.05;
 const NS = [12, 21, 40, 110];
@@ -164,7 +170,7 @@ try {
     var r1 = function (v) { return Math.round(v * 100) / 100; };
     return { lay: bd.classList.contains('vn') ? '全体' : '？', pastLine: r1((bot - ft.getBoundingClientRect().top) * PX), pastBd: r1((bot - bd.getBoundingClientRect().bottom) * PX),
       shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), mapW: r1(dw * PX), mapH: r1(dh * PX),
-      pdf: sh.classList.contains('pdf') };
+      pdf: sh.classList.contains('pdf'), src: (q('.ft .src') || {}).textContent || '' };
   }`;
   // PDF の全部の紙を測る（④⑤⑥ と、⑦⑧ の材料）。保存の直前に呼ぶ
   const MEASURE_ALL = `function (host) {
@@ -172,7 +178,7 @@ try {
     host.querySelectorAll('.sh.pdf').forEach(function (sh, i) {
       var bd = sh.querySelector('.bd'), ft = sh.querySelector('.ft'), ftTop = ft.getBoundingClientRect().top;
       var kind = bd.classList.contains('vn') ? 'all' : bd.classList.contains('bk') ? 'block' : bd.classList.contains('ls') ? 'list' : '?';
-      var o = { kind: kind, h1: sh.querySelector('h1').textContent, pz: (sh.querySelector('.ft .pz') || {}).textContent || '',
+      var o = { kind: kind, h1: sh.querySelector('h1').textContent, pz: (sh.querySelector('.ft .pz') || {}).textContent || '', src: (sh.querySelector('.ft .src') || {}).textContent || '',
         shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), pastCol: -99, pastLine: -99, pastBd: -99, rows: 0, first: null };
       if (kind === 'list' || kind === 'block') {
         var wc = -Infinity, wl = -Infinity;
@@ -301,6 +307,7 @@ try {
           if (r.pastLine > TOL_MM) bad.push(`欄が下の線より ${r.pastLine}mm 下へ出ている`);
           if (r.pastBd > TOL_MM) bad.push(`欄が紙の中身の欄より ${r.pastBd}mm 下へ出ている`);
           if (r.shOver > TOL_MM) bad.push(`紙の中身が紙の外へ ${r.shOver}mm 出ている`);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(SRC_DATE) || r.src.indexOf(SRC_WANT) < 0) bad.push(`⑨ 1 枚目の出どころが「${r.src}」（写しの記録の版は ${SRC_DATE || '無し'}）`);
           let pdfNote = '';
           if (mode === 'pdf') {
             const A = r.all, P = A.pages, tag = `${M.label}・${n} か所・${pz}`;
@@ -311,6 +318,7 @@ try {
             P.forEach((p, i) => {
               const w = `${i + 1} 枚目（${p.h1}）`;
               if (p.shOver > TOL_MM) bad.push(`${w}：紙の中身が紙の外へ ${p.shOver}mm 出ている`);
+              if (p.src.indexOf(SRC_WANT) < 0) bad.push(`${w}：⑨ 出どころが「${p.src}」`);
               if ((p.kind === 'list' || p.kind === 'block') && p.pastCol > TOL_MM) bad.push(`${w}：一覧の行が欄の下へ ${p.pastCol}mm 出ている`);
               if (p.kind !== 'all' && p.pastLine > TOL_MM) bad.push(`${w}：下の線より ${p.pastLine}mm 下へ出ている`);
               if (p.kind === 'block' && p.pastBd > TOL_MM) bad.push(`${w}：地図の欄が紙の中身の欄より ${p.pastBd}mm 下へ出ている`);

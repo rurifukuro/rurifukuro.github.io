@@ -114,16 +114,18 @@ function arrows(g, list, sz) {
   }
 }
 /** Web の配置図に引いた自動ルート（書き込みの線）の上に、進む向きの矢印を描く（アプリと同じ置き方・大きさ）。
-    px(n)＝画面（紙）の n px が地図の何 px か。手書き（ペン）には付けない。番号の字の所は避ける。 */
-function markArrows(g, marks, px) {
+    px(n)＝画面（紙）の n px が地図の何 px か。手書き（ペン）には付けない。番号の字の所は避ける。
+    pins＝番号の丸（{x, y}）を描く時。丸（アプリと同じ半径 7 px）を避け、番号の字の箱は見ない。 */
+function markArrows(g, marks, px, pins) {
   const lines = [], avoid = [];
   let color = RED;
+  if (pins) for (const p of pins) avoid.push({ x: p.x, y: p.y, r: px(7) });
   for (const m of marks) {
     if (m.t === 'p' && m.d.length >= 4) {
       const p = [];
       for (let i = 0; i + 1 < m.d.length; i += 2) p.push([m.d[i], m.d[i + 1]]);
       lines.push(p); color = m.c;
-    } else if (m.t === 'x') {
+    } else if (m.t === 'x' && !(pins && /^[0-9]+$/.test(String(m.v)))) {
       const em = Array.from(String(m.v)).length * 0.6;
       avoid.push({ x: m.d[0] + m.w * (em + 0.6) / 2, y: m.d[1] + m.w * 1.49 / 2, r: m.w * Math.max(em + 0.6, 1.49) / 2 });
     }

@@ -205,6 +205,19 @@
     }).then(function (j) { IDX = j; return j; });
   }
   function evName(e) { return e ? (e.type + ' ' + e.label) : ''; }
+  /* SOURCE.json＝どのアプリの版から写したか（gen:route-data が書き、check:route-data がアプリと同じかを数える）。
+     紙の下の「出どころ」はこの記録から書く＝記録が読めない時は「アプリと同じ」と言わない（B-7） */
+  var SRC = null;
+  function loadSource() {
+    if (SRC) return Promise.resolve(SRC);
+    return fetch('SOURCE.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.maps) SRC = j; return SRC; }).catch(function () { return null; });
+  }
+  function sourceLine() {
+    var d = SRC && /^(\d{4})-(\d{2})-(\d{2})/.exec(String(SRC.app_commit_date || ''));
+    if (!d) return '地図：とれはんっ！の会場の図・配置図（主催・会場の公式の図ではありません）';
+    return '地図：とれはんっ！アプリと同じ会場の図・配置図（アプリの ' + d[1] + '-' + d[2] + '-' + d[3] + ' の版の写し・主催・会場の公式の図ではありません）';
+  }
 
   // ════════════════════════════════════════════════════════════════════════
   //  中継（?share=CODE）＝スマホで QR を読んだ人が着くページ
@@ -805,8 +818,8 @@
     return lines;
   }
   /* 自動ルートの進む向きの矢印（sheet-venue.js が読めるまでは線だけ。読めたら描き直す） */
-  function routeArrows(g, marks, px) {
-    if (window.SheetVenue) window.SheetVenue.markArrows(g, marks, px);
+  function routeArrows(g, marks, px, pins) {
+    if (window.SheetVenue) window.SheetVenue.markArrows(g, marks, px, pins);
   }
   window.addEventListener('sheetvenue', function () { draw(); }, { once: true });
   function drawMark(g, m) {
@@ -832,6 +845,70 @@
       lines.forEach(function (ln, k) { g.fillText(ln, d[0] + w * 0.3, d[1] + w * 0.12 + k * w * 1.25 + w * 0.125); });
     }
   }
+  /* 番号の印（アプリの RoutePlanModal と同じ＝塗った丸に白い番号・★は #D97706・机の前の辺）。
+     書き込みのデータ（アプリへ渡す文字の印）はそのまま。描く所だけ丸にする。
+     丸の大きさはアプリの u(7)・字は u(9)＝画面（紙）の px で決める＝px(n) で地図の px に直す。 */
+  var PIN_INK = '#1A1A2E', PIN_STAR = '#D97706';
+  var PIN_FONT = '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif';
+  var pinCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function isNumMark(mk) { return mk.t === 'x' && /^[0-9]+$/.test(String(mk.v)); }
+  function routePins(m, r) {
+    var hit = pinCache && pinCache.get(r);
+    if (hit && hit.m === m && hit.n === r.marks.length) return hit.pins;
+    var segs = [];
+    r.marks.forEach(function (mk) {
+      if (mk.t !== 'p' || mk.d.length < 4) return;
+      for (var i = 0; i + 3 < mk.d.length; i += 2) segs.push([mk.d[i], mk.d[i + 1], mk.d[i + 2], mk.d[i + 3]]);
+    });
+    var starC = String(W.starColor || '').toUpperCase();
+    var pins = [];
+    r.marks.forEach(function (mk) {
+      if (!isNumMark(mk)) return;
+      var w = mk.w, em = RC.textEm(String(mk.v));
+      var cx = mk.d[0] + w * (em + 0.6) / 2, cy = mk.d[1] + w * 1.49 / 2;
+      var x = cx, y = cy, best = null, bd = 2.25, i;
+      // 番号を置いた机（マスの中心と同じ所）
+      for (i = 0; i < m.cells.length; i++) {
+        var c = m.cells[i], ddx = c[0] + c[2] / 2 - cx, ddy = c[1] + c[3] / 2 - cy, d2 = ddx * ddx + ddy * ddy;
+        if (d2 < bd) { bd = d2; best = c; }
+      }
+      if (best && segs.length) {
+        // 線のいちばん近い所（その机へ寄った通路の点）の向きの辺へ寄せる
+        var ax = cx, ay = cy, ad = Infinity;
+        for (i = 0; i < segs.length; i++) {
+          var s0 = segs[i], vx = s0[2] - s0[0], vy = s0[3] - s0[1], L = vx * vx + vy * vy;
+          var t = L ? Math.max(0, Math.min(1, ((cx - s0[0]) * vx + (cy - s0[1]) * vy) / L)) : 0;
+          var px0 = s0[0] + vx * t, py0 = s0[1] + vy * t, e = (px0 - cx) * (px0 - cx) + (py0 - cy) * (py0 - cy);
+          if (e < ad) { ad = e; ax = px0; ay = py0; }
+        }
+        var fx = (ax - cx) / (best[2] / 2), fy = (ay - cy) / (best[3] / 2);
+        if (fx || fy) {
+          if (Math.abs(fx) >= Math.abs(fy)) x = cx + (fx > 0 ? 1 : -1) * best[2] / 2;
+          else y = cy + (fy > 0 ? 1 : -1) * best[3] / 2;
+        }
+      }
+      pins.push({ x: x, y: y, n: String(mk.v), star: String(mk.c).toUpperCase() === starC });
+    });
+    if (pinCache) pinCache.set(r, { m: m, n: r.marks.length, pins: pins });
+    return pins;
+  }
+  function numPin(g, p, px) {
+    var rr = px(7), fs = px(9);
+    g.beginPath(); g.arc(p.x, p.y, rr, 0, Math.PI * 2);
+    g.fillStyle = p.star ? PIN_STAR : PIN_INK; g.fill();
+    g.fillStyle = '#FFFFFF'; g.font = 'bold ' + fs + 'px ' + PIN_FONT;
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillText(p.n, p.x, p.y + fs * 0.39);
+  }
+  /* 自動ルート（線・出発の S・進む向きの矢印・番号の丸）。画面・紙・保存画像で同じ物を使う。 */
+  function drawRoute(g, m, r, px) {
+    var pins = routePins(m, r);
+    r.marks.forEach(function (mk) { if (!isNumMark(mk)) drawMark(g, mk); });
+    routeArrows(g, r.marks, px, pins);
+    g.save(); g.setLineDash([]);
+    pins.forEach(function (p) { numPin(g, p, px); });
+    g.restore();
+  }
   function curRoute() { return plan && plan.routes[curKey()] || null; }
   function curPens() { return plan && plan.pens[curKey()] || []; }
   function paint() {
@@ -846,8 +923,7 @@
     ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.tx, dpr * view.ty);
     paintMap(ctx, m, view.s);
     var r = curRoute();
-    if (r) r.marks.forEach(function (mk) { drawMark(ctx, mk); });
-    if (r) routeArrows(ctx, r.marks, function (n) { return n / view.s; });
+    if (r) drawRoute(ctx, m, r, function (n) { return n / view.s; });
     curPens().forEach(function (mk) { drawMark(ctx, mk); });
     if (draft) drawMark(ctx, draft);
     var st = plan && effectiveStart(m);
@@ -1502,7 +1578,8 @@
     g.setTransform(sc, 0, 0, sc, 0, 0);
     paintMap(g, m, sc);
     var r = curRoute();
-    if (r) r.marks.forEach(function (mk) { drawMark(g, mk); });
+    // 画面と同じ（線・矢印・番号の丸）。大きさは紙と同じ＝長い辺 756 px に見せた時の px
+    if (r) drawRoute(g, m, r, function (n) { return n * Math.max(m.w, m.h) / 756; });
     curPens().forEach(function (mk) { drawMark(g, mk); });
     c.toBlob(function (blob) {
       if (!blob) { toast('画像を作れませんでした'); return; }
@@ -1561,8 +1638,7 @@
     g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height);
     g.setTransform(sc, 0, 0, sc, 0, 0);
     paintMap(g, m, sc, { label: '#1b2438' });
-    if (r) r.marks.forEach(function (mk) { drawMark(g, mk); });
-    if (r) routeArrows(g, r.marks, function (n) { return n * Math.max(m.w, m.h) / 756; });
+    if (r) drawRoute(g, m, r, function (n) { return n * Math.max(m.w, m.h) / 756; });
     (pens || []).forEach(function (mk) { drawMark(g, mk); });
     return c.toDataURL(type || 'image/png', quality); // PDF は JPEG（白地なので透明は要らない）
   }
@@ -1610,8 +1686,8 @@
   }
   /* 紙の中身を決める（どの紙に何を描くか）。返す物＝{ engine, sum, aspect, venueDraw, blocks:[{gk, label, m, rows, runs, off, first, draw}] } */
   function paperModel() {
-    return ensureEventMaps(S.ev).then(svReady).then(function (SV) {
-      var d = dayObj(), gks = d ? d.groups.map(function (g) { return g.key; }) : [];
+    return Promise.all([ensureEventMaps(S.ev).then(svReady), loadSource()]).then(function (a) {
+      var SV = a[0], d = dayObj(), gks = d ? d.groups.map(function (g) { return g.key; }) : [];
       var withRoute = dayHasRoute();
       var circles = sortCircles(dayCircles().filter(function (c) { return gks.indexOf(c.gk) >= 0; }));
       if (SV && SV.hasEvent(S.ev.id)) return engineModel(SV, gks, circles, withRoute);
@@ -1705,7 +1781,7 @@
     var bd = el('div', 'bd'); sh.appendChild(bd);
     var ft = el('div', 'ft');
     ft.appendChild(el('span', '', '作成 ' + stamp(new Date())));
-    ft.appendChild(el('span', '', '地図：とれはんっ！アプリと同じ会場の図・配置図（主催・会場の公式の図ではありません）'));
+    ft.appendChild(el('span', 'src', sourceLine()));
     ft.appendChild(el('span', 'pz', ''));
     sh.appendChild(ft);
     return { node: sh, hd: hd, bd: bd, ft: ft };
