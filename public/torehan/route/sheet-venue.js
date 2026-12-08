@@ -148,6 +148,11 @@ function numCircle(g, x, y, r, n, star, fpx) {
 
 /** 1 枚目の地図（会場全体）。o.cssW・o.cssH＝紙の上の地図の箱（CSS px）。o.px＝キャンバスの長い辺の px。
  *  大きさの約束はアプリと同じ「画面の上の px を 1 m あたりの px で割る」＝紙の上の CSS px を基準にする。 */
+/** 2026-12-09（§19-6-2）：回る所が VENUE_SMALL_OVER か所より多い時、1 枚目の番号の丸を小さく（半分）して番号を省く。
+ *  番号は 2 枚目からの塊の紙で読む。それ以下の時は今までと同じ（丸 7・字 9）。 */
+export const VENUE_SMALL_OVER = 40;
+export function venuePinStyle(n) { return n > VENUE_SMALL_OVER ? { small: true, r: 3.5 } : { small: false, r: 7 }; }
+
 export function drawVenue(R, o) {
   const net = R.net, vb = venueBox(net);
   const ppm = Math.min(o.cssW / vb.w, o.cssH / vb.h); // 紙の上の 1 m＝CSS px
@@ -180,13 +185,14 @@ export function drawVenue(R, o) {
   for (const l of R.lines) stroke(g, l.p, RED, u(2.5), { dash: l.floor === 2 ? [u(5), u(4)] : [] });
   // 札と矢印の置き場所（アプリの mapLayout と同じ作り方）
   const placed = P.stops.map((s, i) => ({ i, d: P.DG.desks[i], key: R.keyOf(s) }));
-  const circles = placed.map((x) => ({ c: [x.d.x, x.d.y], r: 7 * u(1) }));
+  const ps = venuePinStyle(placed.length);
+  const circles = placed.map((x) => ({ c: [x.d.x, x.d.y], r: ps.r * u(1) }));
   const S = { halls: Object.values(net.halls), lines: R.lines.map((l) => l.p), circles, vb };
   const ftBoxes = R.floorTags.length ? E.Early.placeFloorTags(R.floorTags.map((t) => t.at), u(1), S) : [];
   const skyBoxes = R.sky.length ? E.Floor.placeSkywalkTags(R.sky, R.sky.map((s) => SKY_TEXT[s.key] || ''), u(1), S, ftBoxes) : [];
   const sz = E.Arrows.routeArrowSizes((px) => px / ppm);
   if (has) {
-    const avoid = placed.map((x) => ({ x: x.d.x, y: x.d.y, r: 7 * u(1) }));
+    const avoid = placed.map((x) => ({ x: x.d.x, y: x.d.y, r: ps.r * u(1) }));
     for (const t of R.floorTags) avoid.push({ x: t.at[0], y: t.at[1], r: 3 * u(1) });
     for (const s of R.sky) avoid.push({ x: s.at[0], y: s.at[1], r: 2.5 * u(1) });
     arrows(g, E.Arrows.placeRouteArrows(R.lines.map((l) => l.p), { spacing: sz.spacing, cornerClear: sz.cornerClear, extent: sz.extent, avoid, pad: sz.pad }).flat(), sz);
@@ -204,7 +210,7 @@ export function drawVenue(R, o) {
     text(g, SKY_TEXT[s.key] || '', b.x + b.w / 2, b.y + b.h / 2 + u(3.3), u(9), RED, true, 'center');
   });
   // 番号の丸（ルートが無い時は番号無しの丸）
-  for (const x of placed) numCircle(g, x.d.x, x.d.y, u(7), R.numByKey.get(x.key), P.stops[x.i].star, u(9));
+  for (const x of placed) numCircle(g, x.d.x, x.d.y, u(ps.r), ps.small ? null : R.numByKey.get(x.key), P.stops[x.i].star, u(9));
   // 階が変わる所の札
   R.floorTags.forEach((t, k) => {
     const pl = ftBoxes[k];
@@ -296,5 +302,5 @@ export function drawBlock(R, m, paintMap, o) {
 /** その配置図のうち、線と机を描ける館（館の変換が作れた館）。 */
 export function drawableHalls(net, m) { return projectionsFor(net, m).map((h) => h.hall); }
 
-window.SheetVenue = { hasEvent, dayRoute, drawVenue, drawBlock, venueBox, drawableHalls, markArrows };
+window.SheetVenue = { hasEvent, dayRoute, drawVenue, drawBlock, venueBox, drawableHalls, markArrows, venuePinStyle, VENUE_SMALL_OVER };
 window.dispatchEvent(new Event('sheetvenue'));

@@ -180,6 +180,7 @@ try {
     var r1 = function (v) { return Math.round(v * 100) / 100; };
     return { lay: bd.classList.contains('vn') ? '全体' : '？', pastLine: r1((bot - ft.getBoundingClientRect().top) * PX), pastBd: r1((bot - bd.getBoundingClientRect().bottom) * PX),
       shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), mapW: r1(dw * PX), mapH: r1(dh * PX),
+      pins: mp.getAttribute('data-pins'), vpin: !!sh.querySelector('.vpin'), thr: window.SheetVenue ? window.SheetVenue.VENUE_SMALL_OVER : null,
       pdf: sh.classList.contains('pdf'), src: (q('.ft .src') || {}).textContent || '' };
   }`;
   // PDF の全部の紙を測る（④⑤⑥ と、⑦⑧ の材料）。保存の直前に呼ぶ
@@ -264,8 +265,18 @@ try {
     if (!colBad([L([22, 0])]).length || !colBad([L([10, 12])]).length || !colBad([L([30, 0]), L([3, 2])]).length || colBad([L([11, 11])]).length || colBad([L([30, 30]), L([3, 2])]).length)
       throw new Error('自己試験で ⑩（続きの紙の 2 段）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
   }
+  /* ⑪（2026-12-09・§19-6-2）：会場全体の図（アプリの計算の時）は、か所がしきい値より多い時だけ小さい丸＋そのことの注記 */
+  const pinBad = (n, thr, pins, vpin) => {
+    if (pins == null) return '';
+    const want = n > thr ? 'small' : 'normal';
+    if (pins !== want) return `⑪ 1 枚目の丸が ${pins}（${n} か所・しきい値 ${thr} なら ${want}）`;
+    if ((want === 'small') !== vpin) return `⑪ 1 枚目の「丸を小さくした」注記が${vpin ? 'ある' : '無い'}（${n} か所）`;
+    return '';
+  };
+  if (!pinBad(110, 40, 'normal', false) || !pinBad(110, 40, 'small', false) || !pinBad(12, 40, 'small', true) || !pinBad(12, 40, 'normal', true) || pinBad(110, 40, 'small', true) || pinBad(40, 40, 'normal', false))
+    throw new Error('自己試験で ⑪（1 枚目の丸の大きさ）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
   const rows = [];
-  let selfOk = 0, selfPdf = 0, selfSrc = 0, selfCols = 0;
+  let selfOk = 0, selfPdf = 0, selfSrc = 0, selfCols = 0, selfPin = 0;
   for (const M of MAPS) {
     for (const [n, routeOn] of CASES) {
       await cmd('Page.navigate', { url: BASE }); await sleep(800);
@@ -304,6 +315,9 @@ try {
               pad.remove();
               base.self = { line: t1.pastLine, bd: t1.pastBd, over: t2.shOver };
               /* ⑨：出どころの表記を消して測り直す */
+              /* ⑪：注記を消して測り直す（小さい丸の紙だけ） */
+              const vp = sh.querySelector('.vpin');
+              if (vp) { vp.remove(); base.self.vpin = meas(sh, ${M.map.w}, ${M.map.h}); }
               const se = sh.querySelector('.ft .src');
               if (se) { se.remove(); base.self.src = meas(sh, ${M.map.w}, ${M.map.h}).src; }
               return base;
@@ -350,12 +364,18 @@ try {
             if (!(typeof s.src === 'string' && srcBad(s.src, SRC_DATE))) throw new Error(`${M.label}・${n} か所・${pz}：自己試験で ⑨ が赤になりませんでした（出どころを消した紙で「${s.src}」）＝この検査の測りが壊れています`);
             selfOk++;
             selfSrc++;
+            if (s.vpin) {
+              if (!pinBad(n, s.vpin.thr, s.vpin.pins, s.vpin.vpin)) throw new Error(`${M.label}・${n} か所・${pz}：自己試験で ⑪ が赤になりませんでした（注記を消した紙）＝この検査の測りが壊れています`);
+              selfPin++;
+            }
           }
           const bad = [];
           if (r.lay !== '全体') bad.push('1 枚目が会場全体の紙（.bd.vn）ではない');
           if (r.pastLine > TOL_MM) bad.push(`欄が下の線より ${r.pastLine}mm 下へ出ている`);
           if (r.pastBd > TOL_MM) bad.push(`欄が紙の中身の欄より ${r.pastBd}mm 下へ出ている`);
           if (r.shOver > TOL_MM) bad.push(`紙の中身が紙の外へ ${r.shOver}mm 出ている`);
+          if (r.pins != null && typeof r.thr !== 'number') bad.push('⑪ しきい値（SheetVenue.VENUE_SMALL_OVER）が読めない');
+          else { const pb = pinBad(n, r.thr, r.pins, r.vpin); if (pb) bad.push(pb); }
           if (srcBad(r.src, SRC_DATE)) bad.push(`⑨ 1 枚目の出どころが「${r.src}」（写しの記録の版は ${SRC_DATE || '無し'}）`);
           let pdfNote = '';
           if (mode === 'pdf') {
@@ -392,7 +412,7 @@ try {
   }
   if (errs.length) throw new Error('ページでエラー：' + errs.slice(0, 3).join(' / '));
   const red = rows.filter((x) => x.bad.length);
-  console.log(`\ncheck:route-sheet ${rows.length} 組を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組とも通りました。`);
+  console.log(`\ncheck:route-sheet ${rows.length} 組を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組・（丸の注記を消して ⑪ が赤になる）${selfPin} 組とも通りました。`);
   if (process.env.ROUTE_SHEET_JSON) fs.writeFileSync(process.env.ROUTE_SHEET_JSON, JSON.stringify(rows, null, 1));
   code = red.length ? 1 : 0;
 } catch (e) {

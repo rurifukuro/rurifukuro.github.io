@@ -1737,7 +1737,7 @@
       list.sort(function (p, q) { return (p.first - q.first) || (gks.indexOf(p.gk) - gks.indexOf(q.gk)); });
       var vb = SV.venueBox(R.net);
       return {
-        engine: true, blocks: list, aspect: vb.w / vb.h,
+        engine: true, blocks: list, aspect: vb.w / vb.h, pinSmall: SV.venuePinStyle(R.P.stops.length).small,
         sum: { route: withRoute && R.order.length > 0, stops: R.order.length, meters: Math.round(R.meters), time: R.time, runs: runs,
           unplaced: R.unplacedKeys.map(function (k) { var x = byKey[k]; return x ? stopLabel(x.cs) : k; }) },
         venueDraw: function (px, type, q, box) { return SV.drawVenue(R, { px: px, cssW: box.w, cssH: box.h }).toDataURL(type || 'image/png', q); }
@@ -1808,6 +1808,7 @@
     p.node.insertBefore(wn, p.bd);
     p.bd.className = 'bd vn';
     var mb = mapBox(M.aspect);
+    if (M.engine) mb.mp.setAttribute('data-pins', M.pinSmall ? 'small' : 'normal');
     p.bd.appendChild(mb.mp);
     var rt = el('div', 'rt');
     var b1 = el('div', 'bx');
@@ -1829,6 +1830,7 @@
     var b2 = el('div', 'bx');
     b2.appendChild(el('h2', '', '見かた'));
     b2.appendChild(el('p', '', '赤い線＝ルート' + (M.engine ? '（点線は 2 階）' : '') + '／白い矢印＝進む向き／番号＝回る順（オレンジの丸は★のサークル）'));
+    if (M.pinSmall) b2.appendChild(el('p', 'vpin', '回る所が多いので、この図の丸は小さくして番号を省いています。番号は 2 枚目からの塊の紙で読めます'));
     if (M.engine) b2.appendChild(el('p', '', '黄色の札＝階が変わる所'));
     b2.appendChild(el('p', '', '2 枚目から：塊（東1・2・3 など）ごとのルート図とサークル一覧'));
     b2.appendChild(el('p', '', M.engine ? '距離と時間は目安です。混雑・通行止め・階段の上り下りで変わります。' : '距離は地図上の線の長さです。列・混雑・階段の上り下りは入れていません。'));
