@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/routeCarry.ts sha1=9124c5a0250b8967d5b13bffbb47cedf7b21b951
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/routeCarry.ts sha1=0e770fc29456b903b53ef836a14ab11fd838a563
 /** routeCarry — 巡回ルートの「日ごとに残す状態」（Rev1028・不明点 11＝A）
  *
  *  RoutePlanModal から、React と端末の保存に触らない部分を切り出したもの（Node の検査 check:route-carry で読める）。
@@ -9,7 +9,7 @@
  */
                                                
 import { solveOrder } from './tour.js';
-import {                                                    afterSkip, estimateTime, greedyOrder, pickOrder, walkLength } from './plan.js';
+import {                                                    afterSkip, estimateTime, greedyOrder, orderMatrix, pickOrder, walkLength } from './plan.js';
 
                                     
 // anchor＝出発が無い時に並びを作った所（第8回監査 A 重要-4＝計算し直しで同じ並びを作り直せるように持つ）
@@ -37,7 +37,7 @@ export const entryIndex = (P          , e                          )            
 export function ordersWith(P          , start               , origin         )                                                      {
   if (start === null && origin !== undefined) {
     const pk = pickOrder(P);
-    return { gAll: greedyOrder(P, 'all', origin), gStar: greedyOrder(P, 'starFirst', origin), pick: pk.length ? solveOrder(P.M, pk, origin) : [] };
+    return { gAll: greedyOrder(P, 'all', origin), gStar: greedyOrder(P, 'starFirst', origin), pick: pk.length ? solveOrder(orderMatrix(P), pk, origin) : [] };
   }
   if (start === null) return { gAll: greedyOrder(P, 'all'), gStar: greedyOrder(P, 'starFirst'), pick: pickOrder(P) };
   const otherStar = P.stops.some((s, k) => s.star && k !== start);
@@ -45,7 +45,7 @@ export function ordersWith(P          , start               , origin         )  
   // ★が出発だけの時は、出発とその近く（D 以内）を厳選にする（「★を付けると出ます」と誤って出さない）
   const pick = otherStar
     ? [start, ...pickOrder(P, start)]
-    : P.stops[start].star ? [start, ...solveOrder(P.M, pickOrder(P).filter((k) => k !== start), start)] : []; // 第4回監査 B-2: 残りは出発から最短
+    : P.stops[start].star ? [start, ...solveOrder(orderMatrix(P), pickOrder(P).filter((k) => k !== start), start)] : []; // 第4回監査 B-2: 残りは出発から最短
   return {
     gAll: [start, ...greedyOrder(P, 'all', start)],
     gStar: [start, ...greedyOrder(P, 'starFirst', start)],
@@ -130,7 +130,7 @@ export function bannerFollowOf(work          , skipped             , done       
 
 /** Rev1156（2026-12-05 テイトさん「次に行く場所にするを選択した後次までのルート案内が出なくなってる」）:
  *  「次に行く所にする」で線を出した所（i）が、今もまだ次の行き先か。今の行き先そのもの、または今の行き先がまだ着いていない出発で
- *  i がその次（asNext が出発の次へ入れた形）なら true。戻す・自動の最短に戻す・手で並べる・スキップを戻す・出発を変えるで
+ *  i がその次（asNext が出発の次へ入れた形）なら true。戻す・自動の順に戻す・手で並べる・スキップを戻す・出発を変えるで
  *  i より前に行き先ができたら false＝配置図の線は今の行き先の区間（allInfo）へ作り直す（古い区間を残さない）。 */
 export function isNextTarget(work          , skipped             , done             , start               , i        )          {
   const cp = currentPos(work, skipped, done);
@@ -269,7 +269,7 @@ export function restoreCarry(P          , W               , c                   
   let w = autoOrder.slice();
   const saved = map(c.work);
   // 第5回監査 A 重要-1: 出発を已購にすると立ち寄りから外れて出発が消える（st が null）。
-  // おまかせの最短に戻すと次の行き先が遠くへ飛ぶ＝並びで出発の次だった所を 1 番目にして、そこから最短で並べ直す
+  // おまかせ（自動の順）に戻すと次の行き先が遠くへ飛ぶ＝並びで出発の次だった所を 1 番目にして、そこから最短で並べ直す
   // （手で並べた日・回った所がある日は下の分岐がそれぞれの並びを残す）
   // Rev1032（B）: 外した守り＝第6回監査 A 重要-1・2 の「出発の無い日に自動の並びが変わったら今の行き先（並びの 1 番目）から並べ直す」
   // ＝出発の無い日は開き直しと同じく一から並べ直す（今の行き先も入れ替わってよい＝ユーザー決定）。
@@ -417,6 +417,16 @@ export function ownUnmarkedOut(work                   , o            , auto     
     trail = dropFromTrail(trail, k);
   }
   return { work: w, skipped, trail, start: st };
+}
+
+/** J（2026-12-08 テイトさん「ルート案内の回ったボタンを押したとき、リスト側のサークルリスト側の済みになるようにして」）:
+ *  ルート画面の［回った］（toggleDone）を押した時に、一覧の済みを変えるサークル＝その机のサークル（ids＝a・b が別のサークルなら全部）。
+ *  on（回ったにした）＝まだ済みでない所だけ（済み・全購入の所はそのまま）。
+ *  off（回ったを外した）＝済みで、ルートの［回った］が済みにした所だけ（一覧・マップで自分で押した済みは戻さない）。
+ *  スキップはここを通らない（済みにしない）。済み → 回った（applyOwnDone）は、書いた後に読み直しても回ったの付け外しをしない
+ *  （済みにした所は既に回った＝seen に覚えるだけ・戻した所は ownDone に無い＝回ったは外さない）。 */
+export function routeVisitTargets(ids                   , on         , visitedOf                         , routeMadeOf                         )           {
+  return on ? ids.filter((id) => !visitedOf(id)) : ids.filter((id) => visitedOf(id) && routeMadeOf(id));
 }
 
 /** Rev1148（要望M 8y (a)・2026-12-05 テイトさん「後から星付けても厳選ルート然りルート再計算されないのでこれは修正」）:

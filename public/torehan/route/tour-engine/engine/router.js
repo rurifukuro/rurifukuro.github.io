@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/router.ts sha1=fb82f1b31d37c7c864097d2dab52268415e05053
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/router.ts sha1=60d314a732e316cda55cf3746c4b0beefa59dbde
 /** route/router.ts — 机（サークルの場所）どうしの最短（Rev1012）
  *
  *  正典＝real_template.html の route()。違いは「1 回に 2 つの机」ではなく「回る机を全部 1 つのグラフへ足す」こと
@@ -10,7 +10,7 @@
  *  ■ 1 つの机から「同じまとまりの机ぜんぶ」へは 1 回、「ほかのまとまりの館 H の机ぜんぶ」へは館ごとに 1 回のダイクストラ
  *    （許される館の組 {出発の館, H} が同じなら同じ重み＝1 回で足りる）。
  */
-import {                                                                    dist, hallsFor, nearestOn, plen } from './network.js';
+import {                                                                    dist, edgeCost, hallsFor, nearestOn, plen } from './network.js';
 import { guard, redBands } from './bendRules.js';
 
 export const FOREIGN_W = 1000;
@@ -158,10 +158,12 @@ export function blockedStart(G       , pts      , ids          )          {
 export function addDesks(G       , desks        , transit                         = TRANSIT, start                          )            {
   const N = G.N.slice(), adj = G.adj.map((a) => a.slice());
   const nn = (x        , y        , tag         ) => { N.push({ i: N.length, x, y, tag }); adj.push([]); return N.length - 1; };
-  const e2 = (a        , b        , w        , lab        , pts      ) => {
+  // L08（§3-1）: c＝費用（混雑回避の倍率が掛かった通路を足の点で切った線だけ持つ）。無ければ費用＝長さ w。
+  const e2 = (a        , b        , w        , lab        , pts      , c         ) => {
     if (a === b) return;
-    adj[a].push({ to: b, w, kind: 'interior', lab, floor: 1, pts, ids: [], fwd: true });
-    adj[b].push({ to: a, w, kind: 'interior', lab, floor: 1, pts: pts.slice().reverse(), ids: [], fwd: false });
+    const cc = c !== undefined ? { c } : {};
+    adj[a].push({ to: b, w, kind: 'interior', lab, floor: 1, pts, ids: [], fwd: true, ...cc });
+    adj[b].push({ to: a, w, kind: 'interior', lab, floor: 1, pts: pts.slice().reverse(), ids: [], fwd: false, ...cc });
   };
   const byPiece = new Map                                    ();
   const deskNode           = [];
@@ -268,9 +270,11 @@ export function addDesks(G       , desks        , transit                       
     const pc = pcObj                                   ;
     feet.sort((a, b) => a.t - b.t);
     const chain = [pc.u, ...feet.map((q) => q.f), pc.v];
+    // L08（§3-3）: もとの線に混雑回避の倍率が掛かっていれば、切った線も同じ倍率（机へ入る spur・つなぎ線には掛けない）
+    const pm = G.pm?.get(pc) ?? 1;
     for (let i = 1; i < chain.length; i++) {
-      const a = N[chain[i - 1]], b = N[chain[i]];
-      e2(chain[i - 1], chain[i], dist(a, b), pc.ly.slice(2), [[a.x, a.y], [b.x, b.y]]);
+      const a = N[chain[i - 1]], b = N[chain[i]], w = dist(a, b);
+      e2(chain[i - 1], chain[i], w, pc.ly.slice(2), [[a.x, a.y], [b.x, b.y]], pm > 1 ? w * pm : undefined);
     }
   }
   return { G, N, adj, desks: all, deskNode, transit, ...(alt.length ? { alt } : {}) };
@@ -312,7 +316,9 @@ function foreignHalls(DG           , e      , ok             )           {
   return e.fh[k] || (e.fh[k] = Object.keys(hallsFor(DG.G.data, e.pts, [...ok])).filter((h) => !ok.has(h)));
 }
 
-                                                                                                  
+/** dd＝選ぶ重み（費用×ほかの館の FOREIGN_W）・ln＝その道の長さ（m）・cc＝その道の費用（FOREIGN_W を掛けない＝倍率がすべて 1 なら ln と同じ）。
+ *  L08（§3-1）: 道は費用で選び、画面に出すのは長さ（ln）だけ。 */
+                                                                                                                    
 
 /* Rev1082 要望I: 曲がりの数え方。線の向きが TURN_DOT（約 10°）より大きく変わったら 1 回・長さ 1 mm 未満の区間は飛ばす。
  * 1 本の線（pts）の中の曲がり＋線と線のつなぎ目の曲がり＝描く折れ線の曲がりと同じ。 */
@@ -392,7 +398,8 @@ export function fewTurnPath(DG           , s        , t        , ok             
       if (ban && e.ids?.some((id) => ban.has(id))) continue;
       const fh = ok && e.kind === 'interior' ? foreignHalls(DG, e, ok) : [];
       if (fh.length && mode === 'strict') continue;
-      const ew = !fh.length ? e.w : fh.every((h) => gw.has(h)) ? e.w * FOREIGN_W : e.w * FOREIGN_W * FOREIGN_W;
+      const ec = edgeCost(e);
+      const ew = !fh.length ? ec : fh.every((h) => gw.has(h)) ? ec * FOREIGN_W : ec * FOREIGN_W * FOREIGN_W;
       const x = edgeTurn(DG, u, e), nw = w + ew, nt = tt + turnOf(SD[i], x.f) + x.t;
       const j = sid(e.to, x.l ?? SD[i]);
       if (lessWT(nw, nt, SW[j], ST[j])) { SW[j] = nw; ST[j] = nt; SL[j] = SL[i] + e.w; PV[j] = i; PU[j] = u; PE[j] = ei; push([nw, nt, j]); }
@@ -405,9 +412,9 @@ export function fewTurnPath(DG           , s        , t        , ok             
  *  ban＝使わない連絡路（Rev1082・bannedLinks）。その id を持つ線は通らない。 */
 export function dijkstra(DG           , s        , ok                    , gw             , mode          , targets              , ban                     )           {
   const n = DG.N.length;
-  const dd = new Float64Array(n).fill(Infinity), ln = new Float64Array(n).fill(Infinity);
+  const dd = new Float64Array(n).fill(Infinity), ln = new Float64Array(n).fill(Infinity), cc = new Float64Array(n).fill(Infinity);
   const pvU = new Int32Array(n).fill(-1), pvE = new Int32Array(n).fill(-1), done = new Uint8Array(n);
-  dd[s] = 0; ln[s] = 0;
+  dd[s] = 0; ln[s] = 0; cc[s] = 0;
   let left = targets ? targets.size : -1;
   const hp                     = [[0, s]];
   while (hp.length) {
@@ -421,11 +428,12 @@ export function dijkstra(DG           , s        , ok                    , gw   
       if (ban && e.ids?.some((id) => ban.has(id))) continue;
       const fh = ok && e.kind === 'interior' ? foreignHalls(DG, e, ok) : [];
       if (fh.length && mode === 'strict') continue;
-      const w = !fh.length ? e.w : fh.every((h) => gw.has(h)) ? e.w * FOREIGN_W : e.w * FOREIGN_W * FOREIGN_W;
-      if (du + w < dd[e.to]) { dd[e.to] = du + w; ln[e.to] = ln[u] + e.w; pvU[e.to] = u; pvE[e.to] = ei; heapPush(hp, [dd[e.to], e.to]); }
+      const ec = edgeCost(e);
+      const w = !fh.length ? ec : fh.every((h) => gw.has(h)) ? ec * FOREIGN_W : ec * FOREIGN_W * FOREIGN_W;
+      if (du + w < dd[e.to]) { dd[e.to] = du + w; ln[e.to] = ln[u] + e.w; cc[e.to] = cc[u] + ec; pvU[e.to] = u; pvE[e.to] = ei; heapPush(hp, [dd[e.to], e.to]); }
     }
   }
-  return { dd, ln, pvU, pvE };
+  return { dd, ln, cc, pvU, pvE };
 }
 
 const gwOf = (T                        , a        , b        ) => new Set([T[a], T[b]].filter(Boolean)            );
@@ -436,6 +444,9 @@ const gwOf = (T                        , a        , b        ) => new Set([T[a],
                                                                      
             
  
+/** L08（§3-1）: 区間の費用（道を選んだ重み・FOREIGN_W を掛けない）。倍率がすべて 1 なら len と同じ。
+ *  🔴 画面・共有に出すのは len（長さ）だけ＝これは順番を決める側（plan.ts）が使う。 */
+export const legCost = (L     ) => L.steps.reduce((a, s) => a + edgeCost(s.e), 0);
 
 /* Rev1117 要望G 段差の赤（試算3・テイトさん 2026-12-02「上限3000で入れる」）:
  * fewTurnPath の道の描く線に step3-15 の赤（意味のない 3〜15 m の段差）がある時だけ、
@@ -473,7 +484,8 @@ function tiePaths(DG           , s        , t        , ok                    , g
     if (ban && e.ids?.some((id) => ban.has(id))) return Infinity;
     const fh = ok && e.kind === 'interior' ? foreignHalls(DG, e, ok) : [];
     if (fh.length && mode === 'strict') return Infinity;
-    return !fh.length ? e.w : fh.every((h) => gw.has(h)) ? e.w * FOREIGN_W : e.w * FOREIGN_W * FOREIGN_W;
+    const ec = edgeCost(e);
+    return !fh.length ? ec : fh.every((h) => gw.has(h)) ? ec * FOREIGN_W : ec * FOREIGN_W * FOREIGN_W;
   };
   const { dd } = dijkstra(DG, s, ok, gw, mode, undefined, ban);
   if (dd[t] === Infinity) return null;
@@ -538,13 +550,16 @@ export function legTo(DG           , i        , t        , B      , mode        
 }
 
 /** 机どうしの長さの表（m）。1 行ずつ作る＝画面側は行の合間に描画へ返せる（「やめる」を効かせる）。
- *  行 i を作る関数の配列を返す。届かない組は Infinity。 */
-export function distanceRows(DG           , mode           = 'normal')                                              {
+ *  行 i を作る関数の配列を返す。届かない組は Infinity。
+ *  L08（§3-1）: C＝同じ道の費用の表（混雑回避の倍率込み・FOREIGN_W なし）。倍率がすべて 1 なら M と同じ値。
+ *  順番を決めるのは C（避ける時）、画面の「歩く 約 N 分（N m）」は M（長さ）。 */
+export function distanceRows(DG           , mode           = 'normal')                                                                 {
   const n = DG.desks.length;
   const M = Array.from({ length: n }, () => new Float64Array(n).fill(Infinity));
+  const C = Array.from({ length: n }, () => new Float64Array(n).fill(Infinity));
   const rows                 = [];
   for (let i = 0; i < n; i++) rows.push(() => {
-    M[i][i] = 0;
+    M[i][i] = 0; C[i][i] = 0;
     const A = DG.desks[i], s = DG.deskNode[i];
     if (s < 0) return;
     // 行き先を「同じまとまり」「ほかのまとまりの館ごと」に分ける（j > i だけ計算して対称に写す）
@@ -564,10 +579,10 @@ export function distanceRows(DG           , mode           = 'normal')          
       const ok = k === '' ? null : new Set([A.h, k]);
       const gw = k === '' ? new Set        () : gwOf(DG.transit, A.h, k);
       const r = dijkstra(DG, s, ok, gw, mode, new Set(js.map((j) => DG.deskNode[j])), ban);
-      for (const j of js) { const v = r.ln[DG.deskNode[j]]; M[i][j] = v; M[j][i] = v; }
+      for (const j of js) { const v = r.ln[DG.deskNode[j]], c = r.cc[DG.deskNode[j]]; M[i][j] = v; M[j][i] = v; C[i][j] = c; C[j][i] = c; }
     }
   });
-  return { M, rows };
+  return { M, C, rows };
 }
 
 /** Rev1082 要望I: 描く線の「行って同じ線を戻る」短い棘を消す（通路の列より少し先にある網の点・短い枝の先）。
@@ -625,26 +640,36 @@ function mergeStraight(p      , f           )                            {
 /** Rev1082 ア-3: 同じ館・同じ道の中の STEP_MAX_M 未満の段差（前後がまっすぐ同じ向きの短い横ずれ）を、描く線だけ斜めの短い線にする。
  *  段差の 2 つの角も、前後のまっすぐな線の向こうの端も守る点でない時だけ（扉・つなぎ目へつながる段差は残す＝条件 1）。
  *  斜めにする長さは前後とも段差の STEP_RUN 倍まで（向きの変わりは約 9.5° ＝曲がり 1 回に数えない）・前後の線の半分まで。
- *  元の線からのずれは段差の長さ未満＝新しい道は足さない。網・距離（len）は変えない。 */
+ *  元の線からのずれは段差の長さ未満＝新しい道は足さない。網・距離（len）は変えない。
+ *  L09 案B（11-30「同じ形すべて」）: 斜めの片側の線が STEP_RUN 倍より短く、その線の向こうの角から守る点（扉・つなぎ目など）へ
+ *  横へ曲がる時は、斜めをその角まで延ばす（角の点そのものを斜めの端にする＝短い線と段差の間にできていた小さな折れを 1 本にまとめる）。
+ *  延ばした先も元の線の角＝新しい道は足さない。1 つの点は 1 つの斜めにしか使わない（used）。 */
 export const STEP_MAX_M = 3;
 const STEP_RUN = 3;
 function smoothSteps(p      , f           )                            {
   const v = p, n = v.length;
   const dir = (a    , b    )                           => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return l < 1e-9 ? [0, 0, 0] : [dx / l, dy / l, l]; };
-  const rep = new Map                  ();
+  const rep = new Map                                ();
+  const used = new Array         (n).fill(false);
   for (let i = 1; i + 2 < n; i++) {
-    if (f[i - 1] || f[i] || f[i + 1] || f[i + 2] || rep.has(i - 1)) continue;
+    if (f[i - 1] || f[i] || f[i + 1] || f[i + 2] || used[i - 1] || used[i]) continue;
     const u = dir(v[i - 1], v[i]), s = dir(v[i], v[i + 1]), w = dir(v[i + 1], v[i + 2]);
     if (!u[2] || !s[2] || !w[2] || s[2] >= STEP_MAX_M) continue;
     if (u[0] * w[0] + u[1] * w[1] <= TURN_DOT || Math.abs(s[0] * u[0] + s[1] * u[1]) >= 0.9) continue;
     const d1 = Math.min(STEP_RUN * s[2], u[2] / 2), d2 = Math.min(STEP_RUN * s[2], w[2] / 2);
-    rep.set(i, [[v[i][0] - u[0] * d1, v[i][1] - u[1] * d1], [v[i + 1][0] + w[0] * d2, v[i + 1][1] + w[1] * d2]]);
+    let a = i, k = 2, q0     = [v[i][0] - u[0] * d1, v[i][1] - u[1] * d1], q1     = [v[i + 1][0] + w[0] * d2, v[i + 1][1] + w[1] * d2];
+    // L09 案B: 後ろ側の線が短く（d2 が STEP_RUN 倍に届かない）、その先 v[i+3] が守る点で v[i+2] から横へ曲がる時は、斜めを角 v[i+2] まで
+    if (d2 < STEP_RUN * s[2] && i + 3 < n && f[i + 3]) { const x = dir(v[i + 2], v[i + 3]); if (x[2] && Math.abs(x[0] * w[0] + x[1] * w[1]) < 0.9) { q1 = v[i + 2]; k = 3; } }
+    // 前側も同じ（手前 v[i-2] が守る点で、まだ斜めに使っていず、そこから横へ来る時は、斜めを角 v[i-1] から）
+    if (d1 < STEP_RUN * s[2] && i - 2 >= 0 && f[i - 2] && !used[i - 2]) { const x = dir(v[i - 2], v[i - 1]); if (x[2] && Math.abs(x[0] * u[0] + x[1] * u[1]) < 0.9) { q0 = v[i - 1]; a = i - 1; k += 1; } }
+    rep.set(a, { k, q: [q0, q1] });
+    for (let j = a; j < a + k; j++) used[j] = true;
   }
   if (!rep.size) return { p: v, f };
   const o       = [], of            = [];
   for (let i = 0; i < n; i++) {
     const r = rep.get(i);
-    if (r) { o.push(r[0], r[1]); of.push(false, false); i++; continue; }
+    if (r) { o.push(...r.q); of.push(false, false); i += r.k - 1; continue; }
     o.push(v[i]); of.push(f[i]);
   }
   return { p: o, f: of };

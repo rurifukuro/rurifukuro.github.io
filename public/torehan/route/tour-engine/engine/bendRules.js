@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/bendRules.ts sha1=8cf7d6b5b8601a0b7e8d1254f867ef1010088b15
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/bendRules.ts sha1=669d7a21730543833c0b0a742ffac771c8a0e56a
 /** route/bendRules.ts — 描く線の「意味のない折れ」の判定（Rev1117・要望G 段差の赤）
  *
  *  ここが判定の 1 か所＝検査（scripts/check-route-bends.mjs）と道の選び方（router.ts の leg・試算3）が同じものを使う。
@@ -58,7 +58,8 @@ export function segs(p      , A      )        {
 }
 
                                                              
-                                                                        
+/** end＝段差（step）の線の終わりの点（検査 check-route-bends が「段差が直す前の道の上に在るか」を見る・L01）。 */
+                                                                                  
 /** 折れの分類。g＝'b'（赤）／'a'（守る点につながる＝数えるだけ）。 */
 export function classify(p      , A      )         {
   const s = segs(p, A), out         = [], used = new Set        ();
@@ -84,15 +85,16 @@ export function classify(p      , A      )         {
     out.push({ k: 'bump', g: att(i, i + 2) ? 'a' : 'b', at: s[i].a, len: s[i].l + s[i + 1].l + s[i + 2].l });
     used.add(i); used.add(i + 2);
   }
-  for (let i = 1; i + 1 < s.length; i++) if (!used.has(i) && step(i)) out.push({ k: 'step', g: att(i, i) ? 'a' : 'b', at: s[i].a, len: s[i].l });
+  for (let i = 1; i + 1 < s.length; i++) if (!used.has(i) && step(i)) out.push({ k: 'step', g: att(i, i) ? 'a' : 'b', at: s[i].a, end: s[i].b, len: s[i].l });
   return out;
 }
 /** 帯: step／bump は長さで <3 と 3-15 に分ける（描く線の仕上げ ア-3 が直すのは <3 だけ）。 */
 export const band = (x      ) => (x.k === 'step' || x.k === 'bump' ? `${x.k}${x.len < BAND_M ? '<3' : '3-15'}` : x.k);
 
 /** 1 本の leg の赤（g='b' の折れ＋守る点の消失 lost）。polys＝ルート画面の線・over＝配置図の線（どちらも描く線そのもの）。
+ *  each の 3 つ目＝その折れが在る線（階を見る。lost の時は無い）。
  *  返り値＝赤の帯ごとの数（例 { 'step3-15': 2, lost: 1 }）。検査と router の試算3 が同じ数え方を使う。 */
-export function redBands(A      , polys               , over               , each                                                                          )                         {
+export function redBands                       (A      , polys     , over     , each                                                                                 )                         {
   const n                         = {};
   const drawn = polys.flatMap((r) => r.p);
   for (const q of A) if (!nearAny(drawn, q)) { n.lost = (n.lost ?? 0) + 1; each?.({ k: 'lost', g: 'b', at: q, len: null }, 'lost'); }
@@ -101,7 +103,7 @@ export function redBands(A      , polys               , over               , eac
     for (const r of set) for (const x of classify(r.p, A2)) {
       const k = band(x);
       if (x.g === 'b') n[k] = (n[k] ?? 0) + 1;
-      each?.(x, k);
+      each?.(x, k, r);
     }
   }
   return n;

@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/westSouthEarly.ts sha1=cb82e1c67c1abe5eb7ec99778b67dff2a0e3789b
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/westSouthEarly.ts sha1=a6630d68dbb4cb06093006393570a3ed7d72c718
 /** route/westSouthEarly.ts — 西南の出発点 2 つ（Rev1057 要望F・Rev1063 で線を館内マップに合わせた・Rev1082 要望G で広場から・Rev1089 で 2 行に分けた）
  *
  *  Rev1089（ユーザー 2026-11-30「一度OK」・とれはんっ！7 経由）: 西南の出発点を「アーリー」と「午前・午後」の 2 行に分けた。
@@ -69,6 +69,8 @@ export const FLOOR_TAG_H_PX = 15;
                                   
                        
              
+                                                                                 
+                   
   
 
 /** 札と指す点のあいだ（画面の px）。この範囲で箱を置く。 */
@@ -133,8 +135,9 @@ export function placeFloorTags(ats      , unit        , S          , opt        
   return out;
 }
 
-/** 札どうしがぶつかるか（箱の重なり＝余白 m 込み・引き出し線が別の札の箱を通る）。pre は先に置いた札（動かさない）。 */
-function tagsCollide(out             , pre             , m        )          {
+/** 札どうしがぶつかるか（箱の重なり＝余白 m 込み・引き出し線が別の札の箱を通る）。pre は先に置いた札（動かさない）。
+ *  2026-12-08: floorTags.placeRouteTags（階の札とブリッジの札の置き直し）も使う。 */
+export function tagsCollide(out             , pre             , m        )          {
   const all = [...pre, ...out];
   for (let i = pre.length; i < all.length; i++) {
     const b = all[i].box, g         = { x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m };
@@ -151,8 +154,9 @@ export function tagScore(box        , lead          , S          , placed       
   const g         = { x: box.x - m, y: box.y - m, w: box.w + 2 * m, h: box.h + 2 * m };
   const A = box.w * box.h;
   let s = 0;
-  // 地図の外
+  // 地図の外（少しでも出たら 1e6 を足す＝割合だけだと、ほんの少しはみ出す所がほかの札に重なる所より軽くなる・2026-12-08）
   s += 1e6 * (1 - overlapArea(box, S.vb) / A);
+  if (box.x < S.vb.x || box.y < S.vb.y || box.x + box.w > S.vb.x + S.vb.w || box.y + box.h > S.vb.y + S.vb.h) s += 1e6;
   // 赤い線: 箱に入る長さ・引き出し線が横切る・なぞる（点のそば 4 px は数えない＝点は ① の線の上）
   const [a, b] = lead, L = Math.hypot(b[0] - a[0], b[1] - a[1]), near = 2 * unit;
   const lx0 = Math.min(a[0], b[0]) - near, lx1 = Math.max(a[0], b[0]) + near, ly0 = Math.min(a[1], b[1]) - near, ly1 = Math.max(a[1], b[1]) + near;
@@ -175,6 +179,8 @@ export function tagScore(box        , lead          , S          , placed       
     s += 1e3 * (overlapArea(g, o.box) / A);
     if (segHitsBox(o.lead[0], o.lead[1], g) || segHitsBox(a, b, o.box)) s += 1e3;
   }
+  // 札の上に描く物（道路の札）＝ほかの札と同じ重さ
+  for (const r of S.avoid ?? []) s += 1e3 * (overlapArea(g, r) / A);
   // ホール（中の空き地は軽く、左上の館の名前＝小地図の文字の所は赤い線と同じ重さで避ける）
   for (const r of S.halls) {
     const R         = { x: Math.min(r[0], r[2]), y: Math.min(r[1], r[3]), w: Math.abs(r[2] - r[0]), h: Math.abs(r[3] - r[1]) };

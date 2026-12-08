@@ -75,7 +75,7 @@ export const EVENTS = [
       "東2": "ア",
       "東1": "ア"
     },
-    "deskSha1": "5ee2ce63e7345709f143f3d735bdb4f11d056a92"
+    "deskSha1": "4a0842e7e849a62f4be68063280c63b1272847d2"
   }
 ];
 

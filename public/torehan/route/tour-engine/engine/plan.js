@@ -1,16 +1,16 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/plan.ts sha1=696008b2f3559bcfbc7f96e9c2d4f1c8ed8fe029
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/plan.ts sha1=f1f0d2db0ae643f144a586a80fbfe98943d29379
 /** route/plan.ts — 巡回ルートの組み立て（Rev1012）
  *
  *  設計書 §8-D・§9 の 11〜26 とモック ㉑〜㉖：
- *   ・欲張り（全部回る）: (b) 全部を最短（既定） / (a) ★を先に → 残り
+ *   ・欲張り（全部回る）: (b) 全部まとめて（既定） / (a) ★を先に → 残り
  *   ・厳選（★＋通り道から 30 m）: ★だけを最短に並べ、★の道から 30 m 以内の★以外を、いちばん安い位置へ差し込む
  *   ・回る時間（目安）＝歩く（分速 80〜60 m）＋並ぶ・買う（壁 20 分・島 5 分・シャッター前 40 分）。10 分単位で四捨五入
- *   ・手で並べた順＝自動の最短より何 m 長いか
- *   ・スキップ: トグル オフ＝順番はそのまま／オン＝今いる所から残りを最短に（スキップした所は下へ）
+ *   ・手で並べた順＝自動の順より何 m 長いか
+ *   ・スキップ: トグル オフ＝順番はそのまま／オン＝今いる所から残りを自動の順に（スキップした所は下へ）
  *  画面の文言は i18n（ここは数だけを返す）。
  */
 import {                                                    buildGraph } from './network.js';
-import {                                                      addDesks, distanceRows, leg, polylines } from './router.js';
+import {                                                      addDesks, distanceRows, leg, legCost, polylines } from './router.js';
 import { eastQueueStart } from './eastQueue.js';
 import { westSouthEarlyStart, westSouthGeneralStart } from './westSouthEarly.js';
 import { deskFor } from './desks.js';
@@ -38,6 +38,9 @@ import {              cheapestInsert, orderLength, solveOrder } from './tour.js'
                                  
                         
             
+                                                                                              
+                                                                                     
+             
                                        
                        
                                                                                        
@@ -97,15 +100,15 @@ export function prepare(D                  , W              , stops             
     want.splice(bad, 1);
   }
   if (!DG3) {
-    const { M, rows } = distanceRows(DG2);
-    return { DG: DG2, stops: ok, unplaced, M, rows };
+    const { M, C, rows } = distanceRows(DG2);
+    return { DG: DG2, stops: ok, unplaced, M, C, rows };
   }
-  const G3 = DG3, n = ok.length, { M, rows } = distanceRows(G3);
-  const out           = { DG: G3, stops: ok, unplaced, M, rows };
+  const G3 = DG3, n = ok.length, { M, C, rows } = distanceRows(G3);
+  const out           = { DG: G3, stops: ok, unplaced, M, C, rows };
   want.forEach((w, k) => {
     const q = n + k;
     rows.push(() => {
-      for (let j = 0; j < n; j++) { const L = leg(G3, q, j); M[q][j] = L ? L.len : Infinity; }
+      for (let j = 0; j < n; j++) { const L = leg(G3, q, j); M[q][j] = L ? L.len : Infinity; C[q][j] = L ? legCost(L) : Infinity; }
     });
     out[w.key] = q;
   });
@@ -119,17 +122,20 @@ export function prepareSync(D                  , W              , stops         
   return P;
 }
 
+/** L15: 並べる時に使う表＝費用 C（混雑回避オンの時は倍率込み）。無い時は M。 */
+export const orderMatrix = (P                           )         => P.C ?? P.M;
+
                                              
 const range = (n        ) => Array.from({ length: n }, (_, i) => i);
 
 /** 欲張り（全部回る）。start＝今いる所の stop 番号（無ければ決めない）。 */
 export function greedyOrder(P          , mode            , start         )           {
-  const all = range(P.stops.length).filter((i) => i !== start);
-  if (mode === 'all') return solveOrder(P.M, all, start);
+  const all = range(P.stops.length).filter((i) => i !== start), X = orderMatrix(P);
+  if (mode === 'all') return solveOrder(X, all, start);
   const star = all.filter((i) => P.stops[i].star), rest = all.filter((i) => !P.stops[i].star);
-  const a = solveOrder(P.M, star, start);
+  const a = solveOrder(X, star, start);
   const from = a.length ? a[a.length - 1] : start;
-  return a.concat(solveOrder(P.M, rest, from));
+  return a.concat(solveOrder(X, rest, from));
 }
 
 /** 厳選の「通り道から」の距離（m）。 */
@@ -154,7 +160,8 @@ export function pickOrder(P          , start         , nearM = PICK_NEAR_M)     
   const all = range(P.stops.length).filter((i) => i !== start);
   const star = all.filter((i) => P.stops[i].star);
   if (!star.length) return [];
-  let order = solveOrder(P.M, star, start);
+  const X = orderMatrix(P);
+  let order = solveOrder(X, star, start);
   const lines         = routeLegs(P, order, start).flatMap((L) => polylines(L).map((q) => q.p));
   if (!lines.length) {
     const d = P.DG.desks[order[0]];
@@ -169,16 +176,27 @@ export function pickOrder(P          , start         , nearM = PICK_NEAR_M)     
     if (m <= nearM) cand.push({ i, d: m });
   }
   cand.sort((a, b) => a.d - b.d || a.i - b.i);
-  for (const c of cand) order = cheapestInsert(P.M, order, c.i, start);
+  for (const c of cand) order = cheapestInsert(X, order, c.i, start);
   return order;
 }
 
 /** 並びの歩く長さ（m）。 */
 export const walkLength = (P          , order          , start         ) => orderLength(P.M, order, start);
 
-/** 手で並べた順が、自動の最短より何 m 長いか（0 未満は 0）。 */
+/** 手で並べた順が、自動の順より何 m 長いか（0 未満は 0）。 */
 export function manualExtra(P          , manual          , auto          , start         )         {
   return Math.max(0, Math.round(walkLength(P, manual, start) - walkLength(P, auto, start)));
+}
+
+/**
+ * 手で並べた順と自動の順の差（m・符号つき）。正＝手の順が長い・負＝手の順が短い（回避オンで並びを費用 C で決めた時に起きる）。
+ * 丸めは長い側と短い側で同じ＝差の大きさを四捨五入してから符号を戻す（+10.5→11・−10.5→−11）。丸めて 0 なら 0（−0 にしない）。
+ * 長い側は manualExtra と同じ値（0a755d67・テイトさん「短いと出す」）。
+ */
+export function manualDiff(P          , manual          , auto          , start         )         {
+  const d = walkLength(P, manual, start) - walkLength(P, auto, start);
+  const r = Math.round(Math.abs(d));
+  return r === 0 ? 0 : d < 0 ? -r : r;
 }
 
 /* ── 回る時間（目安） ── */
@@ -243,10 +261,11 @@ export function afterSkip(P          , order          , cur        , skipped    
     ? (preTodo.length ? preTodo[preTodo.length - 1] : lastVisited)
     : (pre.length ? pre[pre.length - 1] : fromHint);
   let re          ;
+  const X = orderMatrix(P);
   if (starFirst) {
-    const a = solveOrder(P.M, tail.filter((i) => P.stops[i].star), from);
-    re = a.concat(solveOrder(P.M, tail.filter((i) => !P.stops[i].star), a.length ? a[a.length - 1] : from));
-  } else re = solveOrder(P.M, tail, from);
+    const a = solveOrder(X, tail.filter((i) => P.stops[i].star), from);
+    re = a.concat(solveOrder(X, tail.filter((i) => !P.stops[i].star), a.length ? a[a.length - 1] : from));
+  } else re = solveOrder(X, tail, from);
   const sk = order.filter((i) => skipped.has(i));
   return { order: head.concat(tailDone, re, sk), reordered: re.length };
 }

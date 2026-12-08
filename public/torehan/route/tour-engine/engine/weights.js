@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/weights.ts sha1=76387a8b60f0f6fd7c187501d0a8c54d6fb3a0ef
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/weights.ts sha1=de2287922d91a9cf53274ee47614db780ed1635c
 /** route/weights.ts — ルート用ファイル（docs/route_weights）の形と、計算用の重みへの変換（Rev1012） */
                                               
 
@@ -13,6 +13,9 @@
                                                                        
                                                          
                                                                       
+                                                             
+                                                               
+                                                     
  
 
                                                                                                                         
@@ -52,4 +55,9 @@ function toPicked(file                  , isDefault         )                {
     },
     transit: Object.fromEntries(file.transit_exceptions.map((t) => [t.hall, t.via])),
   };
+}
+
+/** L08: 選んだファイルの避けるジャンル（表示名）。呼ぶ側が loadRouteCongestionInput（src/services/routeCongestionInput.ts）へ渡す。 */
+export function avoidGenreLabels(p                      )           {
+  return (p?.file.avoid_genres ?? []).map((a) => a.label);
 }

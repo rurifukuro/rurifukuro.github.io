@@ -70,6 +70,23 @@ function extractApp(dest) {
   return { files: ls.length, genSha1: sha1(fs.readFileSync(path.join(dest, MAP_GEN))) };
 }
 
+/** C-8: アプリの地図の生成器は、訳を持つ回（labelKey）の回名を空で書き出す。同じ版のアプリの日本語の訳を入れる（地図の中身は触らない）。 */
+function fillEventLabels(work, mapsTmp) {
+  const f = path.join(mapsTmp, 'index.json');
+  const idx = JSON.parse(fs.readFileSync(f, 'utf8'));
+  const empty = idx.events.filter((e) => !e.label);
+  if (!empty.length) return;
+  const types = fs.readFileSync(path.join(work, 'src', 'types', 'index.ts'), 'utf8');
+  const strings = JSON.parse(fs.readFileSync(path.join(work, 'src', 'i18n', 'strings.json'), 'utf8'));
+  for (const e of empty) {
+    const m = types.match(new RegExp("id: '" + e.id + "',[^}\n]*labelKey: '([^']+)'"));
+    const ja = m && strings[m[1]] && strings[m[1]].ja;
+    if (!ja) die(`回名が引けません: ${e.id}`);
+    e.label = ja;
+  }
+  fs.writeFileSync(f, JSON.stringify(idx));
+}
+
 const listFiles = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => fs.statSync(path.join(dir, f)).isFile()).sort() : []);
 
 /** <to>/maps・<to>/tour-engine・<to>/SOURCE.json を作る。 */
@@ -83,6 +100,7 @@ function build(to) {
     } catch (e) { die('アプリの地図の生成器が止まりました: ' + String(e.stderr || e.message).slice(0, 400)); }
     const made = listFiles(mapsTmp);
     if (!made.includes('index.json')) die('地図の生成器が index.json を書きませんでした');
+    fillEventLabels(work, mapsTmp);
     const mapsDir = path.join(to, 'maps');
     fs.mkdirSync(mapsDir, { recursive: true });
     for (const f of listFiles(mapsDir)) if (f.endsWith('.json') && !made.includes(f)) fs.rmSync(path.join(mapsDir, f));

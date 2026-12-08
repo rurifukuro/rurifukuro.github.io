@@ -804,6 +804,11 @@
     if (cur) lines.push(cur);
     return lines;
   }
+  /* 自動ルートの進む向きの矢印（sheet-venue.js が読めるまでは線だけ。読めたら描き直す） */
+  function routeArrows(g, marks, px) {
+    if (window.SheetVenue) window.SheetVenue.markArrows(g, marks, px);
+  }
+  window.addEventListener('sheetvenue', function () { draw(); }, { once: true });
   function drawMark(g, m) {
     var d = m.d, w = m.w;
     g.strokeStyle = m.c; g.fillStyle = m.c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash([]);
@@ -842,6 +847,7 @@
     paintMap(ctx, m, view.s);
     var r = curRoute();
     if (r) r.marks.forEach(function (mk) { drawMark(ctx, mk); });
+    if (r) routeArrows(ctx, r.marks, function (n) { return n / view.s; });
     curPens().forEach(function (mk) { drawMark(ctx, mk); });
     if (draft) drawMark(ctx, draft);
     var st = plan && effectiveStart(m);
@@ -1556,6 +1562,7 @@
     g.setTransform(sc, 0, 0, sc, 0, 0);
     paintMap(g, m, sc, { label: '#1b2438' });
     if (r) r.marks.forEach(function (mk) { drawMark(g, mk); });
+    if (r) routeArrows(g, r.marks, function (n) { return n * Math.max(m.w, m.h) / 756; });
     (pens || []).forEach(function (mk) { drawMark(g, mk); });
     return c.toDataURL(type || 'image/png', quality); // PDF は JPEG（白地なので透明は要らない）
   }

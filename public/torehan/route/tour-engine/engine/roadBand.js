@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/roadBand.ts sha1=e32eca406a99db550f1acba99bbd6968b3541676
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/roadBand.ts sha1=10770f41d5aefff3803e6c7915fb46b4376ce3d1
 /** route/roadBand.ts — 「ホール間の移動ルート」の灰色の帯（Rev1073・モック 2）
  *
  *  設計書（_assistant_images/bigsite_route/施設・Web版・PDF・アプリ取込_設計書_Claude案.md 334 行）の ✅(a)＝太い灰色の帯。
@@ -10,7 +10,8 @@
  */
                                                 
 import { projectPoint,                     } from './hallProjection.js';
-import { EARLY_INDOOR_WALK, EARLY_ROOF_WALK } from './westSouthEarly.js';
+import { EARLY_INDOOR_WALK, EARLY_ROOF_WALK,             } from './westSouthEarly.js';
+import { pointAlong } from './floorTags.js';
 
 /** 帯の色（ライトもダークも同じ）。 */
 export const ROAD_COLOR = '#94A3B8';
@@ -43,12 +44,36 @@ export const STREET_STYLE = {
   /** 札を置く位置（道路の線の長さの割合）。 */
   labelAt: 0.5,
 }         ;
-/** 出典の表記（ODbL）。6 言語とも同じ文字（訳さない＝2026-11-28 決定）。押せない文字だけ（BN14）。地図の右下に出す。 */
+/** 出典の表記（ODbL）。6 言語とも同じ文字（訳さない＝2026-11-28 決定）。押せない文字だけ（BN14）。2026-12-07 から地図の上には出さない（OsmAttribution と一緒に残すだけ・出典は情報タブの MapDataCredit）。 */
 export const OSM_ATTRIBUTION = '© OpenStreetMap';
 /** 出典の表記の見た目（モック mock_osm_1／mock_osm_3 の .osm）。 */
 export const OSM_ATTRIBUTION_STYLE = {
   fontPx: 9.5, color: '#4B5563', bg: 'rgba(255,255,255,0.78)', padH: 4, padV: 2, radius: 3,
 }         ;
+
+/** 文字の幅の見積もり（画面の px）。全角は 1 字、それ以外は 0.62 字（StreetLabel の式）。 */
+function textWPx(text        , fontPx        )         {
+  return [...text].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e7f ? 1 : 0.62), 0) * fontPx;
+}
+/** 「道路」の札の大きさ（画面の px・[幅, 高さ]）。幅は文字から（「道路」で 28 px＝モックの値。訳の長い言語は広げる）。 */
+export function streetLabelSizePx(text        )                   {
+  const L = STREET_STYLE.label;
+  return [Math.max(L.w, textWPx(text, L.fontPx) + 10), L.h];
+}
+/** 「道路」の札が占める所（小地図の座標＝m）。札は道路の向きに回すので、回した四角を囲む外枠で返す。
+ *  階の札・北コンコース／ブリッジの札はこれを避ける（TagScene.avoid）。unit＝画面の 1 px が何 m か。 */
+export function streetLabelBoxes(streets               , unit        , text        )           {
+  const [wp, hp] = streetLabelSizePx(text);
+  const out           = [];
+  for (const s of streets) {
+    const pa = pointAlong(s.pts, STREET_STYLE.labelAt);
+    if (!pa) continue;
+    const t = (pa.deg * Math.PI) / 180, c = Math.abs(Math.cos(t)), sn = Math.abs(Math.sin(t));
+    const w = (wp * c + hp * sn) * unit, h = (wp * sn + hp * c) * unit;
+    out.push({ x: pa.at[0] - w / 2, y: pa.at[1] - h / 2, w, h });
+  }
+  return out;
+}
 
 /** 帯の道のり（通路網のメートル）。館の外の道（paths の outside）・ギャラリアとアトリウム（net.layers の `c:`）・歩く線（net.walk）。
  *  アーリー入場の ①②（屋上・屋内の 2F）の 2 本は いつも入れない（Rev1081: サークルのルートに使わない＝アーリー入場の日も出さない）。

@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/floorTags.ts sha1=6ff1b70e48aa887c7d5662bced7f220029bba02a
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/floorTags.ts sha1=120aab8ec886083cd344e0c9dbbe4dccbd4d3be5
 /**
  * floorTags — 会場の小地図（RoutePlanModal）で、ルートの線の階が変わる所に置く札と、通る 2F の通路の名前の札。
  * Rev1072（モック 1・✅ 2026-11-28 ユーザー「この形で OK」）。
@@ -40,7 +40,7 @@
  */
                                             
                                     
-import { placeFloorTags,                               } from './westSouthEarly.js';
+import { placeFloorTags, tagsCollide,                               } from './westSouthEarly.js';
 
                            
 
@@ -174,4 +174,21 @@ export function skywalkTagsShown(labels                )                 {
 export function placeSkywalkTags(shown                , texts          , unit        , S          , placed             )              {
   if (!shown.length) return [];
   return placeFloorTags(shown.map((s) => s.at), unit, S, { sizes: texts.map(skywalkTagSizePx), placed });
+}
+
+/** 2026-12-08（テイトさん「道路の札がブリッジの札と重なってるね」の直し）: 階の札と北コンコース・ブリッジの札をまとめて置く。
+ *  1 回目＝今までと同じ（階の札を置いて、ブリッジの札はその階の札を避けて置く）。
+ *  ブリッジの札が階の札とぶつかった時だけ（tagsCollide）、階の札をブリッジの札を避けて置き直し、ブリッジの札をその上で置き直す。
+ *  置き直しても札どうしがぶつかる時は 1 回目のまま。ぶつからない時は 1 回目をそのまま返す（今までと同じ置き場所）。
+ *  道路の札（S.avoid）で階の札の置き場所が動くと、ブリッジの札の置き場所が無くなる行程があった（西南の入場→東1・幅 320・英語）。
+ *  小地図（RoutePlanModal）・道案内（HallGuideView）・scripts/check-route-early-start.mjs／check-route-guide-tags.mjs が同じこの関数を使う。 */
+export function placeRouteTags(floorAts      , shown                , texts          , unit        , S          )                                           {
+  const floor = floorAts.length ? placeFloorTags(floorAts, unit, S) : [];
+  const sky = placeSkywalkTags(shown, texts, unit, S, floor);
+  const m = 3 * unit;
+  if (!floor.length || !sky.length || !tagsCollide(sky, floor, m)) return { floor, sky };
+  const floor2 = placeFloorTags(floorAts, unit, S, { placed: sky });
+  const sky2 = placeSkywalkTags(shown, texts, unit, S, floor2);
+  const ok = !tagsCollide(sky2, floor2, m) && (tagsCollide(floor, [], m) || !tagsCollide(floor2, [], m));
+  return ok ? { floor: floor2, sky: sky2 } : { floor, sky };
 }

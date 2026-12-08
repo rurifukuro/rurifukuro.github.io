@@ -88,6 +88,7 @@ const list = () => S.lists[S.ev.id] || (S.lists[S.ev.id] = []);
 
 // ── 表示の文字 ─────────────────────────────────────────────────────────
 /** 画面の配置（例 東5 ト-42a）。入力欄にそのまま戻しても読める形。 */
+function deskOf(c) { return c.hall + '|' + c.col + '|' + c.n; }
 function placeText(c) { return c.hall + ' ' + c.col + '-' + String(c.n).padStart(2, '0') + (c.suffix || ''); }
 const key = (c) => TC.cellText(c);
 function evName(ev) { return ev.type + ' ' + ev.label; }
@@ -224,8 +225,14 @@ function calc() {
   const ev = S.ev, day = S.day, net = S.net, sig = sigNow();
   // シャッター前の机＝その回の机ファイルの前の向きの種類が 'shutter'（アプリの RoutePlanModal の buildStops と同じ見方）。
   const face = net.face;
-  const stops = a.map((e, i) => ({ id: 'e' + i, hall: e.cell.hall, col: e.cell.col, n: e.cell.n, star: false, wall: ev.wallCol[e.cell.hall] === e.cell.col,
-    shutter: TC.faceKind(face, e.cell.hall, e.cell.col, e.cell.n) === 'shutter' }));
+  // 同じ机（館・列・番号が同じ a と b）は 1 か所にまとめる（アプリの buildStops と同じ見方）。desks[i]＝その机の一覧の位置。
+  const byDesk = new Map();
+  a.forEach((e, i) => { const k = deskOf(e.cell); if (!byDesk.has(k)) byDesk.set(k, []); byDesk.get(k).push(i); });
+  const desks = [...byDesk.values()];
+  const deskAt = (k) => { const e = a.find((x) => key(x.cell) === k); return e ? deskOf(e.cell) : ''; };
+  if (S.start && S.end && deskAt(S.start) === deskAt(S.end)) { showErr('出発と終わりは別のサークルにしてください。'); return; }
+  const stops = desks.map((g, i) => { const c = a[g[0]].cell; return { id: 'e' + i, hall: c.hall, col: c.col, n: c.n, star: false, wall: ev.wallCol[c.hall] === c.col,
+    shutter: TC.faceKind(face, c.hall, c.col, c.n) === 'shutter' }; });
   const W = weightsFor(ev.id, day);
   let P;
   try { P = prepare(net, W.weights, stops, W.transit, { edition: ev.id }); } catch (e) { showErr('計算できませんでした。ページを読み込み直してください。'); return; }
@@ -241,7 +248,7 @@ function calc() {
     $('tBar').style.width = (total ? Math.round(i / total * 100) : 100) + '%';
     if (i < total) { setTimeout(step, 0); return; }
     S.busy = null; $('tBusy').hidden = true;
-    finish(P, a, sig, ev);
+    finish(P, a, sig, ev, desks);
     renderList();
     // 答えが画面の外（スマホでは入力欄の下）にある時だけ、答えまで送る
     const c = $('tResCard'), top = c.getBoundingClientRect().top;
@@ -250,12 +257,12 @@ function calc() {
   setTimeout(step, 0);
 }
 
-function finish(P, a, sig, ev) {
-  const idx = P.stops.map((s) => Number(s.id.slice(1)));               // 置けた順 → 一覧の位置
-  const lost = P.unplaced.map((s) => Number(s.id.slice(1))).sort((x, y) => x - y);
-  const pos = (k) => { if (!k) return undefined; const j = idx.findIndex((t) => key(a[t].cell) === k); return j; };
+function finish(P, a, sig, ev, desks) {
+  const idx = P.stops.map((s) => Number(s.id.slice(1)));               // 置けた順 → 机の位置
+  const lost = P.unplaced.flatMap((s) => desks[Number(s.id.slice(1))]).sort((x, y) => x - y); // 一覧の位置
+  const pos = (k) => { if (!k) return undefined; const j = idx.findIndex((t) => desks[t].some((i) => key(a[i].cell) === k)); return j; };
   const st = pos(S.start), en = pos(S.end);
-  const base = { sig, ev, entries: a.slice(), lost, idx };
+  const base = { sig, ev, entries: a.slice(), lost, idx, desks };
   if (st === -1 || en === -1) { S.result = { ...base, ok: false, why: 'ends-lost' }; renderResult(); return; }
   if (idx.length < TC.MIN_STOPS) { S.result = { ...base, ok: false, why: 'few' }; renderResult(); return; }
   const r = TC.solveTour(idx.length, (x, y) => P.M[x][y], { start: st, end: en });
@@ -320,21 +327,24 @@ function renderResult() {
 
   const ol = el('ol', 'tord');
   r.order.forEach((j, k) => {
-    const e = R.entries[R.idx[j]];
+    const members = R.desks[R.idx[j]].map((i) => R.entries[i]);
     const li = el('li');
     const no = el('span', 'no' + (k === 0 && S.start ? ' st' : '') + (k === r.order.length - 1 && S.end ? ' en' : ''), String(k + 1));
     li.appendChild(no);
     const body = el('div', 'bd');
-    const line = el('div', 'ln');
-    line.appendChild(el('span', 'loc', placeText(e.cell)));
-    line.appendChild(el('span', 'nm' + (e.name ? '' : ' none'), e.name || '（名前なし）'));
+    let line;
+    for (const e of members) { // 同じ机の a と b は 1 つの番号の下に 1 行ずつ。札は最後の行に付ける
+      line = el('div', 'ln');
+      line.appendChild(el('span', 'loc', placeText(e.cell)));
+      line.appendChild(el('span', 'nm' + (e.name ? '' : ' none'), e.name || '（名前なし）'));
+      body.appendChild(line);
+    }
     // 札はアプリと同じ（シャッター前が先・シャッター前なら壁は出さない）。
     const kind = R.kinds && R.kinds[j];
     if (kind === 'shutter') line.appendChild(el('span', 'qb qsh', 'シャッター前 ' + QUEUE_MIN.shutter + ' 分'));
     else if (kind === 'wall') line.appendChild(el('span', 'qb qwl', '壁 ' + QUEUE_MIN.wall + ' 分'));
     if (k === 0 && S.start) line.appendChild(el('span', 'tag st', '出発'));
     if (k === r.order.length - 1 && S.end) line.appendChild(el('span', 'tag en', '終わり'));
-    body.appendChild(line);
     if (k < legs.length) body.appendChild(el('div', 'leg', '次まで 約 ' + fmtM(legs[k]) + ' m'));
     li.appendChild(body);
     ol.appendChild(li);

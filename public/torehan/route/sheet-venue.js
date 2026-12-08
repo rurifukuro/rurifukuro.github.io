@@ -113,6 +113,31 @@ function arrows(g, list, sz) {
     stroke(g, pts, '#FFFFFF', sz.stroke);
   }
 }
+/** Web の配置図に引いた自動ルート（書き込みの線）の上に、進む向きの矢印を描く（アプリと同じ置き方・大きさ）。
+    px(n)＝画面（紙）の n px が地図の何 px か。手書き（ペン）には付けない。番号の字の所は避ける。 */
+function markArrows(g, marks, px) {
+  const lines = [], avoid = [];
+  let color = RED;
+  for (const m of marks) {
+    if (m.t === 'p' && m.d.length >= 4) {
+      const p = [];
+      for (let i = 0; i + 1 < m.d.length; i += 2) p.push([m.d[i], m.d[i + 1]]);
+      lines.push(p); color = m.c;
+    } else if (m.t === 'x') {
+      const em = Array.from(String(m.v)).length * 0.6;
+      avoid.push({ x: m.d[0] + m.w * (em + 0.6) / 2, y: m.d[1] + m.w * 1.49 / 2, r: m.w * Math.max(em + 0.6, 1.49) / 2 });
+    }
+  }
+  if (!lines.length) return;
+  const sz = E.Arrows.routeArrowSizes(px);
+  g.save(); g.setLineDash([]); g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const a of E.Arrows.placeRouteArrows(lines, { spacing: sz.spacing, cornerClear: sz.cornerClear, extent: sz.extent, avoid, pad: sz.pad }).flat()) {
+    const pts = E.Arrows.chevronPoints(a, sz.half, sz.depth);
+    stroke(g, pts, color, sz.stroke + 2 * sz.halo);
+    stroke(g, pts, '#FFFFFF', sz.stroke);
+  }
+  g.restore();
+}
 function dot(g, x, y, r, fill) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); }
 function numCircle(g, x, y, r, n, star, fpx) {
   dot(g, x, y, r, star ? STAR : INK);
@@ -269,5 +294,5 @@ export function drawBlock(R, m, paintMap, o) {
 /** その配置図のうち、線と机を描ける館（館の変換が作れた館）。 */
 export function drawableHalls(net, m) { return projectionsFor(net, m).map((h) => h.hall); }
 
-window.SheetVenue = { hasEvent, dayRoute, drawVenue, drawBlock, venueBox, drawableHalls };
+window.SheetVenue = { hasEvent, dayRoute, drawVenue, drawBlock, venueBox, drawableHalls, markArrows };
 window.dispatchEvent(new Event('sheetvenue'));

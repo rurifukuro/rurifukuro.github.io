@@ -1,8 +1,8 @@
 {
   "what": "Web 版の地図ルート（maps）と巡回ルート（tour-engine）が読むアプリのデータの写し。手で直さない＝scripts/gen-route-data.mjs の生成物",
   "app_branch": "try/m-e10n",
-  "app_commit": "75e3b746702faecc26b30efc0472a7f819639faf",
-  "app_commit_date": "2026-12-07T01:37:31+09:00",
+  "app_commit": "fce7da43798637984ab33eb6584f50df720065b5",
+  "app_commit_date": "2026-12-08T15:19:35+09:00",
   "map_generator": {
     "path": "scripts/gen-route-map-data.cjs",
     "sha1": "0606e809d3b7f2906853a3c42317d9552220a83e"
@@ -30,21 +30,25 @@
     "4fcfd3102fa4.json": "8f2d830bf01973b8e6bde82807a7883e6f416113",
     "5cca34b703c4.json": "5ecbeec7e50ed3a79084ff80291adbc94ff048e9",
     "5de0f8b2a0d3.json": "727de085b2ac7d4a5e94b5ac56b53441ed1543c8",
+    "6066bbaa1654.json": "c7a708996572c90709abafd8f52cc34c5d67f390",
+    "6490304ffa80.json": "eb6d3e256d1a7d89d1762b7fa6fc63376f6fa73e",
     "6ea5ad9bbfdc.json": "cd0d484b57f668f9ac9f46cd017d258e1a933deb",
     "73ba765133f9.json": "5fded19fb6add7cafb2d6afbe63f5ad96698efc7",
     "775c147efec4.json": "21855e96447f90f5d3d234faa9d061b5331e8d5a",
     "8cec368e1b3e.json": "276e7a3d92dbef06d7578b557766a15833b7c4e8",
+    "903dbff98029.json": "2f9c3e1c168cf891e4f8ac76150b1494b6adc7aa",
     "91b8a0b945be.json": "2529ea0aa2e0a35b7eefdd9b844148ad6dda046a",
     "a8ea295fea6b.json": "9b11e77899b8055462a5dc5942f33992ce3ab50e",
     "abb39efbdf62.json": "2dd8c1d74c04c2a9b833a5d1943ba87b14e6f1ad",
     "b5762d7719e5.json": "93de12718588a99f6346a470a912b904c081448d",
     "ba5c3b0872f6.json": "49e1c21081de259ee5c6781a3b5ee3e6d33d7ea0",
+    "c3ac4f13fb6a.json": "addf7331b84aefba6b7d140c90af166f28e13de0",
     "c8e8fbae80a3.json": "f452f9c6b0886eae405416cc51bc1ecf0f941022",
     "e1d0eb7e6037.json": "1ca2288899ec9e8396631598e85498cc28cea76a",
     "e88b6cebce59.json": "85e1e35f59ae533a0720a6101269b8d9ae755ab6",
     "f53998bbf174.json": "3db7e26c615cc1014781870818548032dacedb3d",
     "f8200a913779.json": "8f7471d896997da78dd2b0abce701723973ff032",
-    "index.json": "82f7ff14aa251802211bae5cac5ea3700042959b"
+    "index.json": "4760dd2b148f2a23405069d2c417a6301ac9c504"
   },
   "tour_engine": "tour-engine/SOURCE.json"
 }

@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/network.ts sha1=813da57c52415044b9ad5f85fab760edd52b0e40
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/network.ts sha1=ef2e7a33f2e74ad6af2fa8be6d7715068aef9a71
 /** route/network.ts — 巡回ルートの通路網（グラフ）を作る（Rev1012・コミケ回のビッグサイト）
  *
  *  正典＝`_assistant_images/bigsite_route/部品/real_template.html` の build(false)（モック ㉑〜㉖ の赤ルートと同じ計算）。
@@ -51,13 +51,22 @@
                                
                                                                                               
                                                                                              
-                                                                           
+                                                                                                    
+                                                                            
+                                                                                    
+                  
+                                                                                          
+                                                         
+                                                  
  
 export const NO_WEIGHTS               = { closures: [], oneway: [], weights: {} };
 
                                                                               
                        
                                                                                       
+                                                                 
+                                                                                
+             
                                         
                 
                                
@@ -65,6 +74,8 @@ export const NO_WEIGHTS               = { closures: [], oneway: [], weights: {} 
                                   
                                 
  
+/** L08: 辺の費用（道を選ぶ時の重み）。無ければ長さ。 */
+export const edgeCost = (e      ) => e.c ?? e.w;
                                                                         
                                                                                        
 /** 🔴 Rev1035（不明点 8(a)）: 通れないシャッター 1 枚ぶんの「外の入口」。
@@ -88,6 +99,8 @@ export const NO_WEIGHTS               = { closures: [], oneway: [], weights: {} 
                 
                                                                                           
                                                                                               
+                                                                                      
+                                  
  
 
 export const dist = (a                          , b                          ) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -163,13 +176,17 @@ export function buildGraph(D                  , W               = NO_WEIGHTS)   
   const mult = (ids          ) => ids.reduce((m, id) => m * (W.weights[id] ?? 1), 1);
   const oneway = new Map(W.oneway.map((o) => [o.id, o.dir]         ));
   // useOw=false＝一方通行を見ない（連絡路の端から館内・通路の線へつなぐ短い線。向きを付けると上り口へ入れなくなる＝Rev1052）
-  const ed = (a        , b        , kind          , lab        , floor = 1, pts              = null, ids           = [], useOw = true) => {
-    if (a === b) return;
-    if (ids.some((id) => closed.has(id))) return;
-    const w = (pts ? plen(pts) : dist(N[a], N[b])) * mult(ids);
+  // L08（§3-1）: w＝長さだけ。重み（mult）は費用 c にだけ掛ける（重みが 1 の線は c を持たない＝今までと同じ）。作った辺を返す（混雑回避の倍率を後で掛ける）。
+  const ed = (a        , b        , kind          , lab        , floor = 1, pts              = null, ids           = [], useOw = true)         => {
+    if (a === b) return [];
+    if (ids.some((id) => closed.has(id))) return [];
+    const w = pts ? plen(pts) : dist(N[a], N[b]), m = mult(ids);
+    const cc = m !== 1 ? { c: w * m } : {};
     const ow = useOw ? ids.map((id) => oneway.get(id)).find(Boolean) : undefined;
-    if (ow !== 'reverse') adj[a].push({ to: b, w, kind, lab, floor, pts, ids, fwd: true });
-    if (ow !== 'forward') adj[b].push({ to: a, w, kind, lab, floor, pts: pts ? pts.slice().reverse() : null, ids, fwd: false });
+    const made         = [];
+    if (ow !== 'reverse') { const e       = { to: b, w, kind, lab, floor, pts, ids, fwd: true, ...cc }; adj[a].push(e); made.push(e); }
+    if (ow !== 'forward') { const e       = { to: a, w, kind, lab, floor, pts: pts ? pts.slice().reverse() : null, ids, fwd: false, ...cc }; adj[b].push(e); made.push(e); }
+    return made;
   };
   let segs        = [];
   for (const [ly, list] of Object.entries(D.net.layers)) for (const ab of list) segs.push({ ly, ab, cut: [] });
@@ -343,21 +360,37 @@ export function buildGraph(D                  , W               = NO_WEIGHTS)   
     ed(a, b, 'walk', LINK_JA[k.id] || k.id, 2, wp, [k.id]);
   }
   const pieces                          = {};
+  const pe = new Map               ();
   for (const sg of segs) {
     const [A, B] = sg.ab, hz = A[1] === B[1], c = hz ? 0 : 1;
     const ps = [A, B, ...sg.cut].sort((p, q) => (p[c] - q[c]) * Math.sign(B[c] - A[c]));
     for (let i = 1; i < ps.length; i++) {
       const u = nd(ps[i - 1][0], ps[i - 1][1]), v = nd(ps[i][0], ps[i][1]);
       if (u === v) continue;
-      ed(u, v, layerKind(sg.ly), layerLab(sg.ly), 1, [ps[i - 1], ps[i]], sg.ly.startsWith('c:') ? [sg.ly.slice(2)] : []);
-      (pieces[sg.ly] = pieces[sg.ly] || []).push(sg.aisle ? { u, v, ab: [ps[i - 1], ps[i]], ly: sg.ly, aisle: true } : { u, v, ab: [ps[i - 1], ps[i]], ly: sg.ly });
+      const made = ed(u, v, layerKind(sg.ly), layerLab(sg.ly), 1, [ps[i - 1], ps[i]], sg.ly.startsWith('c:') ? [sg.ly.slice(2)] : []);
+      const pc        = sg.aisle ? { u, v, ab: [ps[i - 1], ps[i]], ly: sg.ly, aisle: true } : { u, v, ab: [ps[i - 1], ps[i]], ly: sg.ly };
+      (pieces[sg.ly] = pieces[sg.ly] || []).push(pc);
+      pe.set(pc, made);
     }
   }
   for (const [u, ly, pts, ids, useOw] of attach) {
     const F = pts[pts.length - 1];
     ed(u, nd(F[0], F[1]), layerKind(ly), layerLab(ly), 1, pts, ids, useOw);
   }
-  return { N, adj, pieces, groupOf, data: D, gates, rules: { closed, oneway } };
+  const G        = { N, adj, pieces, groupOf, data: D, gates, rules: { closed, oneway } };
+  // L08（§3-2・§3-3）: 避ける時だけ、通路の辺の費用に混雑回避の倍率を掛ける（長さ w は変えない）。
+  //   机へ入る最後の線（spur・つなぎ線）は Piece ではない＝掛からない。足の点で切った線は addDesks が G.pm から引き継ぐ。
+  if (W.avoid && W.congestion) {
+    const f = W.congestion(G), pm = new Map               ();
+    for (const [pc, made] of pe) {
+      const m = f(pc);
+      if (!(m > 1) || !Number.isFinite(m)) continue;
+      pm.set(pc, m);
+      for (const e of made) e.c = edgeCost(e) * m;
+    }
+    if (pm.size) G.pm = pm;
+  }
+  return G;
 }
 
 /* ── 壁を越えない検査（Rev1033・不明点 18＝K-O37 が 西2 の上の壁を越えていた） ── */
