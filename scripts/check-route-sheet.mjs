@@ -200,6 +200,7 @@ try {
           }
         });
         o.pastCol = r1(wc * PX); o.pastLine = r1(wl * PX);
+        o.cols = Array.prototype.map.call(sh.querySelectorAll('.lc'), function (lc) { return lc.querySelectorAll('.lr[data-no]').length; });
         sh.querySelectorAll('.lr[data-no]').forEach(function (x) { var v = x.getAttribute('data-no'); nos.push(v); if (o.first === null && v !== '') o.first = +v; o.rows++; });
       }
       if (kind === 'block') {
@@ -248,8 +249,23 @@ try {
     if (!orderBad(pg('東1 のサークル一覧', 1)).length || !orderBad(pg('東1 のルート', null)).length || orderBad(pg('東1 のルート', 1)).length || orderBad(pg('東1 のサークル一覧', null)).length)
       throw new Error('自己試験で塊の紙の見出しの判定が赤／緑を見分けませんでした＝この検査が壊れています');
   }
+  /* ⑩（2026-12-09・§19-6-3）：続きの紙の 2 段。塊の最後の続きの紙は左右の行の差が 1 まで（左が多い側）。途中の続きの紙は右の段が空でない */
+  const colBad = (pages) => {
+    const bad = [];
+    pages.forEach((p, i) => {
+      if (p.kind !== 'list' || !p.cols || p.cols.length !== 2) return;
+      const [l, r] = p.cols, last = !pages[i + 1] || pages[i + 1].kind !== 'list';
+      if (last ? (l - r > 1 || r > l) : !r) bad.push(`${i + 1} 枚目（${p.h1}）：⑩ 2 段の行が左 ${l}・右 ${r}`);
+    });
+    return bad;
+  };
+  {
+    const L = (cols) => ({ kind: 'list', h1: 'X の続き', cols });
+    if (!colBad([L([22, 0])]).length || !colBad([L([10, 12])]).length || !colBad([L([30, 0]), L([3, 2])]).length || colBad([L([11, 11])]).length || colBad([L([30, 30]), L([3, 2])]).length)
+      throw new Error('自己試験で ⑩（続きの紙の 2 段）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
+  }
   const rows = [];
-  let selfOk = 0, selfPdf = 0, selfSrc = 0;
+  let selfOk = 0, selfPdf = 0, selfSrc = 0, selfCols = 0;
   for (const M of MAPS) {
     for (const [n, routeOn] of CASES) {
       await cmd('Page.navigate', { url: BASE }); await sleep(800);
@@ -307,6 +323,12 @@ try {
                 tall.remove();
                 all.selfCol = Math.max.apply(null, t.map(p => p.pastCol));
               }
+              /* ⑩：最後の続きの紙の左の段の行を右へ寄せて測り直す（段が片寄る崩れ・1 行だけの紙でも崩れる向き） */
+              const lss = host.querySelectorAll('.sh.pdf .bd.ls');
+              if (lss.length) {
+                const cs = lss[lss.length - 1].querySelectorAll('.lc');
+                if (cs.length === 2) { cs[0].querySelectorAll('.lr[data-no]').forEach(x => cs[1].appendChild(x)); all.selfCols = measAll(host).pages; }
+              }
               /* ⑨：全部の紙の出どころの表記を消して測り直す（測った後・保存の絵はもう出来ている） */
               const ses = host.querySelectorAll('.sh .ft .src');
               if (ses.length) { ses.forEach(e => e.remove()); all.selfSrc = measAll(host).pages.map(p => p.src); }
@@ -344,6 +366,10 @@ try {
             if (!(A.selfSrc && A.selfSrc.length === P.length && A.selfSrc.every((x) => srcBad(x, SRC_DATE)))) throw new Error(`${tag}：自己試験で ⑨ が赤になりませんでした（出どころを消した PDF の紙）＝この検査の測りが壊れています`);
             selfPdf++;
             selfSrc++;
+            if (A.selfCols) {
+              if (!colBad(A.selfCols).length) throw new Error(`${tag}：自己試験で ⑩ が赤になりませんでした（最後の続きの紙の左の段を右へ寄せた紙）＝この検査の測りが壊れています`);
+              selfCols++;
+            }
             P.forEach((p, i) => {
               const w = `${i + 1} 枚目（${p.h1}）`;
               if (p.shOver > TOL_MM) bad.push(`${w}：紙の中身が紙の外へ ${p.shOver}mm 出ている`);
@@ -355,6 +381,7 @@ try {
             const nb = routeOn ? numBad(A.nos, n) : (A.nos.length !== n || A.nos.some((v) => v !== '') ? `ルート無しの一覧が ${A.nos.length} 行・番号のある行 ${A.nos.filter((v) => v !== '').length}（か所は ${n}）` : '');
             if (nb) bad.push(nb);
             orderBad(P).forEach((x) => bad.push(x));
+            colBad(P).forEach((x) => bad.push(x));
             pdfNote = `｜PDF ${P.length} 枚（${P.map((p) => p.kind === 'all' ? '全体' : p.kind === 'block' ? '図＋表' + p.rows : '表' + p.rows).join('・')}）`;
           }
           rows.push({ map: M.label, n, routeOn, pz, mode, ...r, bad });
@@ -365,7 +392,7 @@ try {
   }
   if (errs.length) throw new Error('ページでエラー：' + errs.slice(0, 3).join(' / '));
   const red = rows.filter((x) => x.bad.length);
-  console.log(`\ncheck:route-sheet ${rows.length} 組を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組とも通りました。`);
+  console.log(`\ncheck:route-sheet ${rows.length} 組を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組とも通りました。`);
   if (process.env.ROUTE_SHEET_JSON) fs.writeFileSync(process.env.ROUTE_SHEET_JSON, JSON.stringify(rows, null, 1));
   code = red.length ? 1 : 0;
 } catch (e) {

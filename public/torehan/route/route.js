@@ -1895,6 +1895,14 @@
           rows.shift(); placed++;
         }
       }
+      if (!first && !rows.length) {
+        /* 2026-12-09（§19-6-3）：塊の最後の続きの紙は、行を左右 2 段に振り分け直す（左が多い時は 1 行まで）。
+           順は今のまま＝左の上→下→右の上→下。左に入っていた行数より少ないので、はみ出さない */
+        var lrs = [];
+        cols.forEach(function (c) { Array.prototype.forEach.call(c.querySelectorAll('.lr[data-no]'), function (x) { lrs.push(x); }); });
+        var half = Math.ceil(lrs.length / 2);
+        lrs.forEach(function (x, k) { cols[k < half ? 0 : 1].appendChild(x); });
+      }
       pages.push({ node: p.node, img: mb ? mb.img : null, draw: first ? b.draw : null });
     }
     return { pages: pages, miss: miss };
