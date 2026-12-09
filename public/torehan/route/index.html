@@ -366,6 +366,9 @@
   .mtabs .tabs{margin:0}
   body.tourmode{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   main#tour{max-width:1200px}
+  /* まとめたタブ（12-09）：巡回ルートは地図の下の「回る順」。入れる所・一覧・見出しは地図側だけ */
+  #tour [hidden]{display:none!important}
+  main#tour{padding-top:0}
   .tlay{display:grid;grid-template-columns:400px minmax(0,1fr);gap:14px;align-items:start}
   @media (max-width:900px){.tlay{grid-template-columns:1fr}}
   #tour .card{padding:16px;margin-bottom:12px;display:block;cursor:default}
@@ -489,8 +492,7 @@
 <nav class="dbsw" id="dbSwitch" aria-label="サークルDB とルートの切り替え"><a href="/torehan/circle-db/">サークルDB</a><span aria-current="page">ルート</span></nav>
 <!-- ── 地図ルート｜巡回ルート（#tour） ── -->
 <div class="mtabs" id="modeTabs"><div class="tabs" role="tablist">
-  <button class="tab on" type="button" role="tab" data-mode="plan" aria-selected="true">地図ルート</button>
-  <button class="tab" type="button" role="tab" data-mode="tour" aria-selected="false">巡回ルート</button>
+  <button class="tab on" type="button" role="tab" data-mode="plan" aria-selected="true">ルート</button>
   <button class="tab" type="button" role="tab" data-mode="guide" aria-selected="false">ホール間の道案内</button>
 </div></div>
 
@@ -610,16 +612,16 @@
 <!-- ── 巡回ルート（tour.js）──
      入れた配置と名前はこの端末の中だけ。登録者数（人数・件数）は出さない（「絶対にルート上では表示しないこと」）。 -->
 <main id="tour" hidden>
-  <div class="ctl">
+  <div class="ctl" hidden>
     <h2 class="evhd" id="tEvHead"></h2>
     <div class="tabs" id="tDays" role="tablist"></div>
     <span class="sm" id="tLoad" hidden>会場のデータを読み込んでいます…</span>
   </div>
-  <p class="note">💡 回るサークルの配置を入れる → 出発と終わりを選ぶ（決めなくても可）→「回る順番を決める」。何か所でも入れられます。</p>
+  <p class="note" hidden>💡 回るサークルの配置を入れる → 出発と終わりを選ぶ（決めなくても可）→「回る順番を決める」。何か所でも入れられます。</p>
 
   <div class="tlay">
     <div class="tcol">
-      <div class="card">
+      <div class="card" hidden>
         <h3>回るサークルを入れる</h3>
         <label class="tl" for="tPlace">サークル配置</label>
         <input class="tin" id="tPlace" maxlength="40" autocomplete="off" spellcheck="false" placeholder="例：西2 れ-12">
@@ -631,14 +633,14 @@
         <p class="sm">入れた配置とサークル名は、この端末の中だけで使います。どこにも送りません。</p>
       </div>
 
-      <div class="card">
+      <div class="card" hidden>
         <h3 id="tCount">回るサークル 0 か所</h3>
         <ul class="tlist" id="tList"></ul>
         <p class="sm" id="tEmpty">まだ入っていません。上で配置を入れて「＋ 追加」を押してください。</p>
       </div>
 
       <div class="card">
-        <h3>出発と終わり</h3>
+        <h3>回る順（上の地図で入れたサークル）</h3>
         <div class="ends">
           <label for="tStart">出発</label><select class="tin" id="tStart"></select>
           <label for="tEnd">終わり</label><select class="tin" id="tEnd"></select>

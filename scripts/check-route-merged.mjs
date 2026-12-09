@@ -5,6 +5,8 @@
 //   ② 切り替えの 2 つの高さか幅が 48px 未満
 //   ③ PC（1280px）で、ページを下へ 600px 送ると左の地図（.mapbox）が画面の上から外れる（上端が 0 未満か 40px より下）
 //   ④ ページの読み込みで例外が出た
+//   ⑤ 上のタブに「巡回ルート」が残っている／1 つ目のタブが「ルート」でない（地図ルートと巡回ルートは 1 つ）
+//   ⑥ 地図で入れたサークル（この端末の保存に 3 か所）が、地図の下の「回る順」に 3 か所として出ない／「回る順番を決める」が押せない
 // ■ 自己試験：まとめたタブを入れる前の中身（git 10e44ed）を同じ測りで測って、赤になる事。ならなければ EXIT 2。
 // 使い方：node scripts/check-route-merged.mjs
 import path from 'node:path';
@@ -41,8 +43,19 @@ async function measure(pub) {
         if (t == null) bad.push('③ 地図（#plan .mapbox）が無い');
         else if (t < 0 || t > 40) bad.push('③ 下へ 600px 送ると地図の上端が ' + t + 'px（左の地図がそのままになっていない）');
       }
+      const tabs = await pg.evalJs(`[...document.querySelectorAll('#modeTabs .tab')].filter((b) => !b.hidden).map((b) => b.textContent.trim())`);
+      if (tabs.includes('巡回ルート') || tabs[0] !== 'ルート') bad.push('⑤ ' + w + 'px 上のタブが ' + tabs.join('｜'));
       for (const x of pg.errs) bad.push('④ 例外 ' + x);
     }
+    const plan = { v: 1, circles: [3, 15, 30].map((n, i) => ({ id: 'x' + i, day: 1, gk: '', hall: '東1', col: 'ア', spot: n, ab: 'a', name: '', star: i === 1, visited: false, notes: '' })), start: {}, back: false, pens: {}, routes: {}, updated: 1 };
+    const ev = await pg.evalJs(`(document.getElementById('evHead').textContent.match(/C[0-9]+/) || [''])[0]`);
+    await pg.open({ ['torehan.route.plan.v1:' + ev]: JSON.stringify(plan) }, 1280);
+    await new Promise((r) => setTimeout(r, 1500));
+    const t = await pg.evalJs(`(() => { const tr = document.getElementById('tour'), pl = document.getElementById('plan'), c = document.getElementById('tCount'), g = document.getElementById('tGo');
+      return { shown: !!tr && !tr.hidden && !pl.hidden, below: !!tr && tr.getBoundingClientRect().top >= pl.getBoundingClientRect().top + 100, cnt: c ? c.textContent : '', go: !!g && !g.disabled }; })()`);
+    if (!t.shown) bad.push('⑥ 地図の下に「回る順」（#tour）が出ていない');
+    else if (!t.below) bad.push('⑥ 「回る順」が地図の下にない');
+    if (!/3 か所/.test(t.cnt) || !t.go) bad.push('⑥ 地図で入れた 3 か所が回る順に入らない（' + t.cnt + '・押せる=' + t.go + '）');
   } finally { pg.close(); }
   return bad;
 }
@@ -56,6 +69,6 @@ try {
   if (!selfBad.length) { console.log('✖ 自己試験：入れる前の中身（' + BEFORE + '）でも赤になりませんでした＝この検査が壊れています'); code = 2; }
   else console.log('自己試験 OK：入れる前の中身（' + BEFORE + '）では ' + selfBad.length + ' 件の赤（例：' + selfBad[0] + '）');
   if (bad.length) { console.log('✖ ' + bad.length + ' 件'); for (const x of bad) console.log('  ' + x); if (!code) code = 1; }
-  else if (!code) console.log('OK：上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
+  else if (!code) console.log('OK：タブは「ルート」1 つ（地図の下に回る順・地図で入れた物がそのまま入る）・上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
 } catch (e) { console.log('✖ ' + (e && e.stack)); code = 1; }
 process.exit(code);

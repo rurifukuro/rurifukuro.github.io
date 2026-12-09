@@ -2304,6 +2304,19 @@
     renderTabs(); renderSide(); renderAcct(); buildToolbar();
     $('modeMsg').hidden = !S.picking;
     draw();
+    emitPlan();
+  }
+  /* まとめたタブ（12-09）：この日に入れたサークルを、地図の下の「回る順」（tour.js）へ渡す。1 つの一覧にする。 */
+  function emitPlan() {
+    if (!S.ev || !plan) return;
+    var d = {
+      ev: S.ev.id, day: S.day,
+      circles: plan.circles.filter(function (c) { return c.day === S.day && c.hall; }).map(function (c) {
+        return { place: c.hall + ' ' + c.col + '-' + String(c.spot).padStart(2, '0') + (c.ab || ''), name: c.name, star: !!c.star };
+      })
+    };
+    window.__routePlan = d;
+    window.dispatchEvent(new CustomEvent('torehan:plan', { detail: d }));
   }
 
   // ── 起動 ──────────────────────────────────────────────────────────────

@@ -31,15 +31,16 @@ const relay = params.has('share');
 if (relay) $('modeTabs').hidden = true;
 
 // §27（C-11）：3 つ目のタブ「ホール間の道案内」（#guide・guide.js）
-const modeOf = () => (location.hash === '#tour' ? 'tour' : location.hash === '#guide' ? 'guide' : 'plan');
+// まとめたタブ（12-09）：地図ルートと巡回ルートは 1 つの「ルート」。#tour は「ルート」を開く（前のリンクも生かす）。
+const modeOf = () => (location.hash === '#guide' ? 'guide' : 'plan');
 function showMode() {
   if (relay) return;
   const mode = modeOf();
-  $('tour').hidden = mode !== 'tour';
+  $('tour').hidden = mode !== 'plan';
   $('guide').hidden = mode !== 'guide';
   $('plan').hidden = mode !== 'plan';
   $('bar').hidden = mode !== 'plan';
-  document.body.classList.toggle('tourmode', mode !== 'plan');
+  document.body.classList.toggle('tourmode', mode === 'guide');
   for (const b of document.querySelectorAll('#modeTabs .tab')) {
     const on = b.dataset.mode === mode;
     b.classList.toggle('on', on);
@@ -145,7 +146,26 @@ async function setEvent(ev) {
   $('tLoad').hidden = true;
   if (!S.net) { showErr('この回の会場のデータを読み込めませんでした。ページを読み込み直してください。'); return; }
   $('tAdd').disabled = false;
+  if (window.__routePlan) syncFromPlan(window.__routePlan);
 }
+
+// まとめたタブ（12-09）：回るサークルは地図の上で入れた物（route.js）＝ここでは入れない。日も地図側に合わせる。
+function syncFromPlan(d) {
+  if (!d || !S.ev || d.ev !== S.ev.id || !S.net) return;
+  const net = S.net;
+  let a = [];
+  for (const c of d.circles) {
+    const r = TC.readEntry(c.place, c.name || '', { halls: S.ev.halls, hasCell: (x) => !!deskFor(net, x.hall, x.col, x.n) });
+    if (!r.ok) continue;
+    const ad = TC.addEntry(a, Object.assign({}, r.entry, { star: !!c.star }));
+    if (ad.ok) a = ad.list;
+  }
+  const same = JSON.stringify(a.map((e) => key(e.cell) + (e.star ? '*' : '') + (e.name || ''))) === JSON.stringify(list().map((e) => key(e.cell) + (e.star ? '*' : '') + (e.name || '')));
+  if (same && S.day === d.day) return;
+  S.day = d.day; S.lists[S.ev.id] = a;
+  save(); renderList(); renderResult();
+}
+window.addEventListener('torehan:plan', (e) => syncFromPlan(e.detail));
 
 // ── 入れる ───────────────────────────────────────────────────────────────
 function showErr(msg) { const e = $('tErr'); e.textContent = msg; e.hidden = false; }
