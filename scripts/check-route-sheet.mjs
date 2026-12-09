@@ -49,6 +49,8 @@
  *      途中の紙で右の段が空。自己試験＝最後の続きの紙・1 枚で終わる塊の紙の左の段の行を右へ寄せた紙で赤。
  *   ⑬（2026-12-09・§24）ルート無しの紙のどれかに「赤い線・白い矢印・番号＝・番号は・黄色の札」がある／会場全体の紙・塊の紙に丸の説明が無い。
  *      ルートを引いた紙では「赤い線＝ルート」が無い・丸の説明がある。自己試験＝ルート無しの塊の紙へ線の説明を足した紙で赤。
+ *      §25：ルート無しの紙に「ルート図・距離と時間・距離は」がある／会場全体の紙の「2 枚目から」が「地図とサークル一覧」でない
+ *      （ルートを引いた紙は「ルート図とサークル一覧」と距離の文がある）。自己試験＝ルート無しの会場全体の紙へ距離の文を足した紙で赤。
  *   ⑪（2026-12-09・§19-6-2）1 枚目（アプリの計算の回）の丸が、か所＞SheetVenue.VENUE_SMALL_OVER なら小さい丸＋注記（.vpin）、
  *      それ以下なら今までの丸＋注記無し、になっていない（ルート無しの紙は番号が無いので、小さい丸でも注記を出さない・§24）。自己試験＝注記を消した紙で赤。
  *   ⑫（2026-12-09・§19-6-4）画面の地図に描いた番号の丸（canvas.__pins）が重なったまま／もとから重ならない丸が動いた。
@@ -201,7 +203,8 @@ try {
       var o = { kind: kind, h1: sh.querySelector('h1').textContent, pz: (sh.querySelector('.ft .pz') || {}).textContent || '', src: (sh.querySelector('.ft .src') || {}).textContent || '',
         shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), pastCol: -99, pastLine: -99, pastBd: -99, rows: 0, first: null };
       var tx = sh.textContent; /* ⑬：紙に書いてある線・矢印・番号の説明 */
-      o.lg = { route: /赤い線|白い矢印|番号＝|番号は|黄色の札/.test(tx), red: tx.indexOf('赤い線＝ルート') >= 0, dot: tx.indexOf('丸＝登録したサークル') >= 0 };
+      o.lg = { route: /赤い線|白い矢印|番号＝|番号は|黄色の札|ルート図|距離と時間|距離は/.test(tx), red: tx.indexOf('赤い線＝ルート') >= 0, dot: tx.indexOf('丸＝登録したサークル') >= 0,
+        guide: tx.indexOf('ごとのルート図とサークル一覧') >= 0 ? 'route' : tx.indexOf('ごとの地図とサークル一覧') >= 0 ? 'map' : '', dist: /距離と時間は目安です|距離は地図上の線の長さです/.test(tx) };
       if (kind === 'list' || kind === 'block') {
         var wc = -Infinity, wl = -Infinity;
         sh.querySelectorAll('.lc').forEach(function (lc) {
@@ -328,11 +331,16 @@ try {
       if (p.kind === 'list') return;
       if (!routed && !p.lg.dot) bad.push(`${at} 丸の説明が無い`);
       if (routed && (!p.lg.red || p.lg.dot)) bad.push(`${at} ルートを引いた紙の凡例が違う`);
+      /* §25：会場全体の紙の「2 枚目から」と距離の文 */
+      if (p.kind === 'all' && p.lg.guide !== (routed ? 'route' : 'map')) bad.push(`${at} 「2 枚目から」の文が違う`);
+      if (p.kind === 'all' && routed && !p.lg.dist) bad.push(`${at} ルートを引いた紙に距離の文が無い`);
     });
     return bad;
   };
   {
-    const G = (kind, route, red, dot) => ({ kind, h1: 'X', lg: { route, red, dot } });
+    const G = (kind, route, red, dot, guide = dot ? 'map' : 'route', dist = !dot) => ({ kind, h1: 'X', lg: { route, red, dot, guide, dist } });
+    if (!legBad([G('all', false, false, true, 'route')], false).length || !legBad([G('all', false, true, false, 'map')], true).length || !legBad([G('all', false, true, false, 'route', false)], true).length || legBad([G('all', true, true, false)], true).length)
+      throw new Error('自己試験で ⑬（会場全体の紙の「2 枚目から」と距離の文）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
     if (!legBad([G('block', true, true, false)], false).length || !legBad([G('block', false, false, false)], false).length || !legBad([G('list', true, false, false)], false).length
       || !legBad([G('block', false, false, true)], true).length || legBad([G('all', false, false, true), G('block', false, false, true), G('list', false, false, false)], false).length || legBad([G('block', true, true, false)], true).length)
       throw new Error('自己試験で ⑬（凡例）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
@@ -427,6 +435,9 @@ try {
               /* ⑬：塊の紙の下へ線の説明を足して測り直す（ルート無しの紙で赤になる） */
               const lft = host.querySelector('.sh.pdf .bd.bk');
               if (lft) { const ex = document.createElement('span'); ex.textContent = '赤い線＝ルート'; lft.closest('.sh').appendChild(ex); all.selfLeg = measAll(host).pages; ex.remove(); }
+              /* ⑬：会場全体の紙へ距離の文を足して測り直す（ルート無しの紙で赤になる） */
+              const vn = host.querySelector('.sh.pdf .bd.vn');
+              if (vn) { const ex = document.createElement('p'); ex.textContent = '距離と時間は目安です'; vn.closest('.sh').appendChild(ex); all.selfDist = measAll(host).pages; ex.remove(); }
               /* ⑨：全部の紙の出どころの表記を消して測り直す（測った後・保存の絵はもう出来ている） */
               const ses = host.querySelectorAll('.sh .ft .src');
               if (ses.length) { ses.forEach(e => e.remove()); all.selfSrc = measAll(host).pages.map(p => p.src); }
@@ -480,6 +491,7 @@ try {
             }
             if (!routeOn) {
               if (!A.selfLeg || !legBad(A.selfLeg, false).length) throw new Error(`${tag}：自己試験で ⑬ が赤になりませんでした（ルート無しの紙へ線の説明を足した紙）＝この検査の測りが壊れています`);
+              if (!A.selfDist || !legBad(A.selfDist, false).length) throw new Error(`${tag}：自己試験で ⑬ が赤になりませんでした（ルート無しの会場全体の紙へ距離の文を足した紙）＝この検査の測りが壊れています`);
               selfLeg++;
             }
             P.forEach((p, i) => {

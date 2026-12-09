@@ -1856,8 +1856,9 @@
     b2.appendChild(el('p', '', s.route ? '赤い線＝ルート' + (M.engine ? '（点線は 2 階）' : '') + '／白い矢印＝進む向き／番号＝回る順（オレンジの丸は★のサークル）' : PAPER_DOT_LEGEND));
     if (M.pinSmall && s.route) b2.appendChild(el('p', 'vpin', '回る所が多いので、この図の丸は小さくして番号を省いています。番号は 2 枚目からの塊の紙で読めます'));
     if (M.engine && s.route) b2.appendChild(el('p', '', '黄色の札＝階が変わる所'));
-    b2.appendChild(el('p', '', '2 枚目から：塊（東1・2・3 など）ごとのルート図とサークル一覧'));
-    b2.appendChild(el('p', '', M.engine ? '距離と時間は目安です。混雑・通行止め・階段の上り下りで変わります。' : '距離は地図上の線の長さです。列・混雑・階段の上り下りは入れていません。'));
+    /* 2026-12-09（§25）：ルートを引いていない紙には、ルート図も距離・時間も無いので書かない */
+    b2.appendChild(el('p', '', '2 枚目から：塊（東1・2・3 など）ごとの' + (s.route ? 'ルート図' : '地図') + 'とサークル一覧'));
+    if (s.route) b2.appendChild(el('p', '', M.engine ? '距離と時間は目安です。混雑・通行止め・階段の上り下りで変わります。' : '距離は地図上の線の長さです。列・混雑・階段の上り下りは入れていません。'));
     rt.appendChild(b2);
     p.bd.appendChild(rt);
     return { node: p.node, img: mb.img };
