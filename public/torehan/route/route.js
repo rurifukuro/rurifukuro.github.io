@@ -2024,12 +2024,12 @@
     pdfLib.catch(function () { pdfLib = null; }); // 読み込めなかったら、次に押した時に取り直す
     return pdfLib;
   }
-  function pdfDoc(L, A3) {
+  function pdfDoc(L, A3, routed) {
     var d = new L.jsPDF({ orientation: 'landscape', unit: 'mm', format: A3 ? 'a3' : 'a4', compress: true, putOnlyUsedFonts: true }); // 使った字（Noto）だけを載せる＝使わない標準フォントの名前を残さない
     d.addFileToVFS('NotoSansJP-sub.ttf', L.font);
     d.addFont('NotoSansJP-sub.ttf', 'NotoSansJP', 'normal');
     d.setFont('NotoSansJP', 'normal');
-    d.setProperties({ title: '会場内ルート（参考）', creator: 'とれはんっ！ Web 版' });
+    d.setProperties({ title: routed ? '会場内ルート（参考）' : '会場内のサークル一覧', creator: 'とれはんっ！ Web 版' }); // 題名は 1 枚目の見出しと揃える（2026-12-09・§26）
     return d;
   }
   /* PDF の字に無い字を組む前に置き換える。数えるのは「?」にした字だけ（↩ → ← と、絵文字の付け足し記号を消すのは数えない） */
@@ -2154,7 +2154,7 @@
     var name = S.ev.id + '_' + S.day + '日目_' + paper + '.pdf';
     Promise.all([loadPdfLib(), paperModel()]).then(function (a) {
       var L = a[0], M = a[1];
-      var doc = pdfDoc(L, A3), meta = doc.getFont().metadata;
+      var doc = pdfDoc(L, A3, M.sum.route), meta = doc.getFont().metadata;
       var has = function (cp) { return meta.characterToGlyph(cp) !== 0; };
       var san = function (n) { return pdfSanitize(n, has); }, host = $('sheet');
       var all = buildPages(M, host, { pdf: true, san: san });
@@ -2164,7 +2164,7 @@
       var tries = A3 ? [[3600, 0.92], [2800, 0.85], [2000, 0.8]] : [[2600, 0.92], [2000, 0.85], [1400, 0.8]];
       var attempt = function (k) {
         return Promise.all(imgs.map(function (p) { return loadPaperImg(p, tries[k][0], 'image/jpeg', tries[k][1]); })).then(function () {
-          var d = k === 0 ? doc : pdfDoc(L, A3);
+          var d = k === 0 ? doc : pdfDoc(L, A3, M.sum.route);
           var pw = A3 ? 420 : 297, ph = A3 ? 297 : 210;
           pages.forEach(function (p, i) {
             if (i) d.addPage();

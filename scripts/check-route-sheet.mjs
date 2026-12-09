@@ -54,6 +54,8 @@
  *      ルート無しの紙に「会場内ルート・このルートは」がある／会場全体の紙の見出しが「会場内のサークル一覧」でない／赤い枠が
  *      「この紙はあくまで参考です…」と「会場では必ずスタッフ…」でない（ルートを引いた紙は「会場内ルート（参考）」「このルートは…」のまま。
  *      赤い枠はどちらの紙でも無ければ赤）。自己試験＝見出しを戻した紙・赤い枠を消した紙で赤。
+ *      §26：保存した PDF のファイル情報の題名が、ルート無し＝「会場内のサークル一覧」・ルートを引いた時＝「会場内ルート（参考）」でない。
+ *      自己試験＝保存した PDF の題名だけを書き換えた物で赤。
  *   ⑭（2026-12-09・§25）どれかの紙の足（作成・出どころ・凡例・枚数）が 2 行以上に折れる／右へはみ出す（ブラウザ印刷と PDF の両方・全部の紙）。
  *      塊の 1 枚目は「この図に載っていない所 99 か所」の文を足した長い足も測る。自己試験＝足の文を長くした紙で折れと・はみ出しの赤。
  *   ⑪（2026-12-09・§19-6-2）1 枚目（アプリの計算の回）の丸が、か所＞SheetVenue.VENUE_SMALL_OVER なら小さい丸＋注記（.vpin）、
@@ -198,6 +200,31 @@ try {
       shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), mapW: r1(dw * PX), mapH: r1(dh * PX),
       pins: mp.getAttribute('data-pins'), vpin: !!sh.querySelector('.vpin'), thr: window.SheetVenue ? window.SheetVenue.VENUE_SMALL_OVER : null,
       pdf: sh.classList.contains('pdf'), src: (q('.ft .src') || {}).textContent || '' };
+  }`;
+  // ⑬：保存した PDF のファイル情報の題名（/Title）を読む。日本語は UTF-16BE（頭が FE FF）で入る。
+  // broken＝同じ PDF の題名だけを「会場内ルート（参考）」へ書き換えて読み直した物（自己試験）
+  const PDF_TITLE = `function (buf) {
+    var u = new Uint8Array(buf), s = '', BS = String.fromCharCode(92), NL = String.fromCharCode(10);
+    for (var i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+    var read = function (x) {
+      var at = x.indexOf('/Title ('), t = [];
+      if (at < 0) return null;
+      for (var i = at + 8; i < x.length; i++) {
+        var c = x[i];
+        if (c === BS) { c = x[++i]; c = c === 'r' ? String.fromCharCode(13) : c === 'n' ? NL : c; } else if (c === ')') break;
+        t.push(c.charCodeAt(0));
+      }
+      if (t[0] !== 254 || t[1] !== 255) return String.fromCharCode.apply(null, t);
+      var o = '';
+      for (var j = 2; j + 1 < t.length; j += 2) o += String.fromCharCode(t[j] * 256 + t[j + 1]);
+      return o;
+    };
+    var old = '会場内ルート（参考）', enc = String.fromCharCode(254, 255);
+    for (var k = 0; k < old.length; k++) [old.charCodeAt(k) >> 8, old.charCodeAt(k) & 255].forEach(function (n) {
+      var c = String.fromCharCode(n); enc += c === '(' || c === ')' || c === BS ? BS + c : c;
+    });
+    var a = s.indexOf('/Title ('), b = s.indexOf('/Creator', a);
+    return { title: read(s), broken: a < 0 || b < 0 ? null : read(s.slice(0, a) + '/Title (' + enc + ')' + NL + s.slice(b)) };
   }`;
   // ⑭：紙の足の 1 行。文字の行の数（Range の箱の高さ違い）と、足の右へのはみ出し（mm）を測る。
   // long＝塊の紙の凡例へ「この図に載っていない所 N か所」（図に載らない所がある時だけ route.js が足す文）を足した、いちばん長い足も測る
@@ -388,6 +415,11 @@ try {
       throw new Error('自己試験で ⑬（凡例）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
   }
   const rows = [];
+  // ⑬（§26）：保存した PDF のファイル情報の題名は、紙の見出しと揃える
+  const titleBad = (t, routeOn) => { const want = routeOn ? '会場内ルート（参考）' : '会場内のサークル一覧'; return t === want ? '' : `⑬ PDF の題名が「${t}」（正しくは「${want}」）`; };
+  if (!titleBad('会場内ルート（参考）', false) || !titleBad('会場内のサークル一覧', true) || !titleBad(null, false) || titleBad('会場内のサークル一覧', false) || titleBad('会場内ルート（参考）', true))
+    throw new Error('自己試験で ⑬（PDF の題名）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
+  let selfTitle = 0;
   // ⑭：どの紙の足も 1 行で、右へはみ出さない（ブラウザ印刷・PDF の両方）
   const footBad = (feet) => {
     const bad = [];
@@ -440,6 +472,7 @@ try {
             window.print = function () {};
             /* 「ブラウザの印刷で出す」も <a> なので、保存の a.click() を止めるのは PDF の組みの間だけ */
             if (!window.__ock) window.__ock = HTMLAnchorElement.prototype.click;
+            window.__saved = null;
             HTMLAnchorElement.prototype.click = ${JSON.stringify(mode)} === 'pdf' ? function () {} : window.__ock;
             document.querySelector('#paperSeg [data-paper=${pz}]').click();
             const host = document.getElementById('sheet');
@@ -485,6 +518,7 @@ try {
             /* 保存の直前（a.click）に、#sheet にある全部の紙を測る。続けて自己試験：一覧の欄へ欄より 10mm 高い箱を入れて測り直す */
             const measAll = ${MEASURE_ALL};
             HTMLAnchorElement.prototype.click = function () {
+              if (this.download && this.download.slice(-4) === '.pdf') window.__saved = fetch(this.href).then(r => r.arrayBuffer()); /* ⑬：保存する PDF を取っておく */
               all = measAll(host);
               const lc = host.querySelector('.sh.pdf .bd.bk .lc, .sh.pdf .bd.ls .lc');
               if (lc) {
@@ -528,6 +562,7 @@ try {
             mo.disconnect();
             if (got && !all) return { err: 'PDF の全部の紙を測れませんでした（保存まで行きませんでした：' + ((document.getElementById('toast') || {}).textContent || '知らせ無し') + '）' };
             if (got) got.all = all;
+            if (got && window.__saved) got.title = (${PDF_TITLE})(await window.__saved); /* ⑬：保存した PDF の題名 */
             return got || { err: 'PDF の紙を測れませんでした' };
           })()`);
           if (r.err) throw new Error(`${M.label}・${n} か所・${pz}・${mode}：${r.err}`);
@@ -578,6 +613,14 @@ try {
               if (!A.selfWarn || !legBad(A.selfWarn, false).length) throw new Error(`${tag}：自己試験で ⑬ が赤になりませんでした（赤い枠を消した紙）＝この検査の測りが壊れています`);
               selfLeg++;
             }
+            if (mode === 'pdf') {
+              const T = r.title || {}, tb = titleBad(T.title, routeOn);
+              if (tb) bad.push(tb);
+              if (!routeOn) {
+                if (!titleBad(T.broken, false)) throw new Error(`${tag}：自己試験で ⑬ が赤になりませんでした（保存した PDF の題名を書き換えた物）＝この検査の読みが壊れています`);
+                selfTitle++;
+              }
+            }
             P.forEach((p, i) => {
               const w = `${i + 1} 枚目（${p.h1}）`;
               if (p.shOver > TOL_MM) bad.push(`${w}：紙の中身が紙の外へ ${p.shOver}mm 出ている`);
@@ -602,7 +645,7 @@ try {
   }
   if (errs.length) throw new Error('ページでエラー：' + errs.slice(0, 3).join(' / '));
   const red = rows.filter((x) => x.bad.length).concat(scrRows.filter((x) => x.bad.length));
-  console.log(`\ncheck:route-sheet ${rows.length} 組（と画面の地図 ${scrRows.length} 通り）を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組・（塊の 1 枚目の段を片寄せて ⑩ が赤になる）${selfCols1} 組・（ルート無しの紙へ線の説明を足して ⑬ が赤になる）${selfLeg} 組・（丸の注記を消して ⑪ が赤になる）${selfPin} 組・（画面の丸を重ねて ⑫ が赤になる）${selfScr} 組・（足の文を長くした紙で ⑭ が赤になる）${selfFoot} 組とも通りました。`);
+  console.log(`\ncheck:route-sheet ${rows.length} 組（と画面の地図 ${scrRows.length} 通り）を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組・（塊の 1 枚目の段を片寄せて ⑩ が赤になる）${selfCols1} 組・（ルート無しの紙へ線の説明を足して ⑬ が赤になる）${selfLeg} 組・（丸の注記を消して ⑪ が赤になる）${selfPin} 組・（画面の丸を重ねて ⑫ が赤になる）${selfScr} 組・（保存した PDF の題名を書き換えた物で ⑬ が赤になる）${selfTitle} 組・（足の文を長くした紙で ⑭ が赤になる）${selfFoot} 組とも通りました。`);
   if (process.env.ROUTE_SHEET_JSON) fs.writeFileSync(process.env.ROUTE_SHEET_JSON, JSON.stringify(rows, null, 1));
   code = red.length ? 1 : 0;
 } catch (e) {
