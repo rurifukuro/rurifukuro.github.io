@@ -356,6 +356,13 @@
 <style>
   /* ── 地図ルート｜巡回ルートのタブと、巡回ルート（#tour）の見た目 ── */
   .mtabs{max-width:1200px;margin:0 auto;padding:10px 16px 0}
+  /* まとめたタブ：上の切り替え「サークルDB｜ルート」 */
+  .dbsw{display:flex;max-width:1200px;margin:10px auto 0;padding:0 16px;gap:0}
+  .dbsw a,.dbsw span{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:104px;padding:0 16px;font-size:15px;font-weight:700;border:1px solid var(--line);text-decoration:none}
+  .dbsw a{color:var(--text);background:var(--card);border-radius:12px 0 0 12px}
+  .dbsw span{color:#1b1b1b;background:var(--orange);border-color:var(--orange);border-radius:0 12px 12px 0}
+  /* まとめたタブ：PC は右を下へ送っても左の地図はそのまま（テイトさん 12-09） */
+  @media (min-width:901px){#plan .lay .mapbox{position:sticky;top:10px}}
   .mtabs .tabs{margin:0}
   body.tourmode{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   main#tour{max-width:1200px}
@@ -478,6 +485,8 @@
   <a class="app" href="/torehan/">アプリを入手</a>
 </div></header>
 
+<!-- ── まとめたタブ（2026-12-09）：上の切り替え「サークルDB｜ルート」。サークルDB 側にも同じ形で置く（main 側の宿題）。 -->
+<nav class="dbsw" id="dbSwitch" aria-label="サークルDB とルートの切り替え"><a href="/torehan/circle-db/">サークルDB</a><span aria-current="page">ルート</span></nav>
 <!-- ── 地図ルート｜巡回ルート（#tour） ── -->
 <div class="mtabs" id="modeTabs"><div class="tabs" role="tablist">
   <button class="tab on" type="button" role="tab" data-mode="plan" aria-selected="true">地図ルート</button>

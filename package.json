@@ -17,6 +17,7 @@
     "check:route-day-hall": "node scripts/check-route-day-hall.mjs",
     "check:route-hall-order": "node scripts/check-route-hall-order.mjs",
     "check:route-app-avoid": "node scripts/check-route-app-avoid.mjs",
+    "check:route-merged": "node scripts/check-route-merged.mjs",
     "build:torehan-intl": "node scripts/build-torehan-intl-lp.mjs",
     "check:torehan-intl": "node scripts/build-torehan-intl-lp.mjs --check",
     "test:route-tour": "node --test scripts/test-tour-core.mjs",
