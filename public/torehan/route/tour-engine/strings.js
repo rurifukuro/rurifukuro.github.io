@@ -1,5 +1,6 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。アプリ src/i18n/map.json の写し（route_・hg_・pick_sec_・map_reset）。
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。アプリ src/i18n/map.json の写し（route_・hg_・pick_sec_・map_reset）と、言語の名前（src/i18n/index.ts の LANGUAGE_OPTIONS）。
 export const LANGS = ["ja","en","zh","zh-Hant","ko","fr"];
+export const LANG_LABELS = {"ja":"🇯🇵 日本語","en":"🇺🇸 English","zh":"🇨🇳 简体中文","zh-Hant":"🇹🇼 繁體中文","ko":"🇰🇷 한국어","fr":"🇫🇷 Français"};
 export const STRINGS = {
  "hg_about_m": {
   "ja": "（約 {m} m）",

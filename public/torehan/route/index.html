@@ -353,6 +353,9 @@
   /* ── 地図ルート｜巡回ルートのタブと、巡回ルート（#tour）の見た目 ── */
   .mtabs{max-width:1200px;margin:0 auto;padding:10px 16px 0}
   .mtabs .tabs{margin:0}
+  .mtabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .mtabs .lsel{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+  .mtabs .lsel select{min-height:44px;min-width:44px;padding:0 10px;border-radius:10px;font-size:15px}
   body.tourmode{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   main#tour{max-width:1200px}
   .tlay{display:grid;grid-template-columns:400px minmax(0,1fr);gap:14px;align-items:start}
@@ -477,7 +480,7 @@
   <button class="tab on" type="button" role="tab" data-mode="plan" aria-selected="true">地図ルート</button>
   <button class="tab" type="button" role="tab" data-mode="tour" aria-selected="false">巡回ルート</button>
   <button class="tab" type="button" role="tab" data-mode="guide" aria-selected="false">ホール間の道案内</button>
-</div></div>
+</div><label class="lsel"><span>🌐</span><select id="langSel"></select></label></div>
 
 <!-- ── ルート作り ── -->
 <main id="plan">
@@ -804,6 +807,7 @@
 <script type="module" src="tour.js"></script>
 <script type="module" src="sheet-venue.js"></script>
 <script type="module" src="guide.js"></script>
+<script type="module" src="i18n.js"></script>
 <script defer src="/analytics.js"></script>
 </body>
 </html>

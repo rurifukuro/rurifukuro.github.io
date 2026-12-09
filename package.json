@@ -12,6 +12,7 @@
     "check:route-order": "node scripts/check-route-order.mjs",
     "check:route-guide": "node scripts/check-route-guide.mjs",
     "check:route-tour-map": "node scripts/check-route-tour-map.mjs",
+    "check:route-i18n": "node scripts/check-route-i18n.mjs",
     "build:torehan-intl": "node scripts/build-torehan-intl-lp.mjs",
     "check:torehan-intl": "node scripts/build-torehan-intl-lp.mjs --check",
     "test:route-tour": "node --test scripts/test-tour-core.mjs",
