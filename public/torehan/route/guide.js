@@ -16,6 +16,12 @@ import { drawVenue } from './sheet-venue.js';
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'torehan.tour.v1';
 const G = E.Guide;
+/* §34（2026-12-09 テイトさん「東の午前午後待機列から西南のホールを選ぶと、出発がリセットされる？」「ウェブ版だけ取り急ぎ直して」）：
+   ホール間の道案内では、東の待機列から 東1〜8・西・南 のどこへも案内する（出発を消さない・候補から外さない）。
+   道は今の通路網だけ（待機列の線はギャラリアの分かれ目で通路につながる）。西南の 2 つの入場の決まりは G.entryApplies のまま。
+   tour-engine（アプリの複製）は変えない＝巡回ルートの東の待機列（東1〜7）は別の話。 */
+const EAST_QUEUE_TO = /^(東[1-8]|西[1-4]|南[1-4])$/;
+const entryOk = (entry, hall) => (entry === 'eastQueue' ? EAST_QUEUE_TO.test(hall) : G.entryApplies(entry, hall));
 const ROUTE_LINE_COLOR = '#E11D48';   // アプリの ROUTE_LINE_COLOR
 const GOAL = '#7C3AED';               // アプリの GUIDE_GOAL_COLOR
 const GREEN = '#15803D';              // アプリの STATUS_GREEN
@@ -174,7 +180,7 @@ function paint() {
   const rs = rows();
   const toHall = V.dest ? V.dest.hall : null;
   const allEntries = G.guideEntries(V.net, V.pk.weights, V.ev.id);
-  const entries = allEntries.filter((e) => !toHall || G.entryApplies(e, toHall));
+  const entries = allEntries.filter((e) => !toHall || entryOk(e, toHall));
   const res = guideResult();
   const route = res && res.kind === 'route' ? res : null;
 
@@ -203,7 +209,7 @@ function paint() {
   dc.append(head(t('hg_to'), V.dest ? (V.dest.kind === 'hall' ? V.dest.hall : deskText(rs, V.dest.hall, V.dest.col, V.dest.n)) : t('hg_pick_dest'), V.dest !== null, V.destOpen, () => { V.destOpen = !V.destOpen; paint(); }));
   if (V.destOpen || V.dest === null) {
     dc.append(picker('dest', [], V.dest, (v) => {
-      if (V.start && V.start.kind === 'entry' && !G.entryApplies(V.start.entry, v.hall)) { V.start = null; V.pickOpen = true; }
+      if (V.start && V.start.kind === 'entry' && !entryOk(V.start.entry, v.hall)) { V.start = null; V.pickOpen = true; }
       V.dest = v; V.destOpen = false; paint();
     }, rs));
   }
