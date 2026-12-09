@@ -57,6 +57,8 @@
  *      §26：保存した PDF のファイル情報の題名が、ルート無し＝「会場内のサークル一覧」・ルートを引いた時＝「会場内ルート（参考）」でない。
  *      自己試験＝保存した PDF の題名だけを書き換えた物で赤。
  *   ⑭（2026-12-09・§25）どれかの紙の足（作成・出どころ・凡例・枚数）が 2 行以上に折れる／右へはみ出す（ブラウザ印刷と PDF の両方・全部の紙）。
+ *      §26：足の字が 6.5pt 未満なら赤。「この図に載っていない所」が入る足だけは、1 行に収まらない時に限り 2 行まで可（3 行・収まるのに 2 行は赤）。
+ *      自己試験＝足の字を 5.5pt にした紙で赤。
  *      塊の 1 枚目は「この図に載っていない所 99 か所」の文を足した長い足も測る。自己試験＝足の文を長くした紙で折れと・はみ出しの赤。
  *   ⑪（2026-12-09・§19-6-2）1 枚目（アプリの計算の回）の丸が、か所＞SheetVenue.VENUE_SMALL_OVER なら小さい丸＋注記（.vpin）、
  *      それ以下なら今までの丸＋注記無し、になっていない（ルート無しの紙は番号が無いので、小さい丸でも注記を出さない・§24）。自己試験＝注記を消した紙で赤。
@@ -229,25 +231,37 @@ try {
   // ⑭：紙の足の 1 行。文字の行の数（Range の箱の高さ違い）と、足の右へのはみ出し（mm）を測る。
   // long＝塊の紙の凡例へ「この図に載っていない所 N か所」（図に載らない所がある時だけ route.js が足す文）を足した、いちばん長い足も測る
   const FOOT = `function (sh) {
-    var PX = 25.4 / 96, ft = sh.querySelector('.ft');
-    var one = function () {
-      var lines = 0, right = -Infinity;
+    var PX = 25.4 / 96, ft = sh.querySelector('.ft'), OFF = 'この図に載っていない所';
+    var rows = function () {
+      /* 足ぜんたいの行の数（段の中で折れても、段が次の行へ送られても数える）と、右の端 */
+      var tops = [], right = -Infinity;
       Array.prototype.forEach.call(ft.children, function (s) {
         var rg = document.createRange(); rg.selectNodeContents(s);
-        var tops = [];
         Array.prototype.forEach.call(rg.getClientRects(), function (r) {
           if (!r.width) return;
           right = Math.max(right, r.right);
           if (!tops.some(function (t) { return Math.abs(t - r.top) < r.height / 2; })) tops.push(r.top);
         });
-        lines = Math.max(lines, tops.length);
       });
-      return { lines: lines, over: Math.round((right - ft.getBoundingClientRect().right) * PX * 100) / 100 };
+      return { lines: tops.length, over: Math.round((right - ft.getBoundingClientRect().right) * PX * 100) / 100 };
+    };
+    var one = function () {
+      var o = rows(), els = [ft].concat(Array.prototype.slice.call(ft.querySelectorAll('*')));
+      o.minPt = Math.round(Math.min.apply(null, els.map(function (x) { return parseFloat(getComputedStyle(x).fontSize); })) * 72 / 96 * 100) / 100;
+      o.off = ft.textContent.indexOf(OFF) >= 0;
+      if (o.lines > 1) {
+        /* 折り返さない形にしてもはみ出さないなら、2 行にする理由が無い */
+        var kept = Array.prototype.map.call(ft.children, function (s) { return s.style.cssText; }), w = ft.style.flexWrap;
+        ft.style.flexWrap = 'nowrap'; Array.prototype.forEach.call(ft.children, function (s) { s.style.whiteSpace = 'nowrap'; s.style.flexShrink = '0'; });
+        o.fits = rows().over <= 0;
+        ft.style.flexWrap = w; Array.prototype.forEach.call(ft.children, function (s, i) { s.style.cssText = kept[i]; });
+      }
+      return o;
     };
     var o = one(), lg = ft.children.length === 4 ? ft.children[2] : null;
-    if (lg && sh.querySelector('.bd.bk') && lg.textContent.indexOf('この図に載っていない所') < 0) {
+    if (lg && sh.querySelector('.bd.bk') && lg.textContent.indexOf(OFF) < 0) {
       /* route.js は、この文を足す時に足へ class="off" を付ける（下の「route.js の字の大きさの切り替え」で確かめる） */
-      var was = lg.textContent, had = ft.classList.contains('off'); lg.textContent = was + '　この図に載っていない所 99 か所（一覧にはあります）'; ft.classList.add('off'); o.long = one(); lg.textContent = was; if (!had) ft.classList.remove('off');
+      var was = lg.textContent, had = ft.classList.contains('off'); lg.textContent = was + '　' + OFF + ' 99 か所（一覧にはあります）'; ft.classList.add('off'); o.long = one(); lg.textContent = was; if (!had) ft.classList.remove('off');
     }
     return o;
   }`;
@@ -420,7 +434,8 @@ try {
   if (!titleBad('会場内ルート（参考）', false) || !titleBad('会場内のサークル一覧', true) || !titleBad(null, false) || titleBad('会場内のサークル一覧', false) || titleBad('会場内ルート（参考）', true))
     throw new Error('自己試験で ⑬（PDF の題名）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
   let selfTitle = 0;
-  // ⑭：どの紙の足も 1 行で、右へはみ出さない（ブラウザ印刷・PDF の両方）
+  // ⑭：足の字は 6.5pt 未満にしない。足は 1 行（「この図に載っていない所」が入る足だけは、収まらない時に限り 2 行まで）で、右へはみ出さない
+  const FOOT_MIN_PT = 6.5;
   const footBad = (feet) => {
     const bad = [];
     if (!feet.length) bad.push('⑭ 足を 1 枚も測れていない');
@@ -429,13 +444,19 @@ try {
       if (!f || !f.lines) { bad.push(`${at} 足の文字を測れない`); return; }
       [['', f], ['（図に載らない所の文を足した時）', f.long]].forEach(([w, v]) => {
         if (!v) return;
-        if (v.lines > 1) bad.push(`${at} ${v.lines} 行に折れている${w}`);
+        if (!(v.minPt >= FOOT_MIN_PT - 0.02)) bad.push(`${at} 字が ${v.minPt}pt（下限 ${FOOT_MIN_PT}pt）${w}`);
+        if (v.lines > (v.off ? 2 : 1)) bad.push(`${at} ${v.lines} 行に折れている${w}`);
+        else if (v.lines > 1 && v.fits !== false) bad.push(`${at} 1 行に収まるのに ${v.lines} 行になっている${w}`);
         if (v.over > TOL_MM) bad.push(`${at} 右へ ${v.over}mm はみ出している${w}`);
       });
     });
     return bad;
   };
-  if (!footBad([{ lines: 2, over: -1 }]).length || !footBad([{ lines: 1, over: 3 }]).length || !footBad([{ lines: 1, over: -1, long: { lines: 2, over: -1 } }]).length || !footBad([]).length || footBad([{ lines: 1, over: 0 }]).length)
+  const OK1 = { lines: 1, over: 0, minPt: 6.5, off: false };
+  const OK2 = { lines: 2, over: -1, minPt: 6.5, off: true, fits: false };
+  const NG = [[], [{ ...OK1, lines: 2, fits: false }], [{ ...OK1, over: 3 }], [{ ...OK1, minPt: 5.5 }], [{ ...OK1, long: { ...OK2, minPt: 5.5 } }],
+    [{ ...OK1, long: { ...OK2, lines: 3 } }], [{ ...OK1, long: { ...OK2, fits: true } }]];
+  if (NG.some((x) => !footBad(x).length) || footBad([OK1]).length || footBad([{ ...OK1, long: OK2 }]).length || footBad([OK2]).length)
     throw new Error('自己試験で ⑭ の判定が赤／緑を見分けませんでした＝この検査が壊れています');
   // ⑭：上の「足した時」の測りは class="off" を付けて測る。route.js が同じ条件で付けていなければ赤（付け忘れたまま緑にしない）
   const offSet = (js) => /if \(b\.off\.length\) p\.ft\.classList\.add\('off'\);/.test(js);
@@ -491,6 +512,7 @@ try {
                 sp.textContent = was + was + was; base.selfFootWrap = [foot(sh)];
                 sp.style.whiteSpace = 'nowrap'; base.selfFootOver = [foot(sh)];
                 sp.style.whiteSpace = ''; sp.textContent = was;
+                const ft = sh.querySelector('.ft'), fz = ft.style.fontSize; ft.style.fontSize = '5.5pt'; base.selfFootSmall = [foot(sh)]; ft.style.fontSize = fz;
               }
               /* 自己試験：組み上がった紙をわざと壊して、①②③ が赤を出せることを確かめる（測った後・この紙はこの後捨てる） */
               /* ①②：回る順の欄（.rt＝縦の flex）へ紙より 10mm 高い箱を入れる（ほかの箱が縮んでも吸い込めない高さ） */
@@ -572,6 +594,7 @@ try {
             if (!(s && s.line > TOL_MM && s.bd > TOL_MM && s.over > TOL_MM)) throw new Error(`${M.label}・${n} か所・${pz}：自己試験で赤を出せませんでした（わざと紙より 10mm 高い箱を入れた紙で ① ${s && s.line}mm・② ${s && s.bd}mm・③ ${s && s.over}mm）＝この検査の測りが壊れています`);
             if (!(typeof s.src === 'string' && srcBad(s.src, SRC_DATE))) throw new Error(`${M.label}・${n} か所・${pz}：自己試験で ⑨ が赤になりませんでした（出どころを消した紙で「${s.src}」）＝この検査の測りが壊れています`);
             if (!(r.selfFootWrap && r.selfFootWrap[0].lines > 1 && r.selfFootOver[0].over > TOL_MM)) throw new Error(`${M.label}・${n} か所・${pz}：自己試験で ⑭ が赤になりませんでした（足の文を長くした紙）＝この検査の測りが壊れています`);
+            if (!footBad(r.selfFootSmall || []).some((x) => x.indexOf('下限') >= 0)) throw new Error(`${M.label}・${n} か所・${pz}：自己試験で ⑭ が赤になりませんでした（足の字を 5.5pt にした紙）＝この検査の測りが壊れています`);
             selfFoot++;
             selfOk++;
             selfSrc++;
@@ -645,7 +668,7 @@ try {
   }
   if (errs.length) throw new Error('ページでエラー：' + errs.slice(0, 3).join(' / '));
   const red = rows.filter((x) => x.bad.length).concat(scrRows.filter((x) => x.bad.length));
-  console.log(`\ncheck:route-sheet ${rows.length} 組（と画面の地図 ${scrRows.length} 通り）を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組・（塊の 1 枚目の段を片寄せて ⑩ が赤になる）${selfCols1} 組・（ルート無しの紙へ線の説明を足して ⑬ が赤になる）${selfLeg} 組・（丸の注記を消して ⑪ が赤になる）${selfPin} 組・（画面の丸を重ねて ⑫ が赤になる）${selfScr} 組・（保存した PDF の題名を書き換えた物で ⑬ が赤になる）${selfTitle} 組・（足の文を長くした紙で ⑭ が赤になる）${selfFoot} 組とも通りました。`);
+  console.log(`\ncheck:route-sheet ${rows.length} 組（と画面の地図 ${scrRows.length} 通り）を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組・（塊の 1 枚目の段を片寄せて ⑩ が赤になる）${selfCols1} 組・（ルート無しの紙へ線の説明を足して ⑬ が赤になる）${selfLeg} 組・（丸の注記を消して ⑪ が赤になる）${selfPin} 組・（画面の丸を重ねて ⑫ が赤になる）${selfScr} 組・（保存した PDF の題名を書き換えた物で ⑬ が赤になる）${selfTitle} 組・（足の文を長くした紙・字を 5.5pt にした紙で ⑭ が赤になる）${selfFoot} 組とも通りました。`);
   if (process.env.ROUTE_SHEET_JSON) fs.writeFileSync(process.env.ROUTE_SHEET_JSON, JSON.stringify(rows, null, 1));
   code = red.length ? 1 : 0;
 } catch (e) {

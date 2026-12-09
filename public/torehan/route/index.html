@@ -306,10 +306,10 @@
   .sh .more{margin-top:1mm;color:#555;font-size:calc(7.5pt*var(--k))}
   .sh .ft{display:flex;gap:4mm;border-top:.3mm solid #cbd5e1;padding-top:1.5mm;font-size:calc(7pt*var(--k));color:#555}
   .sh .ft .pz{margin-left:auto}
-  /* 塊の 1 枚目の足（2026-12-09）：線の説明が入る足（.lgd）と「この図に載っていない所」が入る足（.off）は 1 行に収まる大きさにする */
-  .sh .ft.lgd,.sh .ft.off{gap:3mm}
-  .sh .ft.lgd{font-size:calc(6.5pt*var(--k))}
-  .sh .ft.off{font-size:calc(5.5pt*var(--k))}
+  /* 塊の 1 枚目の足（2026-12-09）：線の説明が入る足（.lgd）と「この図に載っていない所」が入る足（.off）は字と段の間を詰める。字の下限は 6.5pt */
+  .sh .ft.lgd,.sh .ft.off{gap:3mm;font-size:calc(6.5pt*var(--k))}
+  /* 「この図に載っていない所」が入る足は、1 行に収まらない時だけ段ごと次の行へ送る（2 行まで） */
+  .sh .ft.off{flex-wrap:wrap;row-gap:.5mm}
   /* 1 枚目（2026-12-07）：会場全体の地図（.bd.vn＝左に地図・右の細い欄にまとめと見かた）。
      2 枚目から：塊の紙（.bd.bk＝上に地図・下に一覧の左右 2 つの欄）と、入らない行の「の続き」（.bd.ls）。
      地図の画像は欄いっぱいに置いて contain（描く大きさは route.js が組んだ後の箱で決める） */
