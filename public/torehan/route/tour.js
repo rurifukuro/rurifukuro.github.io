@@ -483,4 +483,18 @@ if (!TC || !EVENTS.length) {
   $('tStop').addEventListener('click', () => { cancelCalc(); renderList(); });
   $('tName').maxLength = TC.NAME_MAX;
   setEvent(S.ev);
+  placeSide();
+}
+
+// まとめたタブ（12-09・s27_26）：PC（901px 以上）は、回る順（#tOrdCard）と結果（#tResCard）を右の列（#tSideSlot）の上へ。
+// 狭い画面では元の場所（地図の下）へ戻す。中身・id は同じ物を動かすだけ（見た目は :is(#tour,.tsc) で同じ）。
+function placeSide() {
+  const slot = $('tSideSlot');
+  if (!slot) return;
+  const cards = ['tOrdCard', 'tResCard'].map((id) => $(id)).filter(Boolean);
+  const homes = cards.map((c) => { const h = document.createComment('home:' + c.id); c.parentNode.insertBefore(h, c); return h; });
+  const mq = window.matchMedia('(min-width: 901px)');
+  const put = () => cards.forEach((c, i) => { if (mq.matches) slot.appendChild(c); else homes[i].parentNode.insertBefore(c, homes[i].nextSibling); });
+  put();
+  if (mq.addEventListener) mq.addEventListener('change', put); else mq.addListener(put);
 }

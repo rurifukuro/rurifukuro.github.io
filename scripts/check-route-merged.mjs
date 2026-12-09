@@ -9,6 +9,8 @@
 //   ⑦ チップ（ホール → ブロック → 番号 → a/b）で 1 か所を入れられない／回る順に入らない／チップが 48px 未満
 //   ⑧ 見出しか title が「ルート」でない（「地図ルート」のまま）／💡の案内文に「回る順番を決める」が無い（前の手順のまま）／
 //      回る順の選び方（全部まとめて）が画面に 1 か所でない・既定が「全部まとめて」でない／その 1 か所で「★を先に」を選んでも地図ルート（window.__routePlan.order）に渡らない
+//   ⑨ PC（1280px）で、回る順（#tOrdCard）が地図の右の列（地図より右・地図の下端より上）に無い／
+//      スマホ（375px）で、回る順が地図の下に無い（s27_26：PC は右の列だけが動く）
 //   ⑥ 地図で入れたサークル（この端末の保存に 3 か所）が、地図の下の「回る順」に 3 か所として出ない／「回る順番を決める」が押せない
 // ■ 自己試験：まとめたタブを入れる前の中身（git 10e44ed）を同じ測りで測って、赤になる事。ならなければ EXIT 2。
 // 使い方：node scripts/check-route-merged.mjs
@@ -49,6 +51,11 @@ async function measure(pub) {
       const tabs = await pg.evalJs(`[...document.querySelectorAll('#modeTabs .tab')].filter((b) => !b.hidden).map((b) => b.textContent.trim())`);
       if (tabs.includes('巡回ルート') || tabs[0] !== 'ルート') bad.push('⑤ ' + w + 'px 上のタブが ' + tabs.join('｜'));
       for (const x of pg.errs) bad.push('④ 例外 ' + x);
+      const p9 = await pg.evalJs(`(() => { const o = document.getElementById('tOrdCard') || (document.getElementById('tGo') || { closest: () => null }).closest('.card'), m = document.getElementById('mapbox'); if (!o || !m) return null;
+        const ro = o.getBoundingClientRect(), rm = m.getBoundingClientRect(); return { right: ro.left >= rm.right, above: ro.top < rm.bottom, below: ro.top >= rm.bottom }; })()`);
+      if (!p9) bad.push('⑨ ' + w + 'px 回る順（#tOrdCard）か地図が無い');
+      else if (w > 900 && !(p9.right && p9.above)) bad.push('⑨ ' + w + 'px 回る順が地図の右の列に無い');
+      else if (w <= 900 && !p9.below) bad.push('⑨ ' + w + 'px 回る順が地図の下に無い');
     }
     const plan = { v: 1, circles: [3, 15, 30].map((n, i) => ({ id: 'x' + i, day: 1, gk: '', hall: '東1', col: 'ア', spot: n, ab: 'a', name: '', star: i === 1, visited: false, notes: '' })), start: {}, back: false, pens: {}, routes: {}, updated: 1 };
     const ev = await pg.evalJs(`(document.getElementById('evHead').textContent.match(/C[0-9]+/) || [''])[0]`);
@@ -99,6 +106,6 @@ try {
   if (!selfBad.length) { console.log('✖ 自己試験：入れる前の中身（' + BEFORE + '）でも赤になりませんでした＝この検査が壊れています'); code = 2; }
   else console.log('自己試験 OK：入れる前の中身（' + BEFORE + '）では ' + selfBad.length + ' 件の赤（例：' + selfBad[0] + '）');
   if (bad.length) { console.log('✖ ' + bad.length + ' 件'); for (const x of bad) console.log('  ' + x); if (!code) code = 1; }
-  else if (!code) console.log('OK：見出しと title は「ルート」・💡はまとめた後の手順・回る順の選び方は 1 か所（既定は全部まとめて・地図ルートにも渡る）・チップ（ホール → ブロック → 番号 → a/b）で入れられる・タブは「ルート」1 つ（地図の下に回る順・地図で入れた物がそのまま入る）・上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
+  else if (!code) console.log('OK：見出しと title は「ルート」・💡はまとめた後の手順・回る順の選び方は 1 か所（既定は全部まとめて・地図ルートにも渡る）・PC は回る順が地図の右の列（スマホは地図の下）・チップ（ホール → ブロック → 番号 → a/b）で入れられる・タブは「ルート」1 つ（地図の下に回る順・地図で入れた物がそのまま入る）・上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
 } catch (e) { console.log('✖ ' + (e && e.stack)); code = 1; }
 process.exit(code);

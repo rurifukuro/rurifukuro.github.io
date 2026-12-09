@@ -68,6 +68,7 @@
   /* まとめたタブ（12-09）：チップで足す＝アプリの追加と同じ順（ホール → ブロック → 番号 → a/b）。押しやすさは 48px */
   /* まとめたタブ（12-09）：回る順の選び方は地図の下の 1 か所（#tOrder）。#mOrder は隠して、選んだ物を地図ルートにも渡す */
   #mOrder[hidden]{display:none!important}
+  .tsc:empty{display:none}
   .chipAdd{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
   .chipAdd:empty{display:none}
   .chipAdd .chip{min-height:48px;min-width:48px;font-size:15px}
@@ -375,24 +376,24 @@
   body.tourmode{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   main#tour{max-width:1200px}
   /* まとめたタブ（12-09）：巡回ルートは地図の下の「回る順」。入れる所・一覧・見出しは地図側だけ */
-  #tour [hidden]{display:none!important}
+  :is(#tour,.tsc) [hidden]{display:none!important}
   main#tour{padding-top:0}
   .tlay{display:grid;grid-template-columns:400px minmax(0,1fr);gap:14px;align-items:start}
   @media (max-width:900px){.tlay{grid-template-columns:1fr}}
-  #tour .card{padding:16px;margin-bottom:12px;display:block;cursor:default}
-  #tour h3{margin:0 0 10px;font-size:16px}
-  #tour .sm{font-size:12px;color:var(--faint);margin-top:8px}
-  #tour .sm.ctr{text-align:center}
-  #tour .tl{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:10px 0 4px}
-  #tour .tin{width:100%;min-height:48px;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--navy);color:var(--text);font-family:inherit}
-  #tour .tin:focus{outline:2px solid var(--orange);border-color:var(--orange)}
-  #tour .tin::placeholder{color:var(--faint)}
-  #tour .hint{font-size:12px;color:var(--faint);margin-top:4px}
-  #tour .wide{width:100%;margin-top:12px}
-  #tour .btn2:not(.pri){background:transparent;color:var(--text);border-color:rgba(255,255,255,.35)}
-  #tour .err2{background:#fef2f2;color:#7f1d1d;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13px}
-  #tour .stale{margin:0 0 10px}
-  #tour .stale b{display:block}
+  :is(#tour,.tsc) .card{padding:16px;margin-bottom:12px;display:block;cursor:default}
+  :is(#tour,.tsc) h3{margin:0 0 10px;font-size:16px}
+  :is(#tour,.tsc) .sm{font-size:12px;color:var(--faint);margin-top:8px}
+  :is(#tour,.tsc) .sm.ctr{text-align:center}
+  :is(#tour,.tsc) .tl{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:10px 0 4px}
+  :is(#tour,.tsc) .tin{width:100%;min-height:48px;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--navy);color:var(--text);font-family:inherit}
+  :is(#tour,.tsc) .tin:focus{outline:2px solid var(--orange);border-color:var(--orange)}
+  :is(#tour,.tsc) .tin::placeholder{color:var(--faint)}
+  :is(#tour,.tsc) .hint{font-size:12px;color:var(--faint);margin-top:4px}
+  :is(#tour,.tsc) .wide{width:100%;margin-top:12px}
+  :is(#tour,.tsc) .btn2:not(.pri){background:transparent;color:var(--text);border-color:rgba(255,255,255,.35)}
+  :is(#tour,.tsc) .err2{background:#fef2f2;color:#7f1d1d;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13px}
+  :is(#tour,.tsc) .stale{margin:0 0 10px}
+  :is(#tour,.tsc) .stale b{display:block}
   .tlist{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
   .tlist li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}
   .tlist .loc,.tord .loc{font-weight:800;white-space:nowrap}
@@ -420,12 +421,12 @@
   .rtime span{color:var(--sub);font-size:13px;margin-left:4px}
   .tord{list-style:none;margin:8px 0 0;padding:0}
   /* §27 ウ-3：巡回ルートの地図と紙のボタン */
-  #tour .tmap{margin:10px 0;background:#fff;border-radius:10px;padding:6px}
-  #tour .tmap canvas{display:block;width:100%;height:auto;border-radius:6px}
-  #tour .tmap .lg{color:#334155;font-size:12px;line-height:1.5;margin-top:4px}
-  #tour .tpaper{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
-  #tour .tpaper .lg{flex-basis:100%;font-size:12px;opacity:.8}
-  #tour .tpp{min-height:44px;padding:0 16px;border-radius:10px;font-weight:800}
+  :is(#tour,.tsc) .tmap{margin:10px 0;background:#fff;border-radius:10px;padding:6px}
+  :is(#tour,.tsc) .tmap canvas{display:block;width:100%;height:auto;border-radius:6px}
+  :is(#tour,.tsc) .tmap .lg{color:#334155;font-size:12px;line-height:1.5;margin-top:4px}
+  :is(#tour,.tsc) .tpaper{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+  :is(#tour,.tsc) .tpaper .lg{flex-basis:100%;font-size:12px;opacity:.8}
+  :is(#tour,.tsc) .tpp{min-height:44px;padding:0 16px;border-radius:10px;font-weight:800}
   .tord li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
   .tord .no{flex:none;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--navy);font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center}
   .tord .no.st{background:#16a34a;color:#fff}.tord .no.en{background:#dc2626;color:#fff}
@@ -445,7 +446,7 @@
   .feats .avoid{color:#ff7a7a;font-weight:700;font-size:14px}
   .appc .free{text-align:center;font-weight:800;margin:12px 0 8px;color:var(--orange2)}
   .appc .imp{min-height:56px;font-size:17px}
-  #tour .osm{text-align:center;margin-top:6px}
+  :is(#tour,.tsc) .osm{text-align:center;margin-top:6px}
   /* ── ホール間の道案内（#guide）＝アプリの HallGuideView・StartPicker の形 ── */
   main#guide{max-width:1200px}
   #guide .card{padding:12px;margin-bottom:10px;display:block;cursor:default}
@@ -544,6 +545,8 @@
     </div>
 
     <div class="side">
+      <!-- まとめたタブ（12-09・s27_26）：PC（901px 以上）では、回る順と結果をこの右の列の上へ寄せる（tour.js が移す。狭い画面では地図の下のまま） -->
+      <div class="tsc" id="tSideSlot"></div>
       <div class="card">
         <h3>サークルを登録</h3>
         <div id="chipAdd">
@@ -656,8 +659,8 @@
         <p class="sm" id="tEmpty">まだ入っていません。上で配置を入れて「＋ 追加」を押してください。</p>
       </div>
 
-      <div class="card">
-        <h3>回る順（上の地図で入れたサークル）</h3>
+      <div class="card" id="tOrdCard">
+        <h3>回る順（地図で入れたサークル）</h3>
         <div class="ends">
           <label for="tStart">出発</label><select class="tin" id="tStart"></select>
           <label for="tEnd">終わり</label><select class="tin" id="tEnd"></select>
@@ -833,43 +836,44 @@
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
+<!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <script type="importmap">{
  "imports": {
-  "./guide.js": "./guide.js?v=cc559a0832",
-  "./sheet-venue.js": "./sheet-venue.js?v=cc559a0832",
-  "./tour-engine/data/desks-C108.js": "./tour-engine/data/desks-C108.js?v=cc559a0832",
-  "./tour-engine/data/desks-C109.js": "./tour-engine/data/desks-C109.js?v=cc559a0832",
-  "./tour-engine/data/venue.js": "./tour-engine/data/venue.js?v=cc559a0832",
-  "./tour-engine/data/weights.js": "./tour-engine/data/weights.js?v=cc559a0832",
-  "./tour-engine/engine/atriumOutline.js": "./tour-engine/engine/atriumOutline.js?v=cc559a0832",
-  "./tour-engine/engine/bendRules.js": "./tour-engine/engine/bendRules.js?v=cc559a0832",
-  "./tour-engine/engine/desks.js": "./tour-engine/engine/desks.js?v=cc559a0832",
-  "./tour-engine/engine/eastQueue.js": "./tour-engine/engine/eastQueue.js?v=cc559a0832",
-  "./tour-engine/engine/floorTags.js": "./tour-engine/engine/floorTags.js?v=cc559a0832",
-  "./tour-engine/engine/hallGuide.js": "./tour-engine/engine/hallGuide.js?v=cc559a0832",
-  "./tour-engine/engine/hallProjection.js": "./tour-engine/engine/hallProjection.js?v=cc559a0832",
-  "./tour-engine/engine/network.js": "./tour-engine/engine/network.js?v=cc559a0832",
-  "./tour-engine/engine/plan.js": "./tour-engine/engine/plan.js?v=cc559a0832",
-  "./tour-engine/engine/roadBand.js": "./tour-engine/engine/roadBand.js?v=cc559a0832",
-  "./tour-engine/engine/routeArrows.js": "./tour-engine/engine/routeArrows.js?v=cc559a0832",
-  "./tour-engine/engine/routeCarry.js": "./tour-engine/engine/routeCarry.js?v=cc559a0832",
-  "./tour-engine/engine/router.js": "./tour-engine/engine/router.js?v=cc559a0832",
-  "./tour-engine/engine/tour.js": "./tour-engine/engine/tour.js?v=cc559a0832",
-  "./tour-engine/engine/weights.js": "./tour-engine/engine/weights.js?v=cc559a0832",
-  "./tour-engine/engine/westSouthEarly.js": "./tour-engine/engine/westSouthEarly.js?v=cc559a0832",
-  "./tour-engine/index.js": "./tour-engine/index.js?v=cc559a0832",
-  "./tour-engine/strings.js": "./tour-engine/strings.js?v=cc559a0832",
-  "./tour.js": "./tour.js?v=cc559a0832"
+  "./guide.js": "./guide.js?v=4483e83645",
+  "./sheet-venue.js": "./sheet-venue.js?v=4483e83645",
+  "./tour-engine/data/desks-C108.js": "./tour-engine/data/desks-C108.js?v=4483e83645",
+  "./tour-engine/data/desks-C109.js": "./tour-engine/data/desks-C109.js?v=4483e83645",
+  "./tour-engine/data/venue.js": "./tour-engine/data/venue.js?v=4483e83645",
+  "./tour-engine/data/weights.js": "./tour-engine/data/weights.js?v=4483e83645",
+  "./tour-engine/engine/atriumOutline.js": "./tour-engine/engine/atriumOutline.js?v=4483e83645",
+  "./tour-engine/engine/bendRules.js": "./tour-engine/engine/bendRules.js?v=4483e83645",
+  "./tour-engine/engine/desks.js": "./tour-engine/engine/desks.js?v=4483e83645",
+  "./tour-engine/engine/eastQueue.js": "./tour-engine/engine/eastQueue.js?v=4483e83645",
+  "./tour-engine/engine/floorTags.js": "./tour-engine/engine/floorTags.js?v=4483e83645",
+  "./tour-engine/engine/hallGuide.js": "./tour-engine/engine/hallGuide.js?v=4483e83645",
+  "./tour-engine/engine/hallProjection.js": "./tour-engine/engine/hallProjection.js?v=4483e83645",
+  "./tour-engine/engine/network.js": "./tour-engine/engine/network.js?v=4483e83645",
+  "./tour-engine/engine/plan.js": "./tour-engine/engine/plan.js?v=4483e83645",
+  "./tour-engine/engine/roadBand.js": "./tour-engine/engine/roadBand.js?v=4483e83645",
+  "./tour-engine/engine/routeArrows.js": "./tour-engine/engine/routeArrows.js?v=4483e83645",
+  "./tour-engine/engine/routeCarry.js": "./tour-engine/engine/routeCarry.js?v=4483e83645",
+  "./tour-engine/engine/router.js": "./tour-engine/engine/router.js?v=4483e83645",
+  "./tour-engine/engine/tour.js": "./tour-engine/engine/tour.js?v=4483e83645",
+  "./tour-engine/engine/weights.js": "./tour-engine/engine/weights.js?v=4483e83645",
+  "./tour-engine/engine/westSouthEarly.js": "./tour-engine/engine/westSouthEarly.js?v=4483e83645",
+  "./tour-engine/index.js": "./tour-engine/index.js?v=4483e83645",
+  "./tour-engine/strings.js": "./tour-engine/strings.js?v=4483e83645",
+  "./tour.js": "./tour.js?v=4483e83645"
  }
 }</script>
-<script src="route-weights.js?v=cc559a0832"></script>
-<script src="route-core.js?v=cc559a0832"></script>
-<script src="order-ui.js?v=cc559a0832"></script>
-<script src="route.js?v=cc559a0832"></script>
-<script src="tour-core.js?v=cc559a0832"></script>
-<script type="module" src="tour.js?v=cc559a0832"></script>
-<script type="module" src="sheet-venue.js?v=cc559a0832"></script>
-<script type="module" src="guide.js?v=cc559a0832"></script>
+<script src="route-weights.js?v=4483e83645"></script>
+<script src="route-core.js?v=4483e83645"></script>
+<script src="order-ui.js?v=4483e83645"></script>
+<script src="route.js?v=4483e83645"></script>
+<script src="tour-core.js?v=4483e83645"></script>
+<script type="module" src="tour.js?v=4483e83645"></script>
+<script type="module" src="sheet-venue.js?v=4483e83645"></script>
+<script type="module" src="guide.js?v=4483e83645"></script>
 <script defer src="/analytics.js"></script>
 </body>
 </html>
