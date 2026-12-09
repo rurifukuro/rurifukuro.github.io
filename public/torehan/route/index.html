@@ -160,6 +160,9 @@
   .tab{flex:1;max-width:260px;font-size:16px;font-weight:700;padding:12px 10px;background:none;border:none;border-bottom:3px solid transparent;
     color:var(--sub);cursor:pointer;margin-bottom:-1px;min-height:48px}
   .tab.on{color:#fff;border-bottom-color:var(--orange)}
+  /* §27（12-09）：タブの名前は 1 段のまま。幅が足りない時はタブの並びを横にスクロール（字は小さくしない・名前は省かない） */
+  .tabs{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-bottom:none;box-shadow:inset 0 -1px 0 var(--line)}
+  .tab{white-space:nowrap;flex:1 0 auto;margin-bottom:0}
   .acct{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:13px;color:var(--sub)}
   .acct .acts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
   .gbtn{font-size:15px;font-weight:700;min-height:48px;padding:0 20px;border-radius:999px;border:none;background:#fff;color:#1b2438;cursor:pointer}
