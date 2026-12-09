@@ -190,13 +190,8 @@ for (const k of Object.keys(mapJson).sort()) {
   if (!v || typeof v.ja !== 'string') continue;
   STRINGS[k] = Object.fromEntries(LANGS.filter((l) => typeof v[l] === 'string' && v[l] !== '').map((l) => [l, v[l]]));
 }
-// 言語の名前＝アプリの言語の選び方（src/i18n/index.ts の LANGUAGE_OPTIONS）の写し。ここで名前を作らない。
-const LANG_LABELS = {};
-for (const m of readApp('src/i18n/index.ts').matchAll(/\{ code: '([A-Za-z-]+)', label: '([^']+)' \}/g)) LANG_LABELS[m[1]] = m[2];
-for (const l of LANGS) if (!LANG_LABELS[l]) die(`src/i18n/index.ts の LANGUAGE_OPTIONS に ${l} の名前がありません`);
-files['strings.js'] = `// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。アプリ src/i18n/map.json の写し（route_・hg_・pick_sec_・map_reset）と、言語の名前（src/i18n/index.ts の LANGUAGE_OPTIONS）。
+files['strings.js'] = `// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。アプリ src/i18n/map.json の写し（route_・hg_・pick_sec_・map_reset）。
 export const LANGS = ${JSON.stringify(LANGS)};
-export const LANG_LABELS = ${JSON.stringify(LANG_LABELS)};
 export const STRINGS = ${JSON.stringify(STRINGS, null, 1)};
 `;
 
@@ -239,7 +234,7 @@ export * as Proj from './engine/hallProjection.js';
 export * as Floor from './engine/floorTags.js';
 export * as Early from './engine/westSouthEarly.js';
 export * as Guide from './engine/hallGuide.js';
-export { STRINGS, LANGS, LANG_LABELS } from './strings.js';
+export { STRINGS, LANGS } from './strings.js';
 `;
 
 // ── 5) どの元から写したか ───────────────────────────────────────────────────

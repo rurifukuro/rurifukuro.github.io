@@ -108,4 +108,4 @@ export * as Proj from './engine/hallProjection.js';
 export * as Floor from './engine/floorTags.js';
 export * as Early from './engine/westSouthEarly.js';
 export * as Guide from './engine/hallGuide.js';
-export { STRINGS, LANGS, LANG_LABELS } from './strings.js';
+export { STRINGS, LANGS } from './strings.js';

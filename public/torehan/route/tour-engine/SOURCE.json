@@ -29,7 +29,6 @@
     "src/data/routeDesks/C109.json": "611227c8ad3e813ad11e4a7b6be979b3b04306e1",
     "src/data/routeNetwork.bigsight.json": "e8dd7253bd9a49f5d5a24eb52fe36db2562d3ade",
     "src/data/routeWeights.generated.ts": "38b13d0d3453e1ba7ff711c6b78ddc48037bfb3f",
-    "src/i18n/index.ts": "173b5d309c3e39ad402e09e8967d8f732b2b0845",
     "src/i18n/map.json": "2d70b9734e5004882d46aeca043e04b019f87de9",
     "src/utils/hallLayout/hallCols.ts": "3418005a151db401dc2c951659899ca24cde7444",
     "src/utils/route/atriumOutline.ts": "0587d856b7d2a43127486b795d32427192f22f53",
