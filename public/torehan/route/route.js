@@ -602,17 +602,11 @@
   function pickDefaultEvent() {
     var v = null;
     try { v = JSON.parse(lsGet(VIEW_KEY) || 'null'); } catch (e) { v = null; }
-    var evs = IDX.events;
-    if (v && v.ev) for (var i = 0; i < evs.length; i++) if (evs[i].id === v.ev) return { ev: evs[i], view: v };
-    /* 前に見たイベントが無ければ、これから先でいちばん近い回（無ければ最後の回） */
-    var today = new Date(); today.setHours(0, 0, 0, 0);
-    var best = null, bestT = Infinity;
-    evs.forEach(function (e) {
-      var last = new Date(e.days[e.days.length - 1].date + 'T23:59:59');
-      var first = new Date(e.days[0].date + 'T00:00:00').getTime();
-      if (last >= today && first < bestT) { bestT = first; best = e; }
-    });
-    return { ev: best || evs[evs.length - 1], view: null };
+    /* §27（12-09）：選べるのは、データの中で一番新しいコミケ 1 回だけ（テイトさん「最初から最新のコミケだけ選べるようにする」）。
+       前に見た回（保存・URL）が古い回・コミケ以外の回なら、前の日・ホールは使わず、最新のコミケの初めから。 */
+    var e = RouteCore.latestComiket(IDX.events);
+    if (!e) throw new Error('no comiket');
+    return { ev: e, view: v && v.ev === e.id ? v : null };
   }
   function setEvent(e, view) {
     S.ev = e;
@@ -622,7 +616,6 @@
     S.gk = d.groups[0].key;
     if (view && view.gk) d.groups.forEach(function (g) { if (g.key === view.gk) S.gk = g.key; });
     S.picking = false;
-    $('evSel').value = e.id;
     saveView();
     var p = loadPlan();
     renderAll();
@@ -655,16 +648,9 @@
     }).catch(function () { toast('地図を読み込めませんでした。ページを開き直してください。'); });
   }
   function renderTabs() {
-    var sel = $('evSel');
-    if (!sel.options.length) {
-      IDX.events.forEach(function (e) {
-        var ds = e.days.map(function (d) { return shortDate(d.date); });
-        var o = el('option', '', evName(e) + '（' + ds[0] + (ds.length > 1 ? '〜' + ds[ds.length - 1] : '') + '）');
-        o.value = e.id;
-        sel.appendChild(o);
-      });
-    }
-    sel.value = S.ev.id;
+    /* §27（12-09）：回は選ばせない（最新のコミケ 1 回だけ）＝回の名前と日付を見出しで出す */
+    var ds = S.ev.days.map(function (d) { return shortDate(d.date); });
+    $('evHead').textContent = evName(S.ev) + '（' + ds[0] + (ds.length > 1 ? '〜' + ds[ds.length - 1] : '') + '）';
     var dt = $('dayTabs'); dt.textContent = '';
     S.ev.days.forEach(function (d) {
       var b = el('button', 'tab' + (d.day === S.day ? ' on' : ''), d.day + '日目（' + shortDate(d.date) + '）');
@@ -685,13 +671,6 @@
       gt.appendChild(b);
     });
   }
-  $('evSel').addEventListener('change', function () {
-    var id = $('evSel').value, e = null;
-    IDX.events.forEach(function (x) { if (x.id === id) e = x; });
-    if (!e) return;
-    flushCloud();
-    setEvent(e, null);
-  });
 
   // ── 地図を描く ──────────────────────────────────────────────────────────
   var view = { s: 1, tx: 0, ty: 0, fit: 1 };

@@ -731,6 +731,17 @@
     };
   }
 
+  /** §27（2026-12-09）：ウェブ版で選べる回＝データの中で一番新しいコミケ 1 回（id が C＋番号で、番号が一番大きい物）。
+   *  手で回を書かない＝次の回をデータに足すと、そのまま切り替わる。コミケが 1 つも無ければ null。 */
+  function latestComiket(list) {
+    var best = null, bn = -1;
+    (list || []).forEach(function (e) {
+      var m = /^C(\d+)$/.exec((e && e.id) || '');
+      if (m && +m[1] > bn) { bn = +m[1]; best = e; }
+    });
+    return best;
+  }
+
   /** 文字の書き込みを (cx, cy) を中心に置く。 */
   function labelMark(v, c, w, cx, cy) {
     var em = textEm(v);
@@ -746,6 +757,6 @@
     hitTestMarks: hitTestMarks, simplifyStroke: simplifyStroke, textEm: textEm,
     normalizeText: normalizeText, foldCol: foldCol, detectDay: detectDay,
     buildSpaceIndex: buildSpaceIndex, parseSpaces: parseSpaces, spaceLabel: spaceLabel,
-    buildGrid: buildGrid, nearestFree: nearestFree, planRoute: planRoute, starFirstOrder: starFirstOrder, PICK_NEAR_M: PICK_NEAR_M, labelMark: labelMark,
+    buildGrid: buildGrid, nearestFree: nearestFree, planRoute: planRoute, starFirstOrder: starFirstOrder, PICK_NEAR_M: PICK_NEAR_M, labelMark: labelMark, latestComiket: latestComiket,
   };
 });

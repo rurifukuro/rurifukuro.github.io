@@ -41,9 +41,8 @@ const btn = (cls, txt, on) => { const b = el('button', cls, txt); b.type = 'butt
 const V = { ev: null, net: null, pk: null, start: null, dest: null, pickOpen: true, destOpen: true, placeOpen: { start: false, dest: false } };
 
 function tourEvent() {
-  const sel = $('tEv');
-  const id = sel && sel.value;
-  return E.EVENTS.find((e) => e.id === id) || E.EVENTS[0];
+  // §27（12-09）：巡回ルートと同じ＝データの中で一番新しいコミケ 1 回
+  return (window.RouteCore && window.RouteCore.latestComiket(E.EVENTS)) || E.EVENTS[E.EVENTS.length - 1];
 }
 /** 登録サークル＝巡回ルートに入れた配置（同じ机は 1 つ・a/b が別のサークルの机は字なし＝アプリの circleStarts と同じ決め方）。 */
 function rows() {

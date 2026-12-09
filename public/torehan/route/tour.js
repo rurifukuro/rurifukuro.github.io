@@ -13,7 +13,11 @@
  *    ・入れた文字は textContent だけで出す（innerHTML に入れない）。
  *  ■ 地図と線（§27 ウ-3）：地図ルートの紙の 1 枚目と同じ描き方（sheet-venue.js の drawVenue）。印刷・PDF は地図ルートの作り方（route.js の RoutePaper）を使い回す
  */
-import { EVENTS, networkFor, weightsFor, deskFor, prepare, estimateTime, Plan, Router, Floor, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW } from './tour-engine/index.js';
+import { EVENTS as ALL_EVENTS, networkFor, weightsFor, deskFor, prepare, estimateTime, Plan, Router, Floor, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW } from './tour-engine/index.js';
+// §27（2026-12-09）：選べる回＝データの中で一番新しいコミケ 1 回だけ（地図ルートと同じ RouteCore.latestComiket）。
+// 前に入れた回の一覧は消さない（ALL_EVENTS で読み直して保存し直す）。
+const LATEST = window.RouteCore && window.RouteCore.latestComiket(ALL_EVENTS);
+const EVENTS = LATEST ? [LATEST] : [];
 import { drawVenue, venueBox, venuePinStyle } from './sheet-venue.js';
 
 const TC = window.TourCore;
@@ -70,7 +74,7 @@ function load() {
   try {
     const j = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
     if (j && typeof j === 'object' && j.lists && typeof j.lists === 'object') {
-      for (const ev of EVENTS) {
+      for (const ev of ALL_EVENTS) {
         const a = j.lists[ev.id];
         if (!Array.isArray(a)) continue;
         // 読み直す（壊れた値・形の違う値は捨てる）
@@ -113,9 +117,9 @@ function pickDefaultEvent() {
   return EVENTS.find((e) => e.dates[e.dates.length - 1] >= t) || EVENTS[EVENTS.length - 1];
 }
 function buildEvents() {
-  const sel = $('tEv'); sel.textContent = '';
-  for (const ev of EVENTS) { const o = el('option', null, evName(ev)); o.value = ev.id; sel.appendChild(o); }
-  sel.value = S.ev.id;
+  // §27（12-09）：回は選ばせない＝回の名前と日付を見出しで出す
+  const ds = S.ev.dates || [];
+  $('tEvHead').textContent = evName(S.ev) + (ds.length ? '（' + md(ds[0]) + (ds.length > 1 ? '〜' + md(ds[ds.length - 1]) : '') + '）' : '');
 }
 function buildDays() {
   const box = $('tDays'); box.textContent = '';
@@ -445,7 +449,6 @@ if (!TC || !EVENTS.length) {
   load();
   if (!S.ev) S.ev = pickDefaultEvent();
   buildEvents();
-  $('tEv').addEventListener('change', () => { const ev = EVENTS.find((e) => e.id === $('tEv').value); if (ev) setEvent(ev); });
   $('tAdd').addEventListener('click', addOne);
   for (const id of ['tPlace', 'tName']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addOne(); } });
   $('tStart').addEventListener('change', onEnds);
