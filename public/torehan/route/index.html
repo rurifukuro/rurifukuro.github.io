@@ -446,13 +446,14 @@
   .appc .aphd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
   .appc h3{margin:0;font-size:16px}
   .appc .lead{font-size:13px;color:var(--sub);margin:0}
-  .feats{list-style:none;margin:10px 0 0;padding:0 0 4px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,68%);gap:8px;overflow-x:auto;scroll-snap-type:x proximity}
-  .feats li{display:flex;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);scroll-snap-align:start;min-width:0}
+  .feats{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px 8px}
+  .feats li{display:flex;align-items:center;gap:10px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:none;box-shadow:none;min-width:0;cursor:auto}
   .feats .ic{flex:none;width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:var(--orange2)}
+  .feats li>div{min-width:0}
   .feats b{display:block;font-size:14px;line-height:1.35}
-  .feats span{display:block;font-size:12px;line-height:1.45;color:var(--sub);margin-top:2px}
-  .feats small{display:block;font-size:11px;line-height:1.4;color:var(--faint);margin-top:3px}
-  @media (min-width:700px){.feats{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));overflow:visible;padding:0}}
+  .feats span{display:block;font-size:12px;line-height:1.4;color:var(--sub);margin-top:1px}
+  .appc .fnote{font-size:11px;line-height:1.4;color:var(--faint);margin:5px 2px 0}
+  @media (max-width:699px){.feats{grid-template-columns:1fr;grid-auto-rows:auto;gap:5px}.feats li{padding:6px 8px;gap:8px}.feats .ic{width:24px;height:24px;font-size:13px}.feats b{font-size:13px}.feats span{font-size:11.5px}.appc .feats .avoid{font-size:12.5px}}
   .appc .apft{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:10px}
   .appc .apft .free{margin:0;text-align:left}
   .appc .apft .imp{width:auto;flex:0 1 auto;margin:0;padding:0 22px;min-height:52px;font-size:16px}
@@ -538,14 +539,16 @@
        ROUTE-SLOT（§27 D-16）の 2 項目は「見出し：説明」の「：」で見出しと説明に分けた（文言は同じ）。人数や件数は書かない -->
   <section class="card appc" id="appCard" aria-labelledby="appHd">
     <div class="aphd"><h3 id="appHd">アプリなら、もっと便利に</h3><p class="lead">とれはんっ！アプリでは、回るサークルのお品書きや軍資金もまとめて管理できます。</p></div>
+    <!-- §31（テイトさん 12-09「アプリのページへボタンみたいに、横長で2列×3行とかそんな感じで無駄な隙間なくして並べる」）：横長の帯を PC 2 列×3 行・スマホ 1 列。帯は押せないので色・影・押した反応を付けない -->
     <ul class="feats">
-      <li><span class="ic">🧭</span><div><b>巡回ルート</b><span>登録したサークルを回る順を出します</span><span class="avoid" id="appAvoid">アプリ版なら、混雑を避けた回る順も出せます</span></div></li>
+      <li><span class="ic">🧭</span><div><b>巡回ルート</b><span class="avoid" id="appAvoid">アプリ版なら、混雑を避けた回る順も出せます</span></div></li>
       <li><span class="ic">🚶</span><div><b>ホール間の道案内</b><span>ホールからホールへの道を出します</span></div></li>
-      <li><span class="ic">📷</span><div><b>配置とサークル名は AI 読み取りでサクサク</b><span>お品書きの画像を読み込むだけで、サークル名・配置・品目と価格を自動で入力。</span><small>AI による読み取りは任意です。手入力でも登録できます。</small></div></li>
-      <li><span class="ic">¥</span><div><b>軍資金と必要予算を自動で計算</b><span>行きたいサークルを一覧で管理。必要予算を自動で合計し、日程ごとの予算もひと目でわかります。</span></div></li>
-      <li><span class="ic">✓</span><div><b>買えた／まだで買い忘れを防ぐ</b><span>当日はチェックするだけ。買い忘れを防げます。</span></div></li>
-      <li><span class="ic">👥</span><div><b>仲間と分担・立替も自動で精算</b><span>招待コードでグループを作り、サークルを担当ごとに分担できます。</span></div></li>
+      <li><span class="ic">📷</span><div><b>配置とサークル名は AI 読み取りでサクサク</b><span>お品書きの画像から名前・配置・品目と価格を入力</span></div></li>
+      <li><span class="ic">¥</span><div><b>軍資金と必要予算を自動で計算</b><span>必要予算を自動で合計し、日程ごとにひと目で</span></div></li>
+      <li><span class="ic">✓</span><div><b>買えた／まだで買い忘れを防ぐ</b><span>当日はチェックするだけ</span></div></li>
+      <li><span class="ic">👥</span><div><b>仲間と分担・立替も自動で精算</b><span>招待コードでグループを作り、担当ごとに分担</span></div></li>
     </ul>
+    <p class="fnote" id="appAiNote">AI による読み取りは任意です。手入力でも登録できます。</p>
     <div class="apft">
       <p class="free">基本無料・広告なし</p>
       <a class="imp" href="/torehan/"><span class="ic">📱</span><span>とれはんっ！アプリのページへ</span></a>
@@ -866,6 +869,7 @@
 <!-- 紙（印刷する時だけ中身を作る。画面には出さない） -->
 <div id="sheet" aria-hidden="true"></div>
 
+<!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
