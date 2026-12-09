@@ -50,7 +50,9 @@ function unitBad(dir) {
 
 async function measure(pub) {
   const bad = [];
-  const pg = await openRoutePage(pub);
+  /* ③ は地図の絵を 1 画素も違わず比べる。GPU で描くと、同じ拡大・同じ位置でも枠線の色が 1 だけ違う回があった（12-09 測定：
+     4 回に 1 回ほど、1 本の枠線〈2×37 画素〉が 212 と 213）。条件はゆるめず、描き方の揺れの無い software 描画で開く。 */
+  const pg = await openRoutePage(pub, { flags: ['--disable-gpu', '--disable-accelerated-2d-canvas'] });
   try {
     for (const d of LATEST.days) for (const g of d.groups) {
       await pg.open({ 'torehan.route.view.v1': { ev: LATEST.id, day: d.day, gk: g.key } });

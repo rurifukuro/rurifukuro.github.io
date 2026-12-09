@@ -19,7 +19,8 @@ export function oldPublic(sha) {
   return { pub: path.join(dir, 'public'), cleanup: () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} } };
 }
 
-export async function openRoutePage(PUB) {
+/** opts.flags＝この検査だけ足す Chrome の引数（例：絵を画素で比べる検査は GPU の描き方の揺れを避けて、software 描画で開く） */
+export async function openRoutePage(PUB, opts = {}) {
   const server = http.createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p.endsWith('/')) p += 'index.html';
@@ -33,7 +34,7 @@ export async function openRoutePage(PUB) {
   const exe = [process.env.ROUTE_SHEET_BROWSER, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/microsoft-edge', '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(Boolean).find((b) => fs.existsSync(b));
   if (!exe) { server.close(); throw new Error('ブラウザ（Edge／Chrome）が見つかりません'); }
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'route-page-'));
-  const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', 'about:blank'], { stdio: 'ignore' });
+  const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', ...(opts.flags || []), 'about:blank'], { stdio: 'ignore' });
   let ws;
   const close = () => { try { ws && ws.close(); } catch {} proc.kill(); server.close(); try { fs.rmSync(prof, { recursive: true, force: true }); } catch {} };
   try {
