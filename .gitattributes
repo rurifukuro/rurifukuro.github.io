@@ -1,0 +1,4 @@
+# 生成物は改行を LF に固定する（gen-route-data.mjs --check はバイトで比べる。core.autocrlf=true の新しい取り出しで CRLF になり赤になっていた）
+public/torehan/route/tour-engine/** text eol=lf
+public/torehan/route/maps/** text eol=lf
+public/torehan/route/SOURCE.json text eol=lf
