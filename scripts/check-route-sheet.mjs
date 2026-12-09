@@ -37,7 +37,7 @@
  *   ⑦ 一覧の番号が 1〜か所の数を 1 回ずつ、ちょうど揃っていない（抜け・重なり。紙をまたいで数える）
  *   ⑧ 紙の順：1 枚目が会場全体の紙（.bd.vn）でない／塊の紙の見出しが「X のルート」（一覧に番号がある時）・
  *      「X のサークル一覧」（番号が無い＝ルートを引いていない時・2026-12-09）でない・同じ塊が 2 枚ある／
- *      続きの紙の見出しが「X の続き（NN〜）」でない・直前の塊と違う・NN がその紙の最初の番号と違う／塊の紙が 1 枚も無い／
+ *      続きの紙の見出しが「X の続き（NN〜）」（番号の無い紙は「（配置〜）」）でない・直前の塊と違う・NN／配置がその紙の最初の行と違う／塊の紙が 1 枚も無い／
  *      足の「k／N 枚」が紙の順と合わない
  *   ⑨（2026-12-09 追加・B-7）紙の下の「出どころ」（.ft .src）が、写しの記録（SOURCE.json の app_commit_date）の日付で
  *      「アプリの YYYY-MM-DD の版の写し」と書いていない（印刷の 1 枚目と、PDF の全部の紙）。
@@ -47,8 +47,10 @@
  *   自己試験：一覧の欄（塊の紙・続きの紙）へ欄より 10mm 高い箱を入れて ⑤ が赤になること、番号を 1 つ抜いた並びで ⑦ が赤になることを毎回確かめる。
  *   ⑩（2026-12-09・§19-6-3・§24）塊の最後の紙（1 枚で終わる塊の紙・最後の続きの紙）で左右の段の行の差が 1 より大きい（右が多いのも赤）／
  *      途中の紙で右の段が空。自己試験＝最後の続きの紙・1 枚で終わる塊の紙の左の段の行を右へ寄せた紙で赤。
+ *   ⑬（2026-12-09・§24）ルート無しの紙のどれかに「赤い線・白い矢印・番号＝・番号は・黄色の札」がある／会場全体の紙・塊の紙に丸の説明が無い。
+ *      ルートを引いた紙では「赤い線＝ルート」が無い・丸の説明がある。自己試験＝ルート無しの塊の紙へ線の説明を足した紙で赤。
  *   ⑪（2026-12-09・§19-6-2）1 枚目（アプリの計算の回）の丸が、か所＞SheetVenue.VENUE_SMALL_OVER なら小さい丸＋注記（.vpin）、
- *      それ以下なら今までの丸＋注記無し、になっていない。自己試験＝注記を消した紙で赤。
+ *      それ以下なら今までの丸＋注記無し、になっていない（ルート無しの紙は番号が無いので、小さい丸でも注記を出さない・§24）。自己試験＝注記を消した紙で赤。
  *   ⑫（2026-12-09・§19-6-4）画面の地図に描いた番号の丸（canvas.__pins）が重なったまま／もとから重ならない丸が動いた。
  *      自己試験＝丸を 1 つ隣の丸に重ねた並びで赤。
  *
@@ -90,8 +92,8 @@ if (!srcBad('アプリの 2000-01-01 の版の写し', '2000-01-02') || srcBad('
 const ROUTE_DIR = path.join(PUB, 'torehan', 'route');
 const TOL_MM = 0.05;
 const NS = [12, 21, 40, 110];
-/* 2026-12-09（§19-6-1）：ルートを引かない紙も 1 通り（12 か所）測る＝「X のサークル一覧」の見出し・番号の無い一覧 */
-const CASES = [...NS.map((n) => [n, true]), [12, false]];
+/* 2026-12-09（§19-6-1）：ルートを引かない紙も測る（12 か所と、§24 から 110 か所）＝「X のサークル一覧」の見出し・番号の無い一覧・続きの紙・丸の注記なし・凡例 */
+const CASES = [...NS.map((n) => [n, true]), [12, false], [110, false]];
 const PAPERS = ['A4', 'A3'];
 const MODES = ['print', 'pdf'];
 const MAPS = [
@@ -198,6 +200,8 @@ try {
       var kind = bd.classList.contains('vn') ? 'all' : bd.classList.contains('bk') ? 'block' : bd.classList.contains('ls') ? 'list' : '?';
       var o = { kind: kind, h1: sh.querySelector('h1').textContent, pz: (sh.querySelector('.ft .pz') || {}).textContent || '', src: (sh.querySelector('.ft .src') || {}).textContent || '',
         shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), pastCol: -99, pastLine: -99, pastBd: -99, rows: 0, first: null };
+      var tx = sh.textContent; /* ⑬：紙に書いてある線・矢印・番号の説明 */
+      o.lg = { route: /赤い線|白い矢印|番号＝|番号は|黄色の札/.test(tx), red: tx.indexOf('赤い線＝ルート') >= 0, dot: tx.indexOf('丸＝登録したサークル') >= 0 };
       if (kind === 'list' || kind === 'block') {
         var wc = -Infinity, wl = -Infinity;
         sh.querySelectorAll('.lc').forEach(function (lc) {
@@ -209,7 +213,7 @@ try {
         });
         o.pastCol = r1(wc * PX); o.pastLine = r1(wl * PX);
         o.cols = Array.prototype.map.call(sh.querySelectorAll('.lc'), function (lc) { return lc.querySelectorAll('.lr[data-no]').length; });
-        sh.querySelectorAll('.lr[data-no]').forEach(function (x) { var v = x.getAttribute('data-no'); nos.push(v); if (o.first === null && v !== '') o.first = +v; o.rows++; });
+        sh.querySelectorAll('.lr[data-no]').forEach(function (x) { var v = x.getAttribute('data-no'); nos.push(v); if (!o.rows) o.firstSp = x.querySelector('.sp').textContent; if (o.first === null && v !== '') o.first = +v; o.rows++; });
       }
       if (kind === 'block') {
         var mb = sh.querySelector('.mp').getBoundingClientRect().bottom;
@@ -242,15 +246,23 @@ try {
         if (seen.has(h)) bad.push(`${h} の塊の紙が 2 枚ある`);
         seen.add(h); cur = h;
       } else if (p.kind === 'list') {
-        const m = p.h1.match(/^(.*) の続き（(\d+)〜）$/);
+        /* 番号のある続きの紙は「（最初の番号〜）」・番号の無い続きの紙（ルート無し・§24）は「（最初の行の配置〜）」 */
+        const m = p.h1.match(p.first === null ? /^(.*) の続き（(.+)〜）$/ : /^(.*) の続き（(\d+)〜）$/);
         if (!m) { bad.push(`${i + 1} 枚目（続きの紙）の見出しが「${p.h1}」`); return; }
         if (cur !== m[1]) bad.push(`${i + 1} 枚目（${m[1]} の続き）の前の塊の紙が ${cur || '無い'}`);
         if (p.first !== null && +m[2] !== p.first) bad.push(`${i + 1} 枚目の見出しの番号 ${m[2]} と最初の行の番号 ${p.first} が違う`);
+        if (p.first === null && m[2] !== p.firstSp) bad.push(`${i + 1} 枚目の見出しの配置 ${m[2]} と最初の行の配置 ${p.firstSp} が違う`);
       }
     });
     if (!seen.size) bad.push('塊の紙が 1 枚も無い');
     return bad;
   };
+  {
+    const pg = (kind, h1, first, firstSp, k) => ({ kind, h1, first, firstSp, pz: `${k}／3 枚` });
+    const run = (h1, first, firstSp) => orderBad([pg('all', 'A', null, '', 1), pg('block', first === null ? 'X のサークル一覧' : 'X のルート', first === null ? null : 1, '', 2), pg('list', h1, first, firstSp, 3)]);
+    if (run('X の続き（C-32〜）', null, 'C-32').length || run('X の続き（19〜）', 19, 'C-32').length || !run('X の続き（C-31〜）', null, 'C-32').length || !run('X の続き（C-32〜）', 19, 'C-32').length || !run('X の続き', null, 'C-32').length)
+      throw new Error('自己試験で ⑧（続きの紙の見出し）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
+  }
   /* 自己試験（見出し）：番号のある塊を「のサークル一覧」・番号の無い塊を「のルート」にした並びで赤になること */
   {
     const pg = (h1, first) => [{ kind: 'all', pz: '1／2 枚', h1: '' }, { kind: 'block', pz: '2／2 枚', h1, first }];
@@ -276,14 +288,14 @@ try {
       throw new Error('自己試験で ⑩（続きの紙の 2 段）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
   }
   /* ⑪（2026-12-09・§19-6-2）：会場全体の図（アプリの計算の時）は、か所がしきい値より多い時だけ小さい丸＋そのことの注記 */
-  const pinBad = (n, thr, pins, vpin) => {
+  const pinBad = (n, thr, pins, vpin, routed = true) => {
     if (pins == null) return '';
     const want = n > thr ? 'small' : 'normal';
     if (pins !== want) return `⑪ 1 枚目の丸が ${pins}（${n} か所・しきい値 ${thr} なら ${want}）`;
-    if ((want === 'small') !== vpin) return `⑪ 1 枚目の「丸を小さくした」注記が${vpin ? 'ある' : '無い'}（${n} か所）`;
+    if ((want === 'small' && routed) !== vpin) return `⑪ 1 枚目の「丸を小さくした」注記が${vpin ? 'ある' : '無い'}（${n} か所）`;
     return '';
   };
-  if (!pinBad(110, 40, 'normal', false) || !pinBad(110, 40, 'small', false) || !pinBad(12, 40, 'small', true) || !pinBad(12, 40, 'normal', true) || pinBad(110, 40, 'small', true) || pinBad(40, 40, 'normal', false))
+  if (!pinBad(110, 40, 'normal', false) || !pinBad(110, 40, 'small', false) || !pinBad(12, 40, 'small', true) || !pinBad(12, 40, 'normal', true) || pinBad(110, 40, 'small', true) || pinBad(40, 40, 'normal', false) || !pinBad(110, 40, 'small', true, false) || pinBad(110, 40, 'small', false, false))
     throw new Error('自己試験で ⑪（1 枚目の丸の大きさ）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
   /* ⑫（2026-12-09・§19-6-4）：画面の地図の番号の丸。重なる丸が残る・重ならなかった丸が動いた、で赤 */
   const scrBad = (info) => {
@@ -306,8 +318,27 @@ try {
       throw new Error('自己試験で ⑫（画面の丸の重なり）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
   }
   const scrRows = [];
+  /* ⑬（2026-12-09・§24）：ルート無しの紙に線・矢印・番号の説明が無い（会場全体の紙と塊の紙には丸の説明がある）。ルートを引いた紙の凡例は今のまま */
+  const legBad = (pages, routed) => {
+    const bad = [];
+    pages.forEach((p, i) => {
+      const at = `${i + 1} 枚目（${p.h1}）：⑬`;
+      if (!p.lg) { bad.push(`${at} 凡例を読めない`); return; }
+      if (!routed && p.lg.route) bad.push(`${at} ルート無しの紙に線・矢印・番号の説明がある`);
+      if (p.kind === 'list') return;
+      if (!routed && !p.lg.dot) bad.push(`${at} 丸の説明が無い`);
+      if (routed && (!p.lg.red || p.lg.dot)) bad.push(`${at} ルートを引いた紙の凡例が違う`);
+    });
+    return bad;
+  };
+  {
+    const G = (kind, route, red, dot) => ({ kind, h1: 'X', lg: { route, red, dot } });
+    if (!legBad([G('block', true, true, false)], false).length || !legBad([G('block', false, false, false)], false).length || !legBad([G('list', true, false, false)], false).length
+      || !legBad([G('block', false, false, true)], true).length || legBad([G('all', false, false, true), G('block', false, false, true), G('list', false, false, false)], false).length || legBad([G('block', true, true, false)], true).length)
+      throw new Error('自己試験で ⑬（凡例）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
+  }
   const rows = [];
-  let selfOk = 0, selfPdf = 0, selfSrc = 0, selfCols = 0, selfCols1 = 0, selfPin = 0, selfScr = 0;
+  let selfOk = 0, selfPdf = 0, selfSrc = 0, selfCols = 0, selfCols1 = 0, selfLeg = 0, selfPin = 0, selfScr = 0;
   for (const M of MAPS) {
     for (const [n, routeOn] of CASES) {
       await cmd('Page.navigate', { url: BASE }); await sleep(800);
@@ -393,6 +424,9 @@ try {
                 const cs = bk1.querySelectorAll('.lc');
                 if (cs.length === 2) { cs[0].querySelectorAll('.lr[data-no]').forEach(x => cs[1].appendChild(x)); all.selfCols1 = measAll(host).pages; }
               }
+              /* ⑬：塊の紙の下へ線の説明を足して測り直す（ルート無しの紙で赤になる） */
+              const lft = host.querySelector('.sh.pdf .bd.bk');
+              if (lft) { const ex = document.createElement('span'); ex.textContent = '赤い線＝ルート'; lft.closest('.sh').appendChild(ex); all.selfLeg = measAll(host).pages; ex.remove(); }
               /* ⑨：全部の紙の出どころの表記を消して測り直す（測った後・保存の絵はもう出来ている） */
               const ses = host.querySelectorAll('.sh .ft .src');
               if (ses.length) { ses.forEach(e => e.remove()); all.selfSrc = measAll(host).pages.map(p => p.src); }
@@ -425,7 +459,7 @@ try {
           if (r.pastBd > TOL_MM) bad.push(`欄が紙の中身の欄より ${r.pastBd}mm 下へ出ている`);
           if (r.shOver > TOL_MM) bad.push(`紙の中身が紙の外へ ${r.shOver}mm 出ている`);
           if (r.pins != null && typeof r.thr !== 'number') bad.push('⑪ しきい値（SheetVenue.VENUE_SMALL_OVER）が読めない');
-          else { const pb = pinBad(n, r.thr, r.pins, r.vpin); if (pb) bad.push(pb); }
+          else { const pb = pinBad(n, r.thr, r.pins, r.vpin, routeOn); if (pb) bad.push(pb); }
           if (srcBad(r.src, SRC_DATE)) bad.push(`⑨ 1 枚目の出どころが「${r.src}」（写しの記録の版は ${SRC_DATE || '無し'}）`);
           let pdfNote = '';
           if (mode === 'pdf') {
@@ -444,6 +478,10 @@ try {
               if (!colBad(A.selfCols1).length) throw new Error(`${tag}：自己試験で ⑩ が赤になりませんでした（塊の 1 枚目の左の段を右へ寄せた紙）＝この検査の測りが壊れています`);
               selfCols1++;
             }
+            if (!routeOn) {
+              if (!A.selfLeg || !legBad(A.selfLeg, false).length) throw new Error(`${tag}：自己試験で ⑬ が赤になりませんでした（ルート無しの紙へ線の説明を足した紙）＝この検査の測りが壊れています`);
+              selfLeg++;
+            }
             P.forEach((p, i) => {
               const w = `${i + 1} 枚目（${p.h1}）`;
               if (p.shOver > TOL_MM) bad.push(`${w}：紙の中身が紙の外へ ${p.shOver}mm 出ている`);
@@ -456,6 +494,7 @@ try {
             if (nb) bad.push(nb);
             orderBad(P).forEach((x) => bad.push(x));
             colBad(P).forEach((x) => bad.push(x));
+            legBad(P, routeOn).forEach((x) => bad.push(x));
             pdfNote = `｜PDF ${P.length} 枚（${P.map((p) => p.kind === 'all' ? '全体' : p.kind === 'block' ? '図＋表' + p.rows : '表' + p.rows).join('・')}）`;
           }
           rows.push({ map: M.label, n, routeOn, pz, mode, ...r, bad });
@@ -466,7 +505,7 @@ try {
   }
   if (errs.length) throw new Error('ページでエラー：' + errs.slice(0, 3).join(' / '));
   const red = rows.filter((x) => x.bad.length).concat(scrRows.filter((x) => x.bad.length));
-  console.log(`\ncheck:route-sheet ${rows.length} 組（と画面の地図 ${scrRows.length} 通り）を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組・（塊の 1 枚目の段を片寄せて ⑩ が赤になる）${selfCols1} 組・（丸の注記を消して ⑪ が赤になる）${selfPin} 組・（画面の丸を重ねて ⑫ が赤になる）${selfScr} 組とも通りました。`);
+  console.log(`\ncheck:route-sheet ${rows.length} 組（と画面の地図 ${scrRows.length} 通り）を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組・（塊の 1 枚目の段を片寄せて ⑩ が赤になる）${selfCols1} 組・（ルート無しの紙へ線の説明を足して ⑬ が赤になる）${selfLeg} 組・（丸の注記を消して ⑪ が赤になる）${selfPin} 組・（画面の丸を重ねて ⑫ が赤になる）${selfScr} 組とも通りました。`);
   if (process.env.ROUTE_SHEET_JSON) fs.writeFileSync(process.env.ROUTE_SHEET_JSON, JSON.stringify(rows, null, 1));
   code = red.length ? 1 : 0;
 } catch (e) {
