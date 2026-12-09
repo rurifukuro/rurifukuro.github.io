@@ -65,6 +65,12 @@
   .chip.on{background:#fff;color:var(--navy);font-weight:700;border-color:#fff}
   .chip.plus{border-color:rgba(255,255,255,.35);font-weight:700}
   .chip:disabled{opacity:.45;cursor:default}
+  /* まとめたタブ（12-09）：チップで足す＝アプリの追加と同じ順（ホール → ブロック → 番号 → a/b）。押しやすさは 48px */
+  .chipAdd{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+  .chipAdd:empty{display:none}
+  .chipAdd .chip{min-height:48px;min-width:48px;font-size:15px}
+  #chNum{max-height:216px;overflow-y:auto}
+  #chGo{width:100%;min-height:48px;margin-top:6px}
   .count{margin-left:auto;font-size:13px;color:var(--sub)}
   .note{font-size:12px;color:var(--faint);margin:4px 0 14px}
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -538,6 +544,15 @@
     <div class="side">
       <div class="card">
         <h3>サークルを登録</h3>
+        <div id="chipAdd">
+          <p class="sm">チップで選ぶ（ホール → ブロック → 番号）</p>
+          <div class="chips chipAdd" id="chHall" role="group" aria-label="ホール"></div>
+          <div class="chips chipAdd" id="chCol" role="group" aria-label="ブロック"></div>
+          <div class="chips chipAdd" id="chNum" role="group" aria-label="番号"></div>
+          <div class="chips chipAdd" id="chAb" role="group" aria-label="a か b"></div>
+          <button class="btn2 pri wide" type="button" id="chGo" disabled>ホールから選んでください</button>
+          <p class="sm" style="margin-top:12px">まとめて貼り付け</p>
+        </div>
         <textarea id="paste" placeholder="例）&#10;1日目 東7 A-01a サークル名&#10;西2 れ-12b&#10;（𝕏 のポストをそのまま貼っても拾います）"></textarea>
         <button class="fav wide" type="button" id="pasteStar" aria-pressed="false"><span class="ic" aria-hidden="true">☆</span><span>お気に入り（★）にして登録</span></button>
         <div class="row">
@@ -814,43 +829,44 @@
 <div id="sheet" aria-hidden="true"></div>
 
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
+<!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <script type="importmap">{
  "imports": {
-  "./guide.js": "./guide.js?v=fb5825c9d6",
-  "./sheet-venue.js": "./sheet-venue.js?v=fb5825c9d6",
-  "./tour-engine/data/desks-C108.js": "./tour-engine/data/desks-C108.js?v=fb5825c9d6",
-  "./tour-engine/data/desks-C109.js": "./tour-engine/data/desks-C109.js?v=fb5825c9d6",
-  "./tour-engine/data/venue.js": "./tour-engine/data/venue.js?v=fb5825c9d6",
-  "./tour-engine/data/weights.js": "./tour-engine/data/weights.js?v=fb5825c9d6",
-  "./tour-engine/engine/atriumOutline.js": "./tour-engine/engine/atriumOutline.js?v=fb5825c9d6",
-  "./tour-engine/engine/bendRules.js": "./tour-engine/engine/bendRules.js?v=fb5825c9d6",
-  "./tour-engine/engine/desks.js": "./tour-engine/engine/desks.js?v=fb5825c9d6",
-  "./tour-engine/engine/eastQueue.js": "./tour-engine/engine/eastQueue.js?v=fb5825c9d6",
-  "./tour-engine/engine/floorTags.js": "./tour-engine/engine/floorTags.js?v=fb5825c9d6",
-  "./tour-engine/engine/hallGuide.js": "./tour-engine/engine/hallGuide.js?v=fb5825c9d6",
-  "./tour-engine/engine/hallProjection.js": "./tour-engine/engine/hallProjection.js?v=fb5825c9d6",
-  "./tour-engine/engine/network.js": "./tour-engine/engine/network.js?v=fb5825c9d6",
-  "./tour-engine/engine/plan.js": "./tour-engine/engine/plan.js?v=fb5825c9d6",
-  "./tour-engine/engine/roadBand.js": "./tour-engine/engine/roadBand.js?v=fb5825c9d6",
-  "./tour-engine/engine/routeArrows.js": "./tour-engine/engine/routeArrows.js?v=fb5825c9d6",
-  "./tour-engine/engine/routeCarry.js": "./tour-engine/engine/routeCarry.js?v=fb5825c9d6",
-  "./tour-engine/engine/router.js": "./tour-engine/engine/router.js?v=fb5825c9d6",
-  "./tour-engine/engine/tour.js": "./tour-engine/engine/tour.js?v=fb5825c9d6",
-  "./tour-engine/engine/weights.js": "./tour-engine/engine/weights.js?v=fb5825c9d6",
-  "./tour-engine/engine/westSouthEarly.js": "./tour-engine/engine/westSouthEarly.js?v=fb5825c9d6",
-  "./tour-engine/index.js": "./tour-engine/index.js?v=fb5825c9d6",
-  "./tour-engine/strings.js": "./tour-engine/strings.js?v=fb5825c9d6",
-  "./tour.js": "./tour.js?v=fb5825c9d6"
+  "./guide.js": "./guide.js?v=9fe732c875",
+  "./sheet-venue.js": "./sheet-venue.js?v=9fe732c875",
+  "./tour-engine/data/desks-C108.js": "./tour-engine/data/desks-C108.js?v=9fe732c875",
+  "./tour-engine/data/desks-C109.js": "./tour-engine/data/desks-C109.js?v=9fe732c875",
+  "./tour-engine/data/venue.js": "./tour-engine/data/venue.js?v=9fe732c875",
+  "./tour-engine/data/weights.js": "./tour-engine/data/weights.js?v=9fe732c875",
+  "./tour-engine/engine/atriumOutline.js": "./tour-engine/engine/atriumOutline.js?v=9fe732c875",
+  "./tour-engine/engine/bendRules.js": "./tour-engine/engine/bendRules.js?v=9fe732c875",
+  "./tour-engine/engine/desks.js": "./tour-engine/engine/desks.js?v=9fe732c875",
+  "./tour-engine/engine/eastQueue.js": "./tour-engine/engine/eastQueue.js?v=9fe732c875",
+  "./tour-engine/engine/floorTags.js": "./tour-engine/engine/floorTags.js?v=9fe732c875",
+  "./tour-engine/engine/hallGuide.js": "./tour-engine/engine/hallGuide.js?v=9fe732c875",
+  "./tour-engine/engine/hallProjection.js": "./tour-engine/engine/hallProjection.js?v=9fe732c875",
+  "./tour-engine/engine/network.js": "./tour-engine/engine/network.js?v=9fe732c875",
+  "./tour-engine/engine/plan.js": "./tour-engine/engine/plan.js?v=9fe732c875",
+  "./tour-engine/engine/roadBand.js": "./tour-engine/engine/roadBand.js?v=9fe732c875",
+  "./tour-engine/engine/routeArrows.js": "./tour-engine/engine/routeArrows.js?v=9fe732c875",
+  "./tour-engine/engine/routeCarry.js": "./tour-engine/engine/routeCarry.js?v=9fe732c875",
+  "./tour-engine/engine/router.js": "./tour-engine/engine/router.js?v=9fe732c875",
+  "./tour-engine/engine/tour.js": "./tour-engine/engine/tour.js?v=9fe732c875",
+  "./tour-engine/engine/weights.js": "./tour-engine/engine/weights.js?v=9fe732c875",
+  "./tour-engine/engine/westSouthEarly.js": "./tour-engine/engine/westSouthEarly.js?v=9fe732c875",
+  "./tour-engine/index.js": "./tour-engine/index.js?v=9fe732c875",
+  "./tour-engine/strings.js": "./tour-engine/strings.js?v=9fe732c875",
+  "./tour.js": "./tour.js?v=9fe732c875"
  }
 }</script>
-<script src="route-weights.js?v=fb5825c9d6"></script>
-<script src="route-core.js?v=fb5825c9d6"></script>
-<script src="order-ui.js?v=fb5825c9d6"></script>
-<script src="route.js?v=fb5825c9d6"></script>
-<script src="tour-core.js?v=fb5825c9d6"></script>
-<script type="module" src="tour.js?v=fb5825c9d6"></script>
-<script type="module" src="sheet-venue.js?v=fb5825c9d6"></script>
-<script type="module" src="guide.js?v=fb5825c9d6"></script>
+<script src="route-weights.js?v=9fe732c875"></script>
+<script src="route-core.js?v=9fe732c875"></script>
+<script src="order-ui.js?v=9fe732c875"></script>
+<script src="route.js?v=9fe732c875"></script>
+<script src="tour-core.js?v=9fe732c875"></script>
+<script type="module" src="tour.js?v=9fe732c875"></script>
+<script type="module" src="sheet-venue.js?v=9fe732c875"></script>
+<script type="module" src="guide.js?v=9fe732c875"></script>
 <script defer src="/analytics.js"></script>
 </body>
 </html>

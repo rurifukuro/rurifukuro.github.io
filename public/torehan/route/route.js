@@ -1253,6 +1253,66 @@
   });
   $('addOne').addEventListener('click', function () { openCircleDialog({ ci: -1 }); });
 
+  // ── チップで足す（まとめたタブ 12-09）：アプリの追加と同じ順＝ホール → ブロック → 番号 → a/b ──────────
+  var CH = { key: '', hall: '', col: '', spot: 0, ab: '' };
+  function chHallRank(h) {
+    var m = /^(\D*?)(\d+)?$/.exec(String(h || '')) || [], a = ['東', '西', '南'].indexOf(m[1] || '');
+    return [a < 0 ? 3 : a, m[2] ? +m[2] : 1e6];
+  }
+  function chChip(label, on, fn) {
+    var b = el('button', 'chip' + (on ? ' on' : ''), label);
+    b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function renderChips() {
+    if (!S.ev || !plan) return;
+    var idx = spaceIndexFor(S.day);
+    var box = { h: $('chHall'), c: $('chCol'), n: $('chNum'), a: $('chAb') };
+    if (!idx) { ensureEventMaps(S.ev).then(function () { if (spaceIndexFor(S.day)) renderChips(); }).catch(function () {}); return; }
+    var k = S.ev.id + '|' + S.day;
+    if (CH.key !== k) CH = { key: k, hall: '', col: '', spot: 0, ab: '' };
+    var hits = [];
+    idx.exact.forEach(function (arr) { arr.forEach(function (x) { if (x.hall) hits.push(x); }); });
+    var halls = [];
+    hits.forEach(function (x) { if (halls.indexOf(x.hall) < 0) halls.push(x.hall); });
+    halls.sort(function (a, b) { var p = chHallRank(a), q = chHallRank(b); return p[0] - q[0] || p[1] - q[1] || (a < b ? -1 : a > b ? 1 : 0); });
+    var cols = [], nums = [];
+    hits.forEach(function (x) { if (x.hall === CH.hall && cols.indexOf(x.col) < 0) cols.push(x.col); });
+    cols.sort(function (a, b) { return a.localeCompare(b, 'ja'); });
+    hits.forEach(function (x) { if (x.hall === CH.hall && x.col === CH.col && nums.indexOf(x.spot) < 0) nums.push(x.spot); });
+    nums.sort(function (a, b) { return a - b; });
+    function fill(node, items, label, isOn, pick) {
+      node.textContent = '';
+      items.forEach(function (v) { node.appendChild(chChip(label(v), isOn(v), function () { pick(v); renderChips(); })); });
+    }
+    fill(box.h, halls, String, function (v) { return v === CH.hall; }, function (v) { CH.hall = v; CH.col = ''; CH.spot = 0; CH.ab = ''; });
+    fill(box.c, CH.hall ? cols : [], String, function (v) { return v === CH.col; }, function (v) { CH.col = v; CH.spot = 0; CH.ab = ''; });
+    fill(box.n, CH.col ? nums : [], function (v) { return String(v).padStart(2, '0'); }, function (v) { return v === CH.spot; }, function (v) { CH.spot = v; CH.ab = CH.ab || 'a'; });
+    fill(box.a, CH.spot ? ['a', 'b', 'ab'] : [], String, function (v) { return v === CH.ab; }, function (v) { CH.ab = v; });
+    var go = $('chGo'), ready = !!(CH.hall && CH.col && CH.spot && CH.ab);
+    go.disabled = !ready;
+    go.textContent = ready ? CH.hall + ' ' + CH.col + '-' + String(CH.spot).padStart(2, '0') + CH.ab + ' を入れる'
+      : !CH.hall ? 'ホールから選んでください' : !CH.col ? 'ブロックを選んでください' : '番号を選んでください';
+  }
+  $('chGo').addEventListener('click', function () {
+    var idx = spaceIndexFor(S.day);
+    if (!idx || !CH.spot || !CH.ab) return;
+    var hit = null;
+    (idx.exact.get(CH.col + '|' + CH.spot) || []).forEach(function (x) { if (!hit && x.hall === CH.hall) hit = x; });
+    if (!hit) return;
+    var d = dayObj();
+    var rec = { id: newId(), day: S.day, gk: d && d.groups[hit.gi] ? d.groups[hit.gi].key : '', hall: CH.hall, col: CH.col, spot: CH.spot, ab: CH.ab, name: '', star: false, visited: false, notes: '' };
+    var dup = plan.circles.some(function (c) { return c.day === rec.day && c.gk === rec.gk && c.hall === rec.hall && c.col === rec.col && c.spot === rec.spot && c.ab === rec.ab; });
+    if (dup) { toast('このスペースはもう登録されています'); return; }
+    plan.circles.push(rec);
+    save();
+    toast(rec.hall + ' ' + rec.col + '-' + String(rec.spot).padStart(2, '0') + rec.ab + ' を入れました');
+    CH.spot = 0; CH.ab = '';
+    if (rec.gk !== S.gk) toast(rec.day + '日目 ' + grpLabel(rec.gk) + ' に登録しました');
+    renderAll();
+  });
+
   // ── 貼り付けて登録 ────────────────────────────────────────────────────
   var lastStar = false;
   function renderPasteStar() { setFav($('pasteStar'), lastStar, false); }
@@ -2297,7 +2357,7 @@
   }
   function renderSide() {
     if (!plan || !S.ev) return;
-    renderList(); renderStartSel(); renderRoute(); renderBar(); renderSaveWhere();
+    renderList(); renderStartSel(); renderRoute(); renderBar(); renderSaveWhere(); renderChips();
   }
   function renderAll() {
     if (!S.ev || !plan) return;
