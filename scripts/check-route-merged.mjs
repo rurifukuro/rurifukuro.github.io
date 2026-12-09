@@ -3,7 +3,8 @@
 // ■ 赤にする条件
 //   ① 上の切り替え「サークルDB｜ルート」が無い：サークルDB は /torehan/circle-db/ へのリンク・ルートは今のページ（aria-current="page"）
 //   ② 切り替えの 2 つの高さか幅が 48px 未満
-//   ③ PC（1280px）で、ページを下へ 600px 送ると左の地図（.mapbox）が画面の上から外れる（上端が 0 未満か 40px より下）
+//   ③ PC（1280px）で、地図（.mapbox）がヘッダーの下に止まり始める所からさらに 300px 送っても、地図の上端が「ヘッダーの下端以上・ヘッダーの下端＋16px 以下」に無い
+//      （§30-C で止まる位置をヘッダーの下＋8px にした。送る量は地図の位置から測る＝上の欄が増えても同じ所を見る）
 //   ④ ページの読み込みで例外が出た
 //   ⑤ 上のタブに「巡回ルート」が残っている／1 つ目のタブが「ルート」でない（地図ルートと巡回ルートは 1 つ）
 //   ⑦ チップ（ホール → ブロック → 番号 → a/b）で 1 か所を入れられない／回る順に入らない／チップが 48px 未満
@@ -47,12 +48,19 @@ async function measure(pub) {
       if (w === 1280) {
         const t = await pg.evalJs(`(async () => {
           document.body.style.minHeight = '3000px';
-          window.scrollTo(0, 600); await new Promise((r) => setTimeout(r, 120));
           const m = document.querySelector('#plan .mapbox'); if (!m) return null;
-          return Math.round(m.getBoundingClientRect().top);
+          const hd = document.querySelector('header');
+          window.scrollTo(0, 0); await new Promise((r) => setTimeout(r, 120));
+          const hb = hd ? Math.round(hd.getBoundingClientRect().bottom) : 0;
+          const y = Math.max(0, Math.round(m.getBoundingClientRect().top + scrollY - hb)) + 300;
+          window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 160));
+          return JSON.stringify({ y: scrollY, top: Math.round(m.getBoundingClientRect().top), hb: hd ? Math.round(hd.getBoundingClientRect().bottom) : 0 });
         })()`);
         if (t == null) bad.push('③ 地図（#plan .mapbox）が無い');
-        else if (t < 0 || t > 40) bad.push('③ 下へ 600px 送ると地図の上端が ' + t + 'px（左の地図がそのままになっていない）');
+        else {
+          const q = JSON.parse(t);
+          if (q.top < q.hb || q.top > q.hb + 16) bad.push('③ 地図が止まり始める所から 300px 送る（' + q.y + 'px）と地図の上端が ' + q.top + 'px（ヘッダーの下端 ' + q.hb + 'px〜' + (q.hb + 16) + 'px に止まっていない）');
+        }
       }
       const tabs = await pg.evalJs(`[...document.querySelectorAll('#modeTabs .tab')].filter((b) => !b.hidden).map((b) => b.textContent.trim())`);
       if (tabs.includes('巡回ルート') || tabs[0] !== 'ルート') bad.push('⑤ ' + w + 'px 上のタブが ' + tabs.join('｜'));
