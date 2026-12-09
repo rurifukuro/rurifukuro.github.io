@@ -16,6 +16,7 @@
     "check:route-latest-event": "node scripts/check-route-latest-event.mjs",
     "check:route-day-hall": "node scripts/check-route-day-hall.mjs",
     "check:route-hall-order": "node scripts/check-route-hall-order.mjs",
+    "check:route-app-avoid": "node scripts/check-route-app-avoid.mjs",
     "build:torehan-intl": "node scripts/build-torehan-intl-lp.mjs",
     "check:torehan-intl": "node scripts/build-torehan-intl-lp.mjs --check",
     "test:route-tour": "node --test scripts/test-tour-core.mjs",
