@@ -757,6 +757,25 @@
     return groups[0].key;
   }
 
+  /** §27（2026-12-09）：ホールのタブの並び＝東→西→南、同じ棟の中は番号の小さい順（テイトさん「アプリ版みたいに東→西→南にして、あと各ホールは数字順に並べる」）。
+   *  アプリの一覧（ListScreen の HALL_ORDER：東1→8、西1→2、南）と同じ向き。手で並べない＝タブの中で一番前に来るホールで決める。
+   *  東・西・南でないホール（例 第一展示場）は後ろに、元の並びのまま。番号の無いホール（例 南）は同じ棟の番号の後ろ。新しい配列を返す。 */
+  var HALL_AREAS = ['東', '西', '南'];
+  function hallRank(h) {
+    var m = /^(\D*?)(\d+)?$/.exec(String(h || '')) || [];
+    var a = HALL_AREAS.indexOf(m[1] || '');
+    return [a < 0 ? HALL_AREAS.length : a, m[2] ? +m[2] : 1e6];
+  }
+  function hallGroupOrder(groups) {
+    var rows = (groups || []).map(function (g, i) {
+      var best = null;
+      String(g.key).split('|').forEach(function (h) { var r = hallRank(h); if (!best || r[0] < best[0] || (r[0] === best[0] && r[1] < best[1])) best = r; });
+      return { g: g, r: best || [HALL_AREAS.length, 1e6], i: i };
+    });
+    rows.sort(function (a, b) { return a.r[0] - b.r[0] || (a.r[0] < HALL_AREAS.length ? a.r[1] - b.r[1] : 0) || a.i - b.i; });
+    return rows.map(function (x) { return x.g; });
+  }
+
   /** 文字の書き込みを (cx, cy) を中心に置く。 */
   function labelMark(v, c, w, cx, cy) {
     var em = textEm(v);
@@ -772,6 +791,6 @@
     hitTestMarks: hitTestMarks, simplifyStroke: simplifyStroke, textEm: textEm,
     normalizeText: normalizeText, foldCol: foldCol, detectDay: detectDay,
     buildSpaceIndex: buildSpaceIndex, parseSpaces: parseSpaces, spaceLabel: spaceLabel,
-    buildGrid: buildGrid, nearestFree: nearestFree, planRoute: planRoute, starFirstOrder: starFirstOrder, PICK_NEAR_M: PICK_NEAR_M, labelMark: labelMark, latestComiket: latestComiket, pickDayGroup: pickDayGroup,
+    buildGrid: buildGrid, nearestFree: nearestFree, planRoute: planRoute, starFirstOrder: starFirstOrder, PICK_NEAR_M: PICK_NEAR_M, labelMark: labelMark, latestComiket: latestComiket, pickDayGroup: pickDayGroup, hallGroupOrder: hallGroupOrder,
   };
 });

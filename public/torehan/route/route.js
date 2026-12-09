@@ -202,7 +202,11 @@
     return fetch('maps/index.json', { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('index');
       return r.json();
-    }).then(function (j) { IDX = j; return j; });
+    }).then(function (j) {
+      /* §27（12-09）：ホールのタブは東→西→南・番号順（タブ・紙・登録の見分けが同じ並びを使う）。選んでいるタブは key で残る */
+      (j.events || []).forEach(function (e) { (e.days || []).forEach(function (d) { d.groups = RouteCore.hallGroupOrder(d.groups); }); });
+      IDX = j; return j;
+    });
   }
   function evName(e) { return e ? (e.type + ' ' + e.label) : ''; }
   /* SOURCE.json＝どのアプリの版から写したか（gen:route-data が書き、check:route-data がアプリと同じかを数える）。
