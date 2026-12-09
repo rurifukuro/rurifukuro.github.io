@@ -452,6 +452,8 @@
   .feats li>div{min-width:0}
   .feats b{display:block;font-size:14px;line-height:1.35}
   .feats span{display:block;font-size:12px;line-height:1.4;color:var(--sub);margin-top:1px}
+  /* §31-追補（テイトさん 12-09「3行2列とかに収まりそうならそうして欲しい」）：見出しと説明が 1 行に収まる 1200px 以上は 3 列×2 行（1100px では折れた） */
+  @media (min-width:1200px){.feats{grid-template-columns:repeat(3,1fr)}}
   .appc .fnote{font-size:11px;line-height:1.4;color:var(--faint);margin:5px 2px 0}
   @media (max-width:699px){.feats{grid-template-columns:1fr;grid-auto-rows:auto;gap:5px}.feats li{padding:6px 8px;gap:8px}.feats .ic{width:24px;height:24px;font-size:13px}.feats b{font-size:13px}.feats span{font-size:11.5px}.appc .feats .avoid{font-size:12.5px}}
   .appc .apft{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:10px}
@@ -869,6 +871,7 @@
 <!-- 紙（印刷する時だけ中身を作る。画面には出さない） -->
 <div id="sheet" aria-hidden="true"></div>
 
+<!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->

@@ -2,9 +2,9 @@
  * check-route-app-card.mjs — §30-D（テイトさん 12-09「トレハンへの案内はGoogleログインの下に置くようにする」）と
  *   §31（テイトさん 12-09「アプリのページへボタンみたいに、横長で2列×3行とかそんな感じで無駄な隙間なくして並べるイメージだった」）。
  *   ① 「アプリなら、もっと便利に」（.appc）が Google ログインの欄（#acct）のすぐ次＝地図より上
- *   ② 6 項目は横長の帯：PC 1280px は 2 列×3 行・375px は 1 列×6 行。横に送らない（.feats もページも横にはみ出さない）
+ *   ② 6 項目は横長の帯：PC 1280px は 3 列×2 行（§31-追補「3行2列とかに収まりそうなら」・見出しと説明は 1 行ずつ）・375px は 1 列×6 行。横に送らない（.feats もページも横にはみ出さない）
  *      帯の高さ：1280px はそろう（差 2px 以下・64px 以下）・375px は 72px 以下。帯と帯のすき間は 10px 以下
- *   ③ 欄の高さ：1280px は 360px 以下・375px は 620px 以下（§31 の前＝横に送る形は 321px・421px、§30-D の前は 656px・881px）
+ *   ③ 欄の高さ：1280px は 300px 以下・375px は 620px 以下（§31-追補の前＝2 列×3 行は 322px・575px、§31 の前＝横に送る形は 321px・421px、§30-D の前は 656px・881px）
  *   ④ 巡回ルートの帯の説明が赤い 1 行（#appAvoid・「アプリ版」「混雑」・明るさの比 4.5 以上）で、押せない（a・button の中に無い・指の形にならない）
  *   ⑤ 紹介ページへのボタン（/torehan/・48px 以上）と「アプリの紹介ページ（rurifukuro.github.io）が開きます」、
  *      「AI による読み取りは任意です。手入力でも登録できます。」（帯の格子の下）が欄の中
@@ -15,9 +15,9 @@ import path from 'node:path';
 import { ROOT, openRoutePage, oldPublic } from './route-browser-harness.mjs';
 
 const PUB = path.join(ROOT, 'public');
-const BEFORE = '1e637d9';
+const BEFORE = '13df3c1';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const LIMIT = { 1280: 360, 375: 620 };
+const LIMIT = { 1280: 300, 375: 620 };
 
 async function measure(pub, log) {
   const bad = [];
@@ -35,7 +35,8 @@ async function measure(pub, log) {
         const lis = [...a.querySelectorAll('.feats li')].map((x) => { const q = x.getBoundingClientRect(), cs = getComputedStyle(x);
           return { l: Math.round(q.left), t: Math.round(q.top), r: Math.round(q.right), b: Math.round(q.bottom), h: q.height,
             btn: !!x.closest('a,button') || x.hasAttribute('role') || x.hasAttribute('tabindex') || !!x.querySelector('a,button'),
-            sh: cs.boxShadow, bgc: cs.backgroundColor, bgi: cs.backgroundImage, cur: cs.cursor }; });
+            sh: cs.boxShadow, bgc: cs.backgroundColor, bgi: cs.backgroundImage, cur: cs.cursor,
+            one: [...x.querySelectorAll('b,span:not(.ic)')].every((e) => e.getBoundingClientRect().height <= parseFloat(getComputedStyle(e).lineHeight) * 1.3) }; });
         const ai = [...a.querySelectorAll('p,small,span')].find((x) => /AI による読み取りは任意です。手入力でも登録できます。/.test(x.textContent) && !x.closest('.feats'));
         const aiBelow = !!ai && !!fe && ai.getBoundingClientRect().top >= fe.getBoundingClientRect().bottom - 1;
         const av = document.getElementById('appAvoid');
@@ -58,10 +59,11 @@ async function measure(pub, log) {
       if (!r.next) bad.push('①' + tag + 'アプリの案内が Google ログインの欄のすぐ次に無い');
       if (!r.aboveMap) bad.push('①' + tag + 'アプリの案内が地図より上に無い');
       const cols = new Set(r.lis.map((x) => Math.round(x.l / 4))).size, rows = new Set(r.lis.map((x) => Math.round(x.t / 4))).size;
-      const want = w === 1280 ? [2, 3] : [1, 6];
+      const want = w === 1280 ? [3, 2] : [1, 6];
       if (r.lis.length !== 6) bad.push('②' + tag + '項目が ' + r.lis.length + ' 個（6 個のはず）');
       if (cols !== want[0] || rows !== want[1]) bad.push('②' + tag + '帯が ' + cols + ' 列×' + rows + ' 行（' + want[0] + ' 列×' + want[1] + ' 行のはず）');
       if (r.feOver) bad.push('②' + tag + '項目の並びが横にはみ出す（横に送る形）');
+      if (w === 1280) for (const x of r.lis) if (!x.one) bad.push('②' + tag + '3 列で見出しか説明が 1 行に収まらない帯がある');
       const hs = r.lis.map((x) => x.h);
       if (w === 1280 && Math.max(...hs) - Math.min(...hs) > 2) bad.push('②' + tag + '帯の高さがそろわない（' + Math.round(Math.min(...hs)) + '〜' + Math.round(Math.max(...hs)) + 'px）');
       const hMax = w === 1280 ? 64 : 72;
@@ -114,6 +116,6 @@ try {
   else console.log('自己試験 OK：直す前の中身（' + BEFORE + '）では ' + selfBad.length + ' 件の赤（例：' + selfBad[0] + '）');
   console.log('欄の高さ：直す前 ' + was.join('・') + ' → 今 ' + now.join('・'));
   if (bad.length) { console.log('✖ ' + bad.length + ' 件'); for (const x of bad) console.log('  ' + x); if (!code) code = 1; }
-  else if (!code) console.log('OK：アプリの案内は Google ログインのすぐ下・横長の帯を PC 2 列×3 行／スマホ 1 列（高さそろう・すき間 10px 以下・押せる見た目なし）・巡回ルートの説明は赤い 1 行・紹介ページへのボタン（48px 以上）と注記・AI の注記は格子の下');
+  else if (!code) console.log('OK：アプリの案内は Google ログインのすぐ下・横長の帯を PC 3 列×2 行（見出しと説明は 1 行ずつ）／スマホ 1 列（高さそろう・すき間 10px 以下・押せる見た目なし）・巡回ルートの説明は赤い 1 行・紹介ページへのボタン（48px 以上）と注記・AI の注記は格子の下');
 } catch (e) { console.log('✖ ' + (e && e.stack)); code = 1; }
 process.exit(code);
