@@ -2415,6 +2415,14 @@
   buildToolbar();
   if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe($('mapbox'));
   else window.addEventListener('resize', resize);
+  /* §30-C：PC で止める地図の上端を、ヘッダーの高さ（幅で折り返して変わる）の下へ（index.html の --hdh） */
+  (function () {
+    var hd = document.querySelector('header');
+    if (!hd) return;
+    var put = function () { document.documentElement.style.setProperty('--hdh', Math.ceil(hd.getBoundingClientRect().height) + 'px'); };
+    put();
+    if (window.ResizeObserver) new ResizeObserver(put).observe(hd, { box: 'border-box' }); else window.addEventListener('resize', put);
+  })();
   resize();
   var wantAuth = !!lsGet(AUTH_KEY) || params.has('code') || params.has('error');
   loadIndex().then(function () {
