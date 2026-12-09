@@ -24,7 +24,7 @@ const wait = () => new Promise((ok) => setTimeout(ok, 0));
 
 /** その日のルート（アプリと同じ計算）。entries＝[{key, hall, col, spot, star, groups}]（同じ机は 1 つにまとめて渡す）。
  *  withRoute＝false なら順番を作らない（点だけ）。返す numByKey＝key → 回る番号（1 から）。 */
-export async function dayRoute(evId, day, entries, withRoute) {
+export async function dayRoute(evId, day, entries, withRoute, how) {
   const ev = E.EVENTS.find((e) => e.id === evId);
   if (!ev) return null;
   const net = await E.networkFor(evId);
@@ -46,7 +46,9 @@ export async function dayRoute(evId, day, entries, withRoute) {
   const numByKey = new Map();
   let order = [], legs = [], lines = [], overlayPolys = [], meters = 0, time = null;
   if (withRoute && P.stops.length) {
-    order = E.Plan.greedyOrder(P, 'all');
+    // §27（D-5・C-10）：画面で選んだ回る順（アプリと同じ）。厳選で★が無い時は空になるので欲張りへ戻す
+    if (how && how.sel === 'pick') order = E.Plan.pickOrder(P);
+    if (!order.length) order = E.Plan.greedyOrder(P, how && how.mode === 'starFirst' ? 'starFirst' : 'all');
     order.forEach((i, k) => numByKey.set(keyOf(P.stops[i]), k + 1));
     legs = order.length >= 2 ? E.Plan.routeLegs(P, order) : [];
     lines = legs.flatMap((L) => E.Router.polylines(L));

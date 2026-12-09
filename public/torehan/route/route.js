@@ -1475,6 +1475,9 @@
     toast('出発地点を決めました');
   }
   $('backChk').addEventListener('change', function () { plan.back = $('backChk').checked; save(); renderSide(); });
+  /* §27（D-5・C-10）：回る順の選び方（アプリと同じ・既定は 欲張り・全部まとめて）。plan.order に覚える */
+  var paintOrder = RouteOrderUI.bind($('mOrder'), function () { return plan.order; }, function (v) { plan.order = v; save(); renderSide(); });
+  function howOf(stops) { return RouteOrderUI.eff(plan.order, stops.some(function (s) { return s.star; })); }
 
   function currentStops() {
     var m = curMap(), by = {}, list = [];
@@ -1498,7 +1501,7 @@
     return { stops: list, cut: cut };
   }
   function sigOf(stops, start, back) {
-    var s = JSON.stringify([stops.map(function (x) { return [x.ci, x.star ? 1 : 0]; }), [Math.round(start.x), Math.round(start.y)], !!back, W]);
+    var s = JSON.stringify([stops.map(function (x) { return [x.ci, x.star ? 1 : 0]; }), [Math.round(start.x), Math.round(start.y)], !!back, W, howOf(stops)]);
     var h = 5381;
     for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return String(h >>> 0);
@@ -1514,7 +1517,7 @@
     $('routeBtn').disabled = true; $('prog').hidden = false; setProg(0, 1);
     setTimeout(function () {
       var G = grids[file] || (grids[file] = RC.buildGrid(m, W));
-      RC.planRoute(G, m, cs.stops.map(function (s) { return { ci: s.ci, star: s.star }; }), start, back, W, setProg).then(function (res) {
+      RC.planRoute(G, m, cs.stops.map(function (s) { return { ci: s.ci, star: s.star }; }), start, back, W, setProg, howOf(cs.stops)).then(function (res) {
         var legs = res.legs.map(function (l) { return { ids: l.to >= 0 ? cs.stops[l.to].ids : null, m: Math.round(l.m) }; });
         plan.routes[key] = {
           marks: RC.sanitizeMarks(res.marks), legs: legs, totalM: Math.round(res.totalM),
@@ -1560,6 +1563,7 @@
   function renderRoute() {
     var m = curMap(), r = curRoute();
     $('backChk').checked = !!plan.back;
+    if (paintOrder) paintOrder((m ? currentStops().stops : []).some(function (s) { return s.star; }));
     $('routeDel').hidden = !r;
     var ol = $('legs'); ol.textContent = '';
     var sum = $('routeSum');
@@ -1729,7 +1733,7 @@
       var live = withRoute ? x.cs.filter(function (c) { return !c.visited; }) : x.cs;
       if (live.length) entries.push({ key: x.key, hall: x.hall, col: x.col, spot: x.spot, star: live.some(function (c) { return c.star; }), groups: live.length });
     });
-    return SV.dayRoute(S.ev.id, S.day, entries, withRoute).then(function (R) {
+    return SV.dayRoute(S.ev.id, S.day, entries, withRoute, howOf(entries)).then(function (R) {
       if (!R) return webModel(gks, circles, withRoute);
       var blocks = {}, list = [], unp = {};
       R.unplacedKeys.forEach(function (k) { unp[k] = 1; });

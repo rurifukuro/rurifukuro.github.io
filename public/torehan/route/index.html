@@ -497,6 +497,13 @@
         <div class="fld capf"><label class="cap" for="startSel">出発地点</label>
           <select id="startSel" style="width:100%;min-height:48px;font-size:15px;padding:8px;border-radius:10px"></select></div>
         <div class="fld"><label class="ck"><input type="checkbox" id="backChk"><span>最後に出発地点へ戻る</span></label></div>
+        <!-- §27（D-5・C-10）回る順の選び方：アプリ RoutePlanModal の greedyCard → planCards と同じ並び・同じ文言（route_greedy_how・route_seg_all・route_seg_star・route_card_greedy・route_card_pick・route_no_star） -->
+        <div class="fld ordf" id="mOrder">
+          <div class="sm"><b>欲張りの回り方</b></div>
+          <div class="row"><button class="btn2" type="button" data-omode="all" aria-pressed="true">全部まとめて</button><button class="btn2" type="button" data-omode="starFirst" aria-pressed="false">★を先に</button></div>
+          <div class="row"><button class="btn2" type="button" data-osel="greedy" aria-pressed="true">欲張り（全部回る）</button><button class="btn2" type="button" data-osel="pick" aria-pressed="false">厳選（★＋通り道から 30 m）</button></div>
+          <p class="sm" data-nostar>★を付けると出ます</p>
+        </div>
         <div class="row">
           <button class="btn2 pri" type="button" id="routeBtn">ルートを引く</button>
           <button class="btn2" type="button" id="routeDel" hidden>ルートを消す</button>
@@ -573,6 +580,13 @@
           <label for="tEnd">終わり</label><select class="tin" id="tEnd"></select>
         </div>
         <p class="sm">選べるのは入れたサークルの中だけです。</p>
+        <!-- §27（D-5・C-10）回る順の選び方：アプリ RoutePlanModal の greedyCard → planCards と同じ並び・同じ文言（route_greedy_how・route_seg_all・route_seg_star・route_card_greedy・route_card_pick・route_no_star） -->
+        <div class="fld ordf" id="tOrder">
+          <div class="sm"><b>欲張りの回り方</b></div>
+          <div class="row"><button class="btn2" type="button" data-omode="all" aria-pressed="true">全部まとめて</button><button class="btn2" type="button" data-omode="starFirst" aria-pressed="false">★を先に</button></div>
+          <div class="row"><button class="btn2" type="button" data-osel="greedy" aria-pressed="true">欲張り（全部回る）</button><button class="btn2" type="button" data-osel="pick" aria-pressed="false">厳選（★＋通り道から 30 m）</button></div>
+          <p class="sm" data-nostar>★を付けると出ます</p>
+        </div>
         <button class="btn2 pri wide" type="button" id="tGo" disabled>回る順番を決める</button>
         <p class="sm" id="tGoH">2 か所以上入れると決められます。</p>
         <div id="tBusy" hidden>
@@ -729,6 +743,7 @@
 
 <script src="route-weights.js"></script>
 <script src="route-core.js"></script>
+<script src="order-ui.js"></script>
 <script src="route.js"></script>
 <script src="tour-core.js"></script>
 <script type="module" src="tour.js"></script>

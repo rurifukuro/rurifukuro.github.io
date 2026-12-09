@@ -13,7 +13,7 @@
  *    ・入れた文字は textContent だけで出す（innerHTML に入れない）。
  *  ■ 次の段（この版では作らない）：地図の線・区間ごとの道順・PDF・コンビニ印刷・アプリで開く
  */
-import { EVENTS, networkFor, weightsFor, deskFor, prepare, estimateTime, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW } from './tour-engine/index.js';
+import { EVENTS, networkFor, weightsFor, deskFor, prepare, estimateTime, Plan, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW } from './tour-engine/index.js';
 
 const TC = window.TourCore;
 const $ = (id) => document.getElementById(id);
@@ -54,6 +54,7 @@ const S = {
   day: 1,
   net: null,         // その回の通路網（読み込み中は null）
   lists: {},         // { C109: [{cell, name}] } ＝回ごとの一覧
+  order: { sel: 'greedy', mode: 'all' }, // §27（D-5・C-10）回る順の選び方（アプリと同じ・既定は 欲張り・全部まとめて）
   start: '',         // 出発（アプリの呼び方）＝一覧の配置の文字（cellText）。'' は決めない
   end: '',
   busy: null,        // 計算中 { cancel }
@@ -72,7 +73,7 @@ function load() {
         for (const e of a) {
           if (!e || !e.cell) continue;
           const r = TC.readEntry(placeText(e.cell), String(e.name || ''), { halls: ev.halls });
-          if (r.ok && r.entry.cell.suffix === (e.cell.suffix || '')) { const ad = TC.addEntry(ok, r.entry); if (ad.ok) ok.push(r.entry); }
+          if (r.ok && r.entry.cell.suffix === (e.cell.suffix || '')) { const ad = TC.addEntry(ok, r.entry); if (ad.ok) { if (e.star === true) r.entry.star = true; ok.push(r.entry); } } // §27：★も読み直す
         }
         S.lists[ev.id] = ok;
       }
@@ -190,12 +191,17 @@ function renderList() {
     if (key(e.cell) === S.start) nm.appendChild(el('span', 'tag st', '出発'));
     if (key(e.cell) === S.end) nm.appendChild(el('span', 'tag en', '終わり'));
     li.appendChild(nm);
+    const sb = el('button', 'x', e.star ? '★' : '☆'); sb.type = 'button'; // §27：★（アプリの★と同じ。厳選と★を先にで使う）
+    sb.setAttribute('aria-pressed', e.star ? 'true' : 'false'); sb.setAttribute('aria-label', placeText(e.cell) + ' ★');
+    sb.addEventListener('click', () => { e.star = !e.star; save(); S.result = null; renderList(); });
+    li.appendChild(sb);
     const x = el('button', 'x', '✕'); x.type = 'button';
     x.setAttribute('aria-label', placeText(e.cell) + ' を外す');
     x.addEventListener('click', () => removeAt(i));
     li.appendChild(x);
     ul.appendChild(li);
   });
+  paintOrder(a.some((e) => e.star));
   for (const [id, cur] of [['tStart', S.start], ['tEnd', S.end]]) {
     const sel = $(id); sel.textContent = '';
     const none = el('option', null, '決めない'); none.value = ''; sel.appendChild(none);
@@ -212,7 +218,8 @@ function onEnds() {
 
 // ── 計算 ─────────────────────────────────────────────────────────────────
 /** 答えが今の入力と合っているか（違えば「出し直せます」を出す）。 */
-function sigNow() { return JSON.stringify([S.ev.id, S.day, list().map((e) => key(e.cell)), S.start, S.end]); }
+function sigNow() { return JSON.stringify([S.ev.id, S.day, list().map((e) => key(e.cell) + (e.star ? '*' : '')), S.start, S.end, S.order]); }
+const paintOrder = window.RouteOrderUI.bind($('tOrder'), () => S.order, (v) => { S.order = v; S.result = null; renderList(); });
 
 function cancelCalc() { if (S.busy) { S.busy.cancel(); S.busy = null; } $('tBusy').hidden = true; }
 
@@ -231,7 +238,7 @@ function calc() {
   const desks = [...byDesk.values()];
   const deskAt = (k) => { const e = a.find((x) => key(x.cell) === k); return e ? deskOf(e.cell) : ''; };
   if (S.start && S.end && deskAt(S.start) === deskAt(S.end)) { showErr('出発と終わりは別のサークルにしてください。'); return; }
-  const stops = desks.map((g, i) => { const c = a[g[0]].cell; return { id: 'e' + i, hall: c.hall, col: c.col, n: c.n, star: false, wall: ev.wallCol[c.hall] === c.col,
+  const stops = desks.map((g, i) => { const c = a[g[0]].cell; return { id: 'e' + i, hall: c.hall, col: c.col, n: c.n, star: g.some((i) => !!a[i].star), wall: ev.wallCol[c.hall] === c.col,
     shutter: TC.faceKind(face, c.hall, c.col, c.n) === 'shutter' }; });
   const W = weightsFor(ev.id, day);
   let P;
@@ -257,6 +264,17 @@ function calc() {
   setTimeout(step, 0);
 }
 
+function appOrder(P, how, st, en) {
+  let o = how.sel === 'pick' ? Plan.pickOrder(P, st) : Plan.greedyOrder(P, 'starFirst', st);
+  if (st !== undefined) o = [st].concat(o);
+  if (en !== undefined) o = o.filter((j) => j !== en).concat([en]);
+  if (o.length < TC.MIN_STOPS) return { ok: false, reason: 'count' };
+  let m = 0;
+  for (let k = 1; k < o.length; k++) m += P.M[o[k - 1]][o[k]];
+  if (!Number.isFinite(m)) return { ok: false, reason: 'unreachable' };
+  return { ok: true, order: o, meters: m, method: how.sel };
+}
+
 function finish(P, a, sig, ev, desks) {
   const idx = P.stops.map((s) => Number(s.id.slice(1)));               // 置けた順 → 机の位置
   const lost = P.unplaced.flatMap((s) => desks[Number(s.id.slice(1))]).sort((x, y) => x - y); // 一覧の位置
@@ -265,11 +283,13 @@ function finish(P, a, sig, ev, desks) {
   const base = { sig, ev, entries: a.slice(), lost, idx, desks };
   if (st === -1 || en === -1) { S.result = { ...base, ok: false, why: 'ends-lost' }; renderResult(); return; }
   if (idx.length < TC.MIN_STOPS) { S.result = { ...base, ok: false, why: 'few' }; renderResult(); return; }
-  const r = TC.solveTour(idx.length, (x, y) => P.M[x][y], { start: st, end: en });
+  // §27（D-5・C-10）：既定（欲張り・全部まとめて）はいちばん短い順。★を先に・厳選はアプリの計算部品（plan.js）のまま。出発と終わり（D-6）は残す
+  const how = window.RouteOrderUI.eff(S.order, P.stops.some((s) => s.star));
+  const r = how.sel === 'greedy' && how.mode === 'all' ? TC.solveTour(idx.length, (x, y) => P.M[x][y], { start: st, end: en }) : appOrder(P, how, st, en);
   if (!r.ok) { S.result = { ...base, ok: false, why: r.reason }; renderResult(); return; }
   const legs = [];
   for (let k = 1; k < r.order.length; k++) legs.push(P.M[r.order[k - 1]][r.order[k]]);
-  const placedStops = idx.map((t, j) => P.stops[j]);
+  const placedStops = r.order.map((j) => P.stops[j]);
   S.result = { ...base, ok: true, r, legs, time: estimateTime(r.meters, placedStops), kinds: P.stops.map((s) => (s.shutter ? 'shutter' : s.wall ? 'wall' : '')) };
   renderResult();
 }
@@ -299,7 +319,7 @@ function renderResult() {
   }
   const { r, legs, time } = R;
   const head = el('div', 'rhead');
-  const h = el('div'); h.appendChild(el('div', 'rt', R.idx.length + ' か所を回る順番'));
+  const h = el('div'); h.appendChild(el('div', 'rt', r.order.length + ' か所を回る順番'));
   if (Number.isFinite(r.registeredMeters) && TC.roundMeters10(r.registeredMeters) - TC.roundMeters10(r.meters) >= 10) {
     h.appendChild(el('div', 'gain', '入れた順に回る（約 ' + fmtM(r.registeredMeters) + ' m）より約 ' + fmtM(TC.roundMeters10(r.registeredMeters) - TC.roundMeters10(r.meters)) + ' m 短い順番です'));
   }

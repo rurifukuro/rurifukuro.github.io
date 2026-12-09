@@ -614,6 +614,49 @@
     return first.concat(solveOrder(leg, rest, from, end));
   }
 
+  /* §27（D-5・C-10・2026-12-09）：回る順の選び方をアプリの RoutePlanModal と同じにする。
+     how＝{ sel:'greedy'|'pick', mode:'all'|'starFirst' }。既定（画面）は 欲張り・全部まとめて。
+     厳選＝★を一番短い順で回る通り道から PICK_NEAR_M m 以内の所を、一番短くなる所へ差し込む（アプリ plan.ts の pickOrder）。★が無い時は空。 */
+  var PICK_NEAR_M = 30;
+  function cheapestInsert(leg, order, x, start, end) {
+    var bestK = order.length, best = Infinity;
+    for (var k = 0; k <= order.length; k++) {
+      var a = k === 0 ? start : order[k - 1], b = k < order.length ? order[k] : end;
+      var add = (a === undefined ? 0 : leg(a, x)) + (b === undefined ? 0 : leg(x, b)) - (a !== undefined && b !== undefined ? leg(a, b) : 0);
+      if (add < best) { best = add; bestK = k; }
+    }
+    return order.slice(0, bestK).concat([x], order.slice(bestK));
+  }
+  function segDistPx(p, a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+    var t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0;
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  }
+  function orderBy(G, nodes, M, star, back, how) {
+    var leg = function (a, b) { var v = M[a][b]; return isFinite(v) ? v : BIG; };
+    var end = back ? 0 : undefined, st = [], rest = [];
+    for (var k = 1; k < M.length; k++) (star[k] ? st : rest).push(k);
+    if (how.sel !== 'pick') return how.mode === 'starFirst' ? starFirstOrder(M, star, back) : solveOrder(leg, st.concat(rest).sort(function (a, b) { return a - b; }), 0, end);
+    if (!st.length) return [];
+    var order = solveOrder(leg, st, 0, end), seq = [0].concat(order, back ? [0] : []), lines = [];
+    for (var s = 1; s < seq.length; s++) {
+      dijkstra(G, nodes[seq[s - 1]], [nodes[seq[s]]]);
+      lines.push((pathTo(G, nodes[seq[s]]) || [nodes[seq[s - 1]], nodes[seq[s]]]).map(function (nd) { return nodeXY(G, nd); }));
+    }
+    var lim = (how.nearM || PICK_NEAR_M) / G.mPerPx, cand = [];
+    rest.forEach(function (r) {
+      var q = nodeXY(G, nodes[r]), m = Infinity;
+      lines.forEach(function (ln) {
+        if (ln.length === 1) m = Math.min(m, Math.hypot(q[0] - ln[0][0], q[1] - ln[0][1]));
+        for (var i = 1; i < ln.length; i++) m = Math.min(m, segDistPx(q, ln[i - 1], ln[i]));
+      });
+      if (m <= lim) cand.push({ k: r, d: m });
+    });
+    cand.sort(function (a, b) { return a.d - b.d || a.k - b.k; });
+    cand.forEach(function (c) { order = cheapestInsert(leg, order, c.k, 0, end); });
+    return order;
+  }
+
   var tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
 
   /**
@@ -625,7 +668,7 @@
    *   back  : true＝最後に出発地点へ戻る
    * 戻り値 Promise<{ order:[stops の添字], legs:[{to, px, m}], totalM, marks, unreachable:[stops の添字] }>
    */
-  async function planRoute(G, map, stops, start, back, W, onProgress) {
+  async function planRoute(G, map, stops, start, back, W, onProgress, how) {
     var src = nearestFree(G, start.x, start.y);
     if (src < 0) throw new Error('出発地点の近くに通路が見つかりません');
     var nodes = [src], unreachable = [], use = [];
@@ -642,7 +685,7 @@
       if (onProgress) onProgress(a + 1, n + 1 + n);
       if (a % 4 === 3) await tick();
     }
-    var order = starFirstOrder(M, star, back);
+    var order = how ? orderBy(G, nodes, M, star, back, how) : starFirstOrder(M, star, back); // how が無い呼び方は前のまま（★を先）
 
     // 経路をつなぐ
     var eps = 0.75 * G.g, pts = [], legs = [], prev = 0, totalPx = 0;
@@ -703,6 +746,6 @@
     hitTestMarks: hitTestMarks, simplifyStroke: simplifyStroke, textEm: textEm,
     normalizeText: normalizeText, foldCol: foldCol, detectDay: detectDay,
     buildSpaceIndex: buildSpaceIndex, parseSpaces: parseSpaces, spaceLabel: spaceLabel,
-    buildGrid: buildGrid, nearestFree: nearestFree, planRoute: planRoute, starFirstOrder: starFirstOrder, labelMark: labelMark,
+    buildGrid: buildGrid, nearestFree: nearestFree, planRoute: planRoute, starFirstOrder: starFirstOrder, PICK_NEAR_M: PICK_NEAR_M, labelMark: labelMark,
   };
 });
