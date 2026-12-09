@@ -34,7 +34,7 @@ function check(src) {
     ['tour.js', "Plan.greedyOrder(P, 'starFirst', st)", '巡回ルートに★を先にが無い'],
     ['tour.js', "star: g.some((i) => !!a[i].star)", '巡回ルートの★が計算に入っていない'],
     ['tour.js', 'TC.solveTour(idx.length, (x, y) => P.M[x][y], { start: st, end: en })', '巡回ルートの既定（いちばん短い順・出発と終わり D-6）が無い'],
-    ['index.html', '<script src="order-ui.js"></script>', 'order-ui.js を読んでいない'],
+    ['index.html', '<script src="order-ui.js?v=', 'order-ui.js を読んでいない（12-09〜 版の印 ?v= つき＝check:route-cachebust）'],
   ];
   for (const [f, s, why] of need) if (!src[f].includes(s)) bad.push(f + '：' + why);
   if (!src['route.js'].includes('最後に出発地点へ戻る') && !src['index.html'].includes('最後に出発地点へ戻る')) bad.push('D-6「最後に出発地点へ戻る」が消えた');

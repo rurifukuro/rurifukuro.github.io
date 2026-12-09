@@ -813,14 +813,44 @@
 <!-- 紙（印刷する時だけ中身を作る。画面には出さない） -->
 <div id="sheet" aria-hidden="true"></div>
 
-<script src="route-weights.js"></script>
-<script src="route-core.js"></script>
-<script src="order-ui.js"></script>
-<script src="route.js"></script>
-<script src="tour-core.js"></script>
-<script type="module" src="tour.js"></script>
-<script type="module" src="sheet-venue.js"></script>
-<script type="module" src="guide.js"></script>
+<!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
+<script type="importmap">{
+ "imports": {
+  "./guide.js": "./guide.js?v=fb5825c9d6",
+  "./sheet-venue.js": "./sheet-venue.js?v=fb5825c9d6",
+  "./tour-engine/data/desks-C108.js": "./tour-engine/data/desks-C108.js?v=fb5825c9d6",
+  "./tour-engine/data/desks-C109.js": "./tour-engine/data/desks-C109.js?v=fb5825c9d6",
+  "./tour-engine/data/venue.js": "./tour-engine/data/venue.js?v=fb5825c9d6",
+  "./tour-engine/data/weights.js": "./tour-engine/data/weights.js?v=fb5825c9d6",
+  "./tour-engine/engine/atriumOutline.js": "./tour-engine/engine/atriumOutline.js?v=fb5825c9d6",
+  "./tour-engine/engine/bendRules.js": "./tour-engine/engine/bendRules.js?v=fb5825c9d6",
+  "./tour-engine/engine/desks.js": "./tour-engine/engine/desks.js?v=fb5825c9d6",
+  "./tour-engine/engine/eastQueue.js": "./tour-engine/engine/eastQueue.js?v=fb5825c9d6",
+  "./tour-engine/engine/floorTags.js": "./tour-engine/engine/floorTags.js?v=fb5825c9d6",
+  "./tour-engine/engine/hallGuide.js": "./tour-engine/engine/hallGuide.js?v=fb5825c9d6",
+  "./tour-engine/engine/hallProjection.js": "./tour-engine/engine/hallProjection.js?v=fb5825c9d6",
+  "./tour-engine/engine/network.js": "./tour-engine/engine/network.js?v=fb5825c9d6",
+  "./tour-engine/engine/plan.js": "./tour-engine/engine/plan.js?v=fb5825c9d6",
+  "./tour-engine/engine/roadBand.js": "./tour-engine/engine/roadBand.js?v=fb5825c9d6",
+  "./tour-engine/engine/routeArrows.js": "./tour-engine/engine/routeArrows.js?v=fb5825c9d6",
+  "./tour-engine/engine/routeCarry.js": "./tour-engine/engine/routeCarry.js?v=fb5825c9d6",
+  "./tour-engine/engine/router.js": "./tour-engine/engine/router.js?v=fb5825c9d6",
+  "./tour-engine/engine/tour.js": "./tour-engine/engine/tour.js?v=fb5825c9d6",
+  "./tour-engine/engine/weights.js": "./tour-engine/engine/weights.js?v=fb5825c9d6",
+  "./tour-engine/engine/westSouthEarly.js": "./tour-engine/engine/westSouthEarly.js?v=fb5825c9d6",
+  "./tour-engine/index.js": "./tour-engine/index.js?v=fb5825c9d6",
+  "./tour-engine/strings.js": "./tour-engine/strings.js?v=fb5825c9d6",
+  "./tour.js": "./tour.js?v=fb5825c9d6"
+ }
+}</script>
+<script src="route-weights.js?v=fb5825c9d6"></script>
+<script src="route-core.js?v=fb5825c9d6"></script>
+<script src="order-ui.js?v=fb5825c9d6"></script>
+<script src="route.js?v=fb5825c9d6"></script>
+<script src="tour-core.js?v=fb5825c9d6"></script>
+<script type="module" src="tour.js?v=fb5825c9d6"></script>
+<script type="module" src="sheet-venue.js?v=fb5825c9d6"></script>
+<script type="module" src="guide.js?v=fb5825c9d6"></script>
 <script defer src="/analytics.js"></script>
 </body>
 </html>
