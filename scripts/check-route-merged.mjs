@@ -9,6 +9,8 @@
 //   ⑦ チップ（ホール → ブロック → 番号 → a/b）で 1 か所を入れられない／回る順に入らない／チップが 48px 未満
 //   ⑧ 見出しか title が「ルート」でない（「地図ルート」のまま）／💡の案内文に「回る順番を決める」が無い（前の手順のまま）／
 //      回る順の選び方（全部まとめて）が画面に 1 か所でない・既定が「全部まとめて」でない／その 1 か所で「★を先に」を選んでも地図ルート（window.__routePlan.order）に渡らない
+//   ⑪ 回る順の紙（ブラウザの印刷で出す）の一覧の最後の欄が「回った」（□）でない／地図で「回った」にした所に ✓ が無い／
+//      紙や案内に、まとめる前のタブ名（巡回ルート・「地図ルート」）が残っている（s27_29）
 //   ⑩ 地図のすぐ下の 1 行に、ペン・★・回った・最後に出発地点へ戻る が無い（48px 以上）／ペンを押すまでペンの段が出ている／
 //      ★・回ったを選んで地図の登録した机を押しても、その印が付かない（s27_28）
 //   ⑨ PC（1280px）で、回る順（#tOrdCard）が地図の右の列（地図より右・地図の下端より上）に無い／
@@ -96,6 +98,21 @@ async function measure(pub) {
       }
       const pen = await pg.evalJs(`(() => { const b = document.getElementById('mPen'), pb = document.getElementById('penBar'); if (!b || !pb) return false; b.click(); return getComputedStyle(pb).display !== 'none' && b.getAttribute('aria-pressed') === 'true'; })()`);
       if (!pen) bad.push('⑩ ペンを押してもペンの段が出ない');
+      await pg.evalJs(`(() => { const b = document.getElementById('mPen'); if (b && b.getAttribute('aria-pressed') === 'true') b.click(); const g = document.getElementById('tGo'); if (g && !g.disabled) g.click(); })()`);
+      await new Promise((r) => setTimeout(r, 2500));
+      const p11 = await pg.evalJs(`(async () => { window.print = () => {}; const b = [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'ブラウザの印刷で出す'); /* PC では回る順のカードが右の列へ移る（3a）＝ページ全体から探す */ if (!b) return null; b.click();
+        for (let i = 0; i < 40 && !document.querySelector('#sheet .lr.hd'); i++) await new Promise((r) => setTimeout(r, 150));
+        const hd = document.querySelector('#sheet .lr.hd'), rows = [...document.querySelectorAll('#sheet .lr:not(.hd)')];
+        const txt = (document.getElementById('sheet').textContent || '') + '|' + ((b.closest('.card') || document.getElementById('tour')).textContent || '');
+        return { last: hd ? hd.lastElementChild.textContent : '', n: rows.length, box: rows.filter((r) => r.lastElementChild && r.lastElementChild.classList.contains('bx1')).length,
+          tick: rows.filter((r) => r.lastElementChild && r.lastElementChild.textContent === '✓').length, old: /巡回ルート|「地図ルート」/.test(txt) }; })()`);
+      if (!p11 || !p11.n) bad.push('⑪ 回る順の紙が組めない（ブラウザの印刷で出す）');
+      else {
+        if (p11.last !== '回った' || p11.box !== p11.n) bad.push('⑪ 紙の一覧の最後の欄が「回った」の□でない（見出し=' + p11.last + '・□ ' + p11.box + '/' + p11.n + '）');
+        if (p11.tick < 1) bad.push('⑪ 地図で「回った」にした所に、紙で ✓ が付かない');
+        if (p11.old) bad.push('⑪ 紙か案内に、まとめる前のタブ名（巡回ルート・「地図ルート」）が残っている');
+      }
+      await pg.evalJs(`document.body.classList.remove('printing')`);
     }
     await pg.open({}, 375);
     await new Promise((r) => setTimeout(r, 1500));
@@ -137,6 +154,6 @@ try {
   if (!selfBad.length) { console.log('✖ 自己試験：入れる前の中身（' + BEFORE + '）でも赤になりませんでした＝この検査が壊れています'); code = 2; }
   else console.log('自己試験 OK：入れる前の中身（' + BEFORE + '）では ' + selfBad.length + ' 件の赤（例：' + selfBad[0] + '）');
   if (bad.length) { console.log('✖ ' + bad.length + ' 件'); for (const x of bad) console.log('  ' + x); if (!code) code = 1; }
-  else if (!code) console.log('OK：見出しと title は「ルート」・💡はまとめた後の手順・回る順の選び方は 1 か所（既定は全部まとめて・地図ルートにも渡る）・地図のすぐ下にペン・★・回った・最後に出発地点へ戻る（★・回ったは机を押して付く）・PC は回る順が地図の右の列（スマホは地図の下）・チップ（ホール → ブロック → 番号 → a/b）で入れられる・タブは「ルート」1 つ（地図の下に回る順・地図で入れた物がそのまま入る）・上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
+  else if (!code) console.log('OK：見出しと title は「ルート」・💡はまとめた後の手順・回る順の選び方は 1 か所（既定は全部まとめて・地図ルートにも渡る）・地図のすぐ下にペン・★・回った・最後に出発地点へ戻る（★・回ったは机を押して付く）・紙の一覧の最後は「回った」□（回った所は ✓）・PC は回る順が地図の右の列（スマホは地図の下）・チップ（ホール → ブロック → 番号 → a/b）で入れられる・タブは「ルート」1 つ（地図の下に回る順・地図で入れた物がそのまま入る）・上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
 } catch (e) { console.log('✖ ' + (e && e.stack)); code = 1; }
 process.exit(code);

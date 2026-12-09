@@ -1947,7 +1947,7 @@
     li.appendChild(el('span', 't', head ? 'サークル名' : (x.nm || '')));
     li.appendChild(el('span', 's', head ? '★' : (x.star ? '★' : '')));
     if (PDF_LIST_MEMO) li.appendChild(el('span', 'o', head ? 'メモ' : (x.memo || '')));
-    li.appendChild(el('span', head ? 'k' : 'k bx1', head ? '済み' : (x.done ? '✓' : '')));
+    li.appendChild(el('span', head ? 'k' : 'k bx1', head ? '回った' : (x.done ? '✓' : '')));
     if (!head) li.setAttribute('data-no', x.no == null ? '' : String(x.no));
     return li;
   }
@@ -2050,14 +2050,14 @@
       for (var c = 0; c < part.length; c += LIST_PER_COL) {
         var lc = p.bd.appendChild(el('div', 'lc'));
         var hd = lc.appendChild(el('div', 'lr hd'));
-        ['順', '配置', 'サークル名', '★', ''].forEach(function (t, j) { hd.appendChild(el('span', j === 0 ? 'n' : j === 2 ? 't' : '', t)); });
+        ['順', '配置', 'サークル名', '★', '回った'].forEach(function (t, j) { hd.appendChild(el('span', j === 0 ? 'n' : j === 2 ? 't' : j === 4 ? 'k' : '', t)); }); // s27_29：最後の欄は「回った」（紙に手で ✓ を付ける□）
         part.slice(c, c + LIST_PER_COL).forEach(function (x) {
           var lr = lc.appendChild(el('div', 'lr'));
           lr.appendChild(el('span', 'n', x.no == null ? '' : String(x.no)));
           lr.appendChild(el('span', '', x.place));
           lr.appendChild(el('span', 't', x.name));
           lr.appendChild(el('span', '', x.star ? '★' : ''));
-          lr.appendChild(el('span', '', x.tag || ''));
+          lr.appendChild(el('span', 'k bx1', x.done ? '✓' : ''));
         });
       }
       if (san) miss += san(p.node);
@@ -2395,7 +2395,7 @@
     var d = {
       ev: S.ev.id, day: S.day, order: plan.order || null,
       circles: plan.circles.filter(function (c) { return c.day === S.day && c.hall; }).map(function (c) {
-        return { place: c.hall + ' ' + c.col + '-' + String(c.spot).padStart(2, '0') + (c.ab || ''), name: c.name, star: !!c.star };
+        return { place: c.hall + ' ' + c.col + '-' + String(c.spot).padStart(2, '0') + (c.ab || ''), name: c.name, star: !!c.star, visited: !!c.visited };
       })
     };
     window.__routePlan = d;

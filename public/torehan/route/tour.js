@@ -157,7 +157,7 @@ function syncFromPlan(d) {
   for (const c of d.circles) {
     const r = TC.readEntry(c.place, c.name || '', { halls: S.ev.halls, hasCell: (x) => !!deskFor(net, x.hall, x.col, x.n) });
     if (!r.ok) continue;
-    const ad = TC.addEntry(a, Object.assign({}, r.entry, { star: !!c.star }));
+    const ad = TC.addEntry(a, Object.assign({}, r.entry, { star: !!c.star, visited: !!c.visited }));
     if (ad.ok) a = ad.list;
   }
   // 回る順の選び方は 1 か所（#tOrder）。地図ルート側に覚えている物があれば合わせ、無ければこちらの物を渡す
@@ -165,7 +165,8 @@ function syncFromPlan(d) {
   const ordSame = !d.order || JSON.stringify(nrm(d.order)) === JSON.stringify(nrm(S.order));
   if (!ordSame) { S.order = nrm(d.order); S.result = null; }
   else if (!d.order && S.order) window.dispatchEvent(new CustomEvent('torehan:order', { detail: nrm(S.order) }));
-  const same = ordSame && JSON.stringify(a.map((e) => key(e.cell) + (e.star ? '*' : '') + (e.name || ''))) === JSON.stringify(list().map((e) => key(e.cell) + (e.star ? '*' : '') + (e.name || '')));
+  const sig = (e) => key(e.cell) + (e.star ? '*' : '') + (e.visited ? '+' : '') + (e.name || '');
+  const same = ordSame && JSON.stringify(a.map(sig)) === JSON.stringify(list().map(sig));
   if (same && S.day === d.day) return;
   S.day = d.day; S.lists[S.ev.id] = a;
   save(); renderList(); renderResult();
@@ -357,12 +358,12 @@ function paperModelOf(R) {
     for (const i of R.desks[R.idx[j]]) {
       const e = R.entries[i];
       const tag = k === 0 && S.start ? '［出発］' : k === last && S.end ? '［終わり］' : '';
-      rows.push({ no: k + 1, place: placeText(e.cell), name: (e.name || '（名前なし）') + (tag ? '　' + tag : ''), star: !!e.star });
+      rows.push({ no: k + 1, place: placeText(e.cell), name: (e.name || '（名前なし）') + (tag ? '　' + tag : ''), star: !!e.star, done: !!e.visited });
     }
   });
   return {
     engine: true, blocks: [], aspect: vb.w / vb.h, pinSmall: venuePinStyle(R.vR.P.stops.length).small,
-    evLabel: evName(R.ev) + ' ' + R.day + '日目（巡回ルート）', listRows: rows,
+    evLabel: evName(R.ev) + ' ' + R.day + '日目（回る順）', listRows: rows,
     sum: { route: true, stops: R.r.order.length, meters: Math.round(R.r.meters), time: R.time, runs: [], unplaced: R.lost.map((t) => placeText(R.entries[t].cell)) },
     venueDraw: (px, type, q, box) => drawVenue(R.vR, { px, cssW: box.w, cssH: box.h }).toDataURL(type || 'image/png', q),
   };
@@ -372,12 +373,12 @@ function paperRow(R) {
   const RP = window.RoutePaper;
   const pdf = el('button', 'tpp', 'PDF を作る'), prn = el('button', 'tpp sub', 'ブラウザの印刷で出す');
   pdf.type = prn.type = 'button';
-  const src = (btn) => ({ model: () => Promise.resolve(paperModelOf(R)), name: R.ev.id + '_' + R.day + '日目_巡回ルート', btn });
+  const src = (btn) => ({ model: () => Promise.resolve(paperModelOf(R)), name: R.ev.id + '_' + R.day + '日目_回る順', btn });
   pdf.addEventListener('click', () => RP && RP.pdf(src(pdf)));
   prn.addEventListener('click', () => RP && RP.print(src(prn)));
   if (!RP) pdf.disabled = prn.disabled = true;
   row.appendChild(pdf); row.appendChild(prn);
-  row.appendChild(el('div', 'lg', '紙の大きさ（A4／A3）は「地図ルート」の印刷の選び方と同じです。1 枚目＝地図、2 枚目から＝回る順の一覧です。'));
+  row.appendChild(el('div', 'lg', '紙の大きさ（A4／A3）は「印刷する（PDF）」で選んだ物と同じです。1 枚目＝地図、2 枚目から＝回る順の一覧です。'));
   return row;
 }
 
