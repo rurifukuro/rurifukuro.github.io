@@ -11,9 +11,10 @@
  *    ・入れた配置と名前はこの端末の中だけ（localStorage）。どこにも送らない（fetch しない）。
  *    ・登録者数（人数・件数）は出さない（ユーザー指示「絶対にルート上では表示しないこと」）。
  *    ・入れた文字は textContent だけで出す（innerHTML に入れない）。
- *  ■ 次の段（この版では作らない）：地図の線・区間ごとの道順・PDF・コンビニ印刷・アプリで開く
+ *  ■ 地図と線（§27 ウ-3）：地図ルートの紙の 1 枚目と同じ描き方（sheet-venue.js の drawVenue）。印刷・PDF は地図ルートの作り方（route.js の RoutePaper）を使い回す
  */
-import { EVENTS, networkFor, weightsFor, deskFor, prepare, estimateTime, Plan, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW } from './tour-engine/index.js';
+import { EVENTS, networkFor, weightsFor, deskFor, prepare, estimateTime, Plan, Router, Floor, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW } from './tour-engine/index.js';
+import { drawVenue, venueBox, venuePinStyle } from './sheet-venue.js';
 
 const TC = window.TourCore;
 const $ = (id) => document.getElementById(id);
@@ -294,8 +295,60 @@ function finish(P, a, sig, ev, desks) {
   const legs = [];
   for (let k = 1; k < r.order.length; k++) legs.push(P.M[r.order[k - 1]][r.order[k]]);
   const placedStops = r.order.map((j) => P.stops[j]);
-  S.result = { ...base, ok: true, r, legs, time: estimateTime(r.meters, placedStops), kinds: P.stops.map((s) => (s.shutter ? 'shutter' : s.wall ? 'wall' : '')) };
+  S.result = { ...base, ok: true, r, legs, time: estimateTime(r.meters, placedStops), kinds: P.stops.map((s) => (s.shutter ? 'shutter' : s.wall ? 'wall' : '')),
+    day: S.day, vR: venueRoute(P, r.order) };
   renderResult();
+}
+
+// ── 地図と線（§27 ウ-3）：地図ルートの紙と同じ形の R を作って drawVenue に渡す。線＝アプリの計算部品の通路（新しい道は作らない） ──
+function venueRoute(P, order) {
+  const legsR = order.length >= 2 ? Plan.routeLegs(P, order) : [];
+  return {
+    net: S.net, P, order, keyOf: (s) => s.id, numByKey: new Map(order.map((j, k) => [P.stops[j].id, k + 1])), legs: legsR,
+    lines: legsR.flatMap((L) => Router.polylines(L)), overlayPolys: legsR.flatMap((L) => Router.overlayPolylines(L, P.DG).polys),
+    floorTags: legsR.length ? Floor.routeFloorTags(legsR, S.net) : [], sky: legsR.length ? Floor.skywalkTagsShown(Floor.skywalkLabels(legsR, S.net)) : [], unplacedKeys: [],
+  };
+}
+const MAP_LEGEND = '赤い線＝ルート（点線は 2 階）／白い矢印＝進む向き／番号＝回る順（オレンジの丸は★のサークル）';
+function mapCard(R) {
+  const box = el('div', 'tmap');
+  const vb = venueBox(R.vR.net), w = Math.max(280, Math.min($('tRes').clientWidth || 600, 900)), h = w * vb.h / vb.w;
+  const cv = drawVenue(R.vR, { px: Math.round(Math.max(w, h) * Math.min(3, Math.max(2, window.devicePixelRatio || 1))), cssW: w, cssH: h });
+  cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', '回る順の地図');
+  box.appendChild(cv);
+  box.appendChild(el('div', 'lg', MAP_LEGEND));
+  if (venuePinStyle(R.vR.P.stops.length).small) box.appendChild(el('div', 'lg', '回る所が多いので、地図の丸は小さくして番号を省いています。番号は下の一覧で読めます'));
+  return box;
+}
+/** 紙（印刷・PDF）の中身＝地図ルートの紙と同じ形（route.js の buildPages）。1 枚目＝会場全体の地図、2 枚目から＝回る順の一覧 */
+function paperModelOf(R) {
+  const vb = venueBox(R.vR.net), last = R.r.order.length - 1, rows = [];
+  R.r.order.forEach((j, k) => {
+    for (const i of R.desks[R.idx[j]]) {
+      const e = R.entries[i];
+      const tag = k === 0 && S.start ? '［出発］' : k === last && S.end ? '［終わり］' : '';
+      rows.push({ no: k + 1, place: placeText(e.cell), name: (e.name || '（名前なし）') + (tag ? '　' + tag : ''), star: !!e.star });
+    }
+  });
+  return {
+    engine: true, blocks: [], aspect: vb.w / vb.h, pinSmall: venuePinStyle(R.vR.P.stops.length).small,
+    evLabel: evName(R.ev) + ' ' + R.day + '日目（巡回ルート）', listRows: rows,
+    sum: { route: true, stops: R.r.order.length, meters: Math.round(R.r.meters), time: R.time, runs: [], unplaced: R.lost.map((t) => placeText(R.entries[t].cell)) },
+    venueDraw: (px, type, q, box) => drawVenue(R.vR, { px, cssW: box.w, cssH: box.h }).toDataURL(type || 'image/png', q),
+  };
+}
+function paperRow(R) {
+  const row = el('div', 'tpaper');
+  const RP = window.RoutePaper;
+  const pdf = el('button', 'tpp', 'PDF を作る'), prn = el('button', 'tpp sub', 'ブラウザの印刷で出す');
+  pdf.type = prn.type = 'button';
+  const src = (btn) => ({ model: () => Promise.resolve(paperModelOf(R)), name: R.ev.id + '_' + R.day + '日目_巡回ルート', btn });
+  pdf.addEventListener('click', () => RP && RP.pdf(src(pdf)));
+  prn.addEventListener('click', () => RP && RP.print(src(prn)));
+  if (!RP) pdf.disabled = prn.disabled = true;
+  row.appendChild(pdf); row.appendChild(prn);
+  row.appendChild(el('div', 'lg', '紙の大きさ（A4／A3）は「地図ルート」の印刷の選び方と同じです。1 枚目＝地図、2 枚目から＝回る順の一覧です。'));
+  return row;
 }
 
 // ── 答え ─────────────────────────────────────────────────────────────────
@@ -343,6 +396,7 @@ function renderResult() {
   ].filter(Boolean).join('＋');
   tm.appendChild(el('div', 'tw', '並ぶ・買う 約 ' + hm(time.queue) + (qd ? '（' + qd + '）' : '')));
   box.appendChild(tm);
+  if (R.vR) box.appendChild(mapCard(R));
 
   const warn = el('div', 'warn');
   warn.appendChild(el('b', null, 'このルートはあくまで参考です。当日の混雑・通行止め・スタッフの誘導によって変わります。'));
@@ -380,6 +434,7 @@ function renderResult() {
     exact: 'いちばん短い順を計算して出しています。',
     approx: '近い順に並べてから短く並べ直しています（14 か所以上は、いちばん短い順とは限りません）。',
   }[r.method] || '';
+  if (R.vR) box.appendChild(paperRow(R));
   box.appendChild(el('p', 'sm', how + '距離＝会場の通路の長さ。時間の目安は歩く速さと、1 か所ごとの待ち時間の目安（壁 ' + QUEUE_MIN.wall + ' 分・島 ' + QUEUE_MIN.island + ' 分・シャッター前 ' + QUEUE_MIN.shutter + ' 分）から出しています。列・混雑・階段の上り下りは入れていません。'));
 }
 

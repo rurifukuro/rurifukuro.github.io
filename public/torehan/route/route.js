@@ -1822,7 +1822,7 @@
   }
   var PAPER_DOT_LEGEND = '丸＝登録したサークル（オレンジは★）';
   function buildVenuePage(M, pdf) {
-    var s = M.sum, ev = evName(S.ev) + ' ' + S.day + '日目';
+    var s = M.sum, ev = M.evLabel || (evName(S.ev) + ' ' + S.day + '日目'); // §27 ウ-3：巡回ルートの紙は巡回ルートの回・日
     /* 2026-12-09（§25）：ルートを引いていない紙は、見出しと赤い枠の言い方を「サークル一覧の紙」にする（赤い枠は守りの文なので残す） */
     var p = sheetFrame(s.route ? '会場内ルート（参考）' : '会場内のサークル一覧', ev + '（会場全体）　｜　とれはんっ！ Web 版で作成', pdf);
     if (s.route) {
@@ -1960,11 +1960,39 @@
       miss += bp.miss;
       pages = pages.concat(bp.pages);
     });
+    if (M.listRows) { var lp = buildListPages(M, host, san, opt.pdf); miss += lp.miss; pages = pages.concat(lp.pages); }
     pages.forEach(function (p, i) {
       var pz = p.node.querySelector('.ft .pz');
       if (pz) pz.textContent = paper + ' 横・' + (i + 1) + '／' + pages.length + ' 枚';
     });
     return { pages: pages, miss: miss };
+  }
+  /* §27 ウ-3：巡回ルートの紙の 2 枚目から＝回る順の一覧（地図ルートの一覧の紙と同じ行の形 .lr・2 段組み・1 段 24 行） */
+  var LIST_PER_COL = 24;
+  function buildListPages(M, host, san, pdf) {
+    var out = [], miss = 0, rows = M.listRows, per = LIST_PER_COL * 2;
+    for (var i = 0; i < rows.length; i += per) {
+      var p = sheetFrame(i ? '回る順の続き（' + (i + 1) + '〜）' : '回る順（' + rows.length + ' か所）', M.evLabel + '　｜　とれはんっ！ Web 版で作成', pdf);
+      p.bd.className = 'bd ls';
+      var part = rows.slice(i, i + per);
+      for (var c = 0; c < part.length; c += LIST_PER_COL) {
+        var lc = p.bd.appendChild(el('div', 'lc'));
+        var hd = lc.appendChild(el('div', 'lr hd'));
+        ['順', '配置', 'サークル名', '★', ''].forEach(function (t, j) { hd.appendChild(el('span', j === 0 ? 'n' : j === 2 ? 't' : '', t)); });
+        part.slice(c, c + LIST_PER_COL).forEach(function (x) {
+          var lr = lc.appendChild(el('div', 'lr'));
+          lr.appendChild(el('span', 'n', x.no == null ? '' : String(x.no)));
+          lr.appendChild(el('span', '', x.place));
+          lr.appendChild(el('span', 't', x.name));
+          lr.appendChild(el('span', '', x.star ? '★' : ''));
+          lr.appendChild(el('span', '', x.tag || ''));
+        });
+      }
+      if (san) miss += san(p.node);
+      host.appendChild(p.node);
+      out.push({ node: p.node });
+    }
+    return { pages: out, miss: miss };
   }
   /* 地図の画像を描いて img に入れる（描く大きさの約束＝紙の上の img の箱） */
   function loadPaperImg(p, px, type, q) {
@@ -1975,11 +2003,13 @@
       p.img.src = p.draw(px, type, q, { w: r.width, h: r.height });
     });
   }
-  function printSheet() {
-    if (!curMap()) { toast('地図を読み込んでから印刷してください'); return; }
+  /* src＝別の画面（§27 ウ-3 の巡回ルート）の紙。{ model: () => Promise<M>, name, btn }。無い時は地図ルートの紙 */
+  function printSheet(src) {
+    src = src && src.model ? src : null;
+    if (!src && !curMap()) { toast('地図を読み込んでから印刷してください'); return; }
     if (paperBusy) return;
     paperBusy = true;
-    paperModel().then(function (M) {
+    (src ? src.model() : paperModel()).then(function (M) {
       var pages = buildPages(M, $('sheet')).pages;
       if (!pageStyle) { pageStyle = document.createElement('style'); document.head.appendChild(pageStyle); }
       pageStyle.textContent = '@page{size:' + paper + ' landscape;margin:0}';
@@ -2149,14 +2179,15 @@
       if (cut && last) doc.text('…', X(last.right), Y(last.top + last.height * PDF_ASC), { renderingMode: mode });
     }
   }
-  function makePdf() {
+  function makePdf(src) {
+    src = src && src.model ? src : null;
     if (pdfBusy || paperBusy) return;
-    if (!curMap()) { toast('地図を読み込んでから PDF を作ってください'); return; }
-    var A3 = paper === 'A3', btn = $('pdfBtn');
+    if (!src && !curMap()) { toast('地図を読み込んでから PDF を作ってください'); return; }
+    var A3 = paper === 'A3', btn = src ? src.btn : $('pdfBtn');
     pdfBusy = true; btn.disabled = true;
     if (!pdfLib) toast('PDF を準備しています（初回だけ 約 1.5〜2.6 MB を読み込みます）');
-    var name = S.ev.id + '_' + S.day + '日目_' + paper + '.pdf';
-    Promise.all([loadPdfLib(), paperModel()]).then(function (a) {
+    var name = src ? src.name + '_' + paper + '.pdf' : S.ev.id + '_' + S.day + '日目_' + paper + '.pdf';
+    Promise.all([loadPdfLib(), src ? src.model() : paperModel()]).then(function (a) {
       var L = a[0], M = a[1];
       var doc = pdfDoc(L, A3, M.sum.route), meta = doc.getFont().metadata;
       var has = function (cp) { return meta.characterToGlyph(cp) !== 0; };
@@ -2201,7 +2232,9 @@
       pdfBusy = false; btn.disabled = false;
     });
   }
-  $('pdfBtn').addEventListener('click', makePdf);
+  $('pdfBtn').addEventListener('click', function () { makePdf(); });
+  // §27 ウ-3：巡回ルート（tour.js）からも同じ紙・同じ PDF の作り方を使う
+  window.RoutePaper = { print: function (src) { printSheet(src); }, pdf: function (src) { makePdf(src); }, paperSize: function () { return paper; } };
 
   // ── とれはんっ！に送る ────────────────────────────────────────────────
   var relayUrl = '', sendMarks = null;
