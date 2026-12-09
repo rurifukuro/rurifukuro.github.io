@@ -1920,9 +1920,9 @@
           rows.shift(); placed++;
         }
       }
-      if (!first && !rows.length) {
-        /* 2026-12-09（§19-6-3）：塊の最後の続きの紙は、行を左右 2 段に振り分け直す（左が多い時は 1 行まで）。
-           順は今のまま＝左の上→下→右の上→下。左に入っていた行数より少ないので、はみ出さない */
+      if (!rows.length) {
+        /* 2026-12-09（§19-6-3・§24）：塊の最後の紙（1 枚目で終わる時はその 1 枚目）は、行を左右 2 段に振り分け直す
+           （左が多い時は 1 行まで）。順は今のまま＝左の上→下→右の上→下。左に入っていた行数より多くは入れないので、はみ出さない */
         var lrs = [];
         cols.forEach(function (c) { Array.prototype.forEach.call(c.querySelectorAll('.lr[data-no]'), function (x) { lrs.push(x); }); });
         var half = Math.ceil(lrs.length / 2);

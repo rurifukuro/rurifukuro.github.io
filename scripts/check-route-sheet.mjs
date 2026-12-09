@@ -45,8 +45,8 @@
  *      自己試験（2026-12-09 追加）：出どころの表記を消した紙（印刷の 1 枚目・PDF の全部の紙）で ⑨ が赤になること、
  *      形の違う日付・別の日付が赤になることを毎回確かめる（出せなければ赤で終わる）。
  *   自己試験：一覧の欄（塊の紙・続きの紙）へ欄より 10mm 高い箱を入れて ⑤ が赤になること、番号を 1 つ抜いた並びで ⑦ が赤になることを毎回確かめる。
- *   ⑩（2026-12-09・§19-6-3）塊の最後の続きの紙で左右の段の行の差が 1 より大きい（右が多いのも赤）／途中の続きの紙で右の段が空。
- *      自己試験＝最後の続きの紙の左の段の行を右へ寄せた紙で赤。
+ *   ⑩（2026-12-09・§19-6-3・§24）塊の最後の紙（1 枚で終わる塊の紙・最後の続きの紙）で左右の段の行の差が 1 より大きい（右が多いのも赤）／
+ *      途中の紙で右の段が空。自己試験＝最後の続きの紙・1 枚で終わる塊の紙の左の段の行を右へ寄せた紙で赤。
  *   ⑪（2026-12-09・§19-6-2）1 枚目（アプリの計算の回）の丸が、か所＞SheetVenue.VENUE_SMALL_OVER なら小さい丸＋注記（.vpin）、
  *      それ以下なら今までの丸＋注記無し、になっていない。自己試験＝注記を消した紙で赤。
  *   ⑫（2026-12-09・§19-6-4）画面の地図に描いた番号の丸（canvas.__pins）が重なったまま／もとから重ならない丸が動いた。
@@ -257,18 +257,21 @@ try {
     if (!orderBad(pg('東1 のサークル一覧', 1)).length || !orderBad(pg('東1 のルート', null)).length || orderBad(pg('東1 のルート', 1)).length || orderBad(pg('東1 のサークル一覧', null)).length)
       throw new Error('自己試験で塊の紙の見出しの判定が赤／緑を見分けませんでした＝この検査が壊れています');
   }
-  /* ⑩（2026-12-09・§19-6-3）：続きの紙の 2 段。塊の最後の続きの紙は左右の行の差が 1 まで（左が多い側）。途中の続きの紙は右の段が空でない */
+  /* ⑩（2026-12-09・§19-6-3・§24）：一覧の 2 段（塊の 1 枚目と続きの紙）。塊の最後の紙は左右の行の差が 1 まで（左が多い側）。途中の紙は右の段が空でない */
   const colBad = (pages) => {
     const bad = [];
     pages.forEach((p, i) => {
-      if (p.kind !== 'list' || !p.cols || p.cols.length !== 2) return;
+      if (p.kind !== 'list' && p.kind !== 'block') return;
+      if (!p.cols || p.cols.length !== 2) { bad.push(`${i + 1} 枚目（${p.h1}）：⑩ 一覧の 2 段を数えられない`); return; }
       const [l, r] = p.cols, last = !pages[i + 1] || pages[i + 1].kind !== 'list';
       if (last ? (l - r > 1 || r > l) : !r) bad.push(`${i + 1} 枚目（${p.h1}）：⑩ 2 段の行が左 ${l}・右 ${r}`);
     });
     return bad;
   };
   {
-    const L = (cols) => ({ kind: 'list', h1: 'X の続き', cols });
+    const L = (cols) => ({ kind: 'list', h1: 'X の続き', cols }), B = (cols) => ({ kind: 'block', h1: 'X のルート', cols });
+    if (!colBad([B([9, 3])]).length || !colBad([B([5, 7])]).length || !colBad([B([9, 0]), L([2, 2])]).length || colBad([B([6, 6])]).length || colBad([B([18, 18]), L([3, 2])]).length)
+      throw new Error('自己試験で ⑩（塊の 1 枚目の 2 段）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
     if (!colBad([L([22, 0])]).length || !colBad([L([10, 12])]).length || !colBad([L([30, 0]), L([3, 2])]).length || colBad([L([11, 11])]).length || colBad([L([30, 30]), L([3, 2])]).length)
       throw new Error('自己試験で ⑩（続きの紙の 2 段）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
   }
@@ -304,7 +307,7 @@ try {
   }
   const scrRows = [];
   const rows = [];
-  let selfOk = 0, selfPdf = 0, selfSrc = 0, selfCols = 0, selfPin = 0, selfScr = 0;
+  let selfOk = 0, selfPdf = 0, selfSrc = 0, selfCols = 0, selfCols1 = 0, selfPin = 0, selfScr = 0;
   for (const M of MAPS) {
     for (const [n, routeOn] of CASES) {
       await cmd('Page.navigate', { url: BASE }); await sleep(800);
@@ -384,6 +387,12 @@ try {
                 const cs = lss[lss.length - 1].querySelectorAll('.lc');
                 if (cs.length === 2) { cs[0].querySelectorAll('.lr[data-no]').forEach(x => cs[1].appendChild(x)); all.selfCols = measAll(host).pages; }
               }
+              /* ⑩：1 枚で終わる塊の紙の左の段の行を右へ寄せて測り直す */
+              const bk1 = Array.from(host.querySelectorAll('.sh.pdf')).find((s, i, a) => s.querySelector('.bd.bk') && !(a[i + 1] && a[i + 1].querySelector('.bd.ls')));
+              if (bk1) {
+                const cs = bk1.querySelectorAll('.lc');
+                if (cs.length === 2) { cs[0].querySelectorAll('.lr[data-no]').forEach(x => cs[1].appendChild(x)); all.selfCols1 = measAll(host).pages; }
+              }
               /* ⑨：全部の紙の出どころの表記を消して測り直す（測った後・保存の絵はもう出来ている） */
               const ses = host.querySelectorAll('.sh .ft .src');
               if (ses.length) { ses.forEach(e => e.remove()); all.selfSrc = measAll(host).pages.map(p => p.src); }
@@ -431,6 +440,10 @@ try {
               if (!colBad(A.selfCols).length) throw new Error(`${tag}：自己試験で ⑩ が赤になりませんでした（最後の続きの紙の左の段を右へ寄せた紙）＝この検査の測りが壊れています`);
               selfCols++;
             }
+            if (A.selfCols1) {
+              if (!colBad(A.selfCols1).length) throw new Error(`${tag}：自己試験で ⑩ が赤になりませんでした（塊の 1 枚目の左の段を右へ寄せた紙）＝この検査の測りが壊れています`);
+              selfCols1++;
+            }
             P.forEach((p, i) => {
               const w = `${i + 1} 枚目（${p.h1}）`;
               if (p.shOver > TOL_MM) bad.push(`${w}：紙の中身が紙の外へ ${p.shOver}mm 出ている`);
@@ -453,7 +466,7 @@ try {
   }
   if (errs.length) throw new Error('ページでエラー：' + errs.slice(0, 3).join(' / '));
   const red = rows.filter((x) => x.bad.length).concat(scrRows.filter((x) => x.bad.length));
-  console.log(`\ncheck:route-sheet ${rows.length} 組（と画面の地図 ${scrRows.length} 通り）を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組・（丸の注記を消して ⑪ が赤になる）${selfPin} 組・（画面の丸を重ねて ⑫ が赤になる）${selfScr} 組とも通りました。`);
+  console.log(`\ncheck:route-sheet ${rows.length} 組（と画面の地図 ${scrRows.length} 通り）を測りました。はみ出し ${red.length} 組。自己試験（わざと壊した紙で ①②③ が赤になる）${selfOk} 組・（PDF の一覧で ⑤⑦ が赤になる）${selfPdf} 組・（出どころを消した紙で ⑨ が赤になる）${selfSrc} 組・（続きの紙の段を片寄せて ⑩ が赤になる）${selfCols} 組・（塊の 1 枚目の段を片寄せて ⑩ が赤になる）${selfCols1} 組・（丸の注記を消して ⑪ が赤になる）${selfPin} 組・（画面の丸を重ねて ⑫ が赤になる）${selfScr} 組とも通りました。`);
   if (process.env.ROUTE_SHEET_JSON) fs.writeFileSync(process.env.ROUTE_SHEET_JSON, JSON.stringify(rows, null, 1));
   code = red.length ? 1 : 0;
 } catch (e) {
