@@ -24,7 +24,8 @@ function check(src) {
   if (!title) bad.push('strings.js に hg_title が無い');
   if (!h.includes('data-mode="guide" aria-selected="false">' + title + '</button>')) bad.push('index.html にタブ「' + title + '」（data-mode="guide"）が無い');
   if (!/<main id="guide" hidden>\s*<div id="guideBody"><\/div>/.test(h)) bad.push('index.html に <main id="guide"> が無い');
-  if (!h.includes('<script type="module" src="guide.js"></script>')) bad.push('index.html が guide.js を読んでいない');
+  // 3c505be から JS は版の印つき（src="guide.js?v=…"）で読む。印の有無は check-route-cachebust が見る
+  if (!/<script type="module" src="guide[.]js(?:[?]v=[0-9a-f]+)?"><[/]script>/.test(h)) bad.push('index.html が guide.js を読んでいない');
   if (!tj.includes("location.hash === '#guide' ? 'guide'")) bad.push('tour.js のタブの切り替えが #guide を知らない');
   if (!tj.includes("$('guide').hidden = mode !== 'guide'")) bad.push('tour.js が #guide を出し入れしていない');
   if (!tj.includes("new CustomEvent('torehan:mode'")) bad.push('tour.js がタブの切り替えを guide.js に知らせていない');

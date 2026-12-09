@@ -37,7 +37,10 @@ function check(src) {
   need('ev = M.evLabel ||', 'route.js', rj, '1 枚目の見出しが巡回ルートの回・日を出せない');
   if ((rj || '').includes("addEventListener('click', makePdf)")) bad.push('route.js：PDF のボタンがクリックの event を makePdf の src に渡す');
   if ((rj.match(/src = src && src\.model \? src : null;/g) || []).length !== 2) bad.push('route.js：printSheet・makePdf が src を確かめていない');
-  const px44 = (sel) => new RegExp(sel.replace(/[.]/g, '[.]').replace(/ /g, ' ') + '[{][^}]*min-height:44px').test(h);
+  // 11cce07 から #tour の規則は「:is(#tour,.tsc) .tpp{…}」とまとめて書く＝先頭の #id が :is(…) の中にある形も同じ規則として読む
+  const px44 = (sel) => { const m = sel.match(/^#([\w-]+) (.+)$/); const rest = m ? m[2].replace(/[.]/g, '[.]') : '';
+    return new RegExp(sel.replace(/[.]/g, '[.]') + '[{][^}]*min-height:44px').test(h)
+      || (!!m && new RegExp(':is[(][^)]*#' + m[1] + '[,)][^)]*[)] ' + rest + '[{][^}]*min-height:44px').test(h)); };
   if (!px44('#tour .tpp')) bad.push('index.html：印刷・PDF のボタン（#tour .tpp）が 44 px 未満');
   return bad;
 }
