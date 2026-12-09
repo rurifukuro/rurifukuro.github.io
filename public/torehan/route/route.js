@@ -1901,6 +1901,9 @@
         lg.push(routed ? '赤い線＝ルート／白い矢印＝進む向き／番号＝回る順（オレンジは★）' : PAPER_DOT_LEGEND);
         if (b.off.length) lg.push('この図に載っていない所 ' + b.off.length + ' か所（一覧にはあります）');
         p.ft.insertBefore(el('span', '', lg.join('　')), p.ft.lastChild);
+        /* 2026-12-09（§25）：足を 1 行に収める。長い凡例が入る足は、中身は変えずに字と段の間を小さくする（index.html の .ft.lgd・.ft.off） */
+        if (routed) p.ft.classList.add('lgd');
+        if (b.off.length) p.ft.classList.add('off');
       } else {
         p.bd.className = 'bd ls' + (PDF_LIST_MEMO ? ' memo' : '');
       }
