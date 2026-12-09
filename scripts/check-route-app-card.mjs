@@ -6,7 +6,7 @@
  *      帯の高さ：1280px はそろう（差 2px 以下・64px 以下）・375px は 72px 以下。帯と帯のすき間は 10px 以下
  *   ③ 欄の高さ：1280px は 300px 以下・375px は 620px 以下（§31-追補の前＝2 列×3 行は 322px・575px、§31 の前＝横に送る形は 321px・421px、§30-D の前は 656px・881px）
  *   ④ 巡回ルートの帯の説明が赤い 1 行（#appAvoid・「アプリ版」「混雑」・明るさの比 4.5 以上）で、押せない（a・button の中に無い・指の形にならない）
- *   ⑤ 紹介ページへのボタン（/torehan/・48px 以上）と「アプリの紹介ページ（rurifukuro.github.io）が開きます」、
+ *   ⑤ 紹介ページへのボタン（/torehan/?src=routemap（§36 送客元の印）・48px 以上）と「アプリの紹介ページ（rurifukuro.github.io）が開きます」、
  *      「AI による読み取りは任意です。手入力でも登録できます。」（帯の格子の下）が欄の中
  *   ⑥ 帯はボタンに見せない：a・button・role・tabindex なし／影なし／下地の色なし／指の形にならない
  *   自己試験：直す前の中身（BEFORE）では赤になること。
@@ -95,7 +95,7 @@ async function measure(pub, log) {
         if (!r.av.bg) bad.push('④' + tag + '赤い 1 行の下地が取れない');
         else { const x = lum(r.av.fg), y = lum(r.av.bg); const cr = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); if (cr < 4.5) bad.push('④' + tag + '明るさの比 ' + cr.toFixed(2)); }
       }
-      if (!r.imp || r.imp.href !== '/torehan/') bad.push('⑤' + tag + '紹介ページへのボタンが無い');
+      if (!r.imp || r.imp.href !== '/torehan/?src=routemap') bad.push('⑤' + tag + '紹介ページへのボタンが無い');
       else if (r.imp.h < 48 || r.imp.w < 48) bad.push('⑤' + tag + '紹介ページへのボタンが 48px 未満');
       if (!r.aiBelow) bad.push('⑤' + tag + '「AI による読み取りは任意です。手入力でも登録できます。」が帯の格子の下に無い');
       if (!r.note) bad.push('⑤' + tag + '「アプリの紹介ページ（rurifukuro.github.io）が開きます」が欄の中に無い');

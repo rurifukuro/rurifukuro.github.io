@@ -22,6 +22,7 @@
     "check:route-start-top": "node scripts/check-route-start-top.mjs",
     "check:route-guide-eastqueue": "node scripts/check-route-guide-eastqueue.mjs",
     "check:route-db-switch": "node scripts/check-route-db-switch.mjs",
+    "check:route-intro-src": "node scripts/check-route-intro-src.mjs",
     "check:route-app-card": "node scripts/check-route-app-card.mjs",
     "check:route-cachebust": "node scripts/check-route-cachebust.mjs",
     "build:torehan-intl": "node scripts/build-torehan-intl-lp.mjs",

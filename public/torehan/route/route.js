@@ -98,6 +98,9 @@
       var s = (new URLSearchParams(location.search).get('src') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
       if (s) ct = s;
     } catch (e) { /* 読めなければ既定のまま */ }
+    /* 紹介ページ（/torehan/）への案内リンクにも同じ送客元の印を付ける（静的な href は既定値＝JS が動かなくても付く） */
+    var intro = document.querySelectorAll('a[data-intro]');
+    for (var j = 0; j < intro.length; j++) intro[j].href = '/torehan/?src=' + ct;
     var links = document.querySelectorAll('a[href*="apps.apple.com"]');
     for (var i = 0; i < links.length; i++) {
       var u;
