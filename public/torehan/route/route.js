@@ -627,24 +627,30 @@
     var d = null;
     S.ev.days.forEach(function (x) { if (x.day === day) d = x; });
     if (!d) return;
-    S.day = day; S.gk = d.groups[0].key; S.picking = false;
+    /* §27（12-09）：今見ているホールはそのまま（同じタブ → 今のホールを含むタブ → 先頭）。
+       同じタブのままなら、拡大と位置もそのまま（地図の大きさが同じ時）。ホールが替わったら全体を出す。 */
+    var prevKey = S.gk, prevMap = curMap();
+    var gk = RouteCore.pickDayGroup(prevKey, d.groups);
+    S.day = day; S.gk = gk; S.picking = false;
     saveView(); undo = [];
-    renderAll(); showMap();
+    renderAll(); showMap(gk === prevKey && prevMap ? { w: prevMap.w, h: prevMap.h } : null);
   }
   function setGroup(gk) {
     S.gk = gk; S.picking = false; undo = [];
     saveView();
     renderAll(); showMap();
   }
-  function showMap() {
+  /** keep＝前の地図の大きさ { w, h }。今の地図が同じ大きさなら拡大と位置をそのまま（日を替えて同じホールの時）。 */
+  function showMap(keep) {
     var g = grpObj(S.day, S.gk);
     if (!g) return Promise.resolve();
     var want = curKey();
-    if (maps[g.file]) { fitView(); renderAll(); return Promise.resolve(); }
+    var refit = function () { var m = curMap(); if (!(keep && m && m.w === keep.w && m.h === keep.h)) fitView(); };
+    if (maps[g.file]) { refit(); renderAll(); return Promise.resolve(); }
     draw();
     return loadMap(g.file).then(function () {
       if (want !== curKey()) return;
-      fitView(); renderAll();
+      refit(); renderAll();
     }).catch(function () { toast('地図を読み込めませんでした。ページを開き直してください。'); });
   }
   function renderTabs() {

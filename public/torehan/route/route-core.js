@@ -742,6 +742,21 @@
     return best;
   }
 
+  /** §27（2026-12-09）：日を替えた時に開くホールのタブ（テイトさん「日付を切り替えた時今見てるホールは固定にして欲しい」）。
+   *  ① 同じタブ（key）がその日にあれば、それ ② 無ければ、今のホールを 1 つでも含むタブ（タブの並びで先の物）
+   *  ③ それも無ければ、その日の先頭のタブ。key はホールを | でつないだ物（例 東1|東2|東3）。 */
+  function pickDayGroup(fromKey, groups) {
+    groups = groups || [];
+    if (!groups.length) return null;
+    for (var i = 0; i < groups.length; i++) if (groups[i].key === fromKey) return groups[i].key;
+    var halls = String(fromKey || '').split('|').filter(Boolean);
+    for (var j = 0; j < groups.length; j++) {
+      var hs = String(groups[j].key).split('|');
+      for (var k = 0; k < hs.length; k++) if (halls.indexOf(hs[k]) >= 0) return groups[j].key;
+    }
+    return groups[0].key;
+  }
+
   /** 文字の書き込みを (cx, cy) を中心に置く。 */
   function labelMark(v, c, w, cx, cy) {
     var em = textEm(v);
@@ -757,6 +772,6 @@
     hitTestMarks: hitTestMarks, simplifyStroke: simplifyStroke, textEm: textEm,
     normalizeText: normalizeText, foldCol: foldCol, detectDay: detectDay,
     buildSpaceIndex: buildSpaceIndex, parseSpaces: parseSpaces, spaceLabel: spaceLabel,
-    buildGrid: buildGrid, nearestFree: nearestFree, planRoute: planRoute, starFirstOrder: starFirstOrder, PICK_NEAR_M: PICK_NEAR_M, labelMark: labelMark, latestComiket: latestComiket,
+    buildGrid: buildGrid, nearestFree: nearestFree, planRoute: planRoute, starFirstOrder: starFirstOrder, PICK_NEAR_M: PICK_NEAR_M, labelMark: labelMark, latestComiket: latestComiket, pickDayGroup: pickDayGroup,
   };
 });
