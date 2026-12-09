@@ -11,6 +11,8 @@
 //      回る順の選び方（全部まとめて）が画面に 1 か所でない・既定が「全部まとめて」でない／その 1 か所で「★を先に」を選んでも地図ルート（window.__routePlan.order）に渡らない
 //   ⑪ 回る順の紙（ブラウザの印刷で出す）の一覧の最後の欄が「回った」（□）でない／地図で「回った」にした所に ✓ が無い／
 //      紙や案内に、まとめる前のタブ名（巡回ルート・「地図ルート」）が残っている（s27_29）
+//   ⑫ 回る順の結果の「あくまで参考」の箱のすぐ下に、紹介の赤い 1 行（37494c8）と同じ文言の行（#tAvoid）が無い／赤でない／
+//      下地との明るさの比が 4.5 未満／押せる（リンク・ボタン）（s27_32）
 //   ⑩ 地図のすぐ下の 1 行に、ペン・★・回った・最後に出発地点へ戻る が無い（48px 以上）／ペンを押すまでペンの段が出ている／
 //      ★・回ったを選んで地図の登録した机を押しても、その印が付かない（s27_28）
 //   ⑨ PC（1280px）で、回る順（#tOrdCard）が地図の右の列（地図より右・地図の下端より上）に無い／
@@ -113,6 +115,24 @@ async function measure(pub) {
         if (p11.old) bad.push('⑪ 紙か案内に、まとめる前のタブ名（巡回ルート・「地図ルート」）が残っている');
       }
       await pg.evalJs(`document.body.classList.remove('printing')`);
+      const p12 = await pg.evalJs(`(() => { const a = document.getElementById('tAvoid'), f = document.getElementById('appAvoid'); if (!a) return null;
+        const rgb = (s) => (s.match(/[0-9.]+/g) || []).map(Number);
+        const lum = (c) => { const v = c.slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+        let bg = null; for (let n = a.parentElement; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0.5)) { bg = c; break; } }
+        const fg = rgb(getComputedStyle(a).color), L1 = lum(fg), L2 = bg ? lum(bg) : 0;
+        const prev = a.previousElementSibling;
+        return { txt: a.textContent.trim(), same: !!f && f.textContent.trim() === a.textContent.trim(), sameColor: !!f && getComputedStyle(f).color === getComputedStyle(a).color,
+          red: fg[0] - Math.max(fg[1], fg[2]) >= 0x40, ratio: (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05), afterWarn: !!prev && prev.classList.contains('warn') && /あくまで参考/.test(prev.textContent),
+          click: !!a.closest('a,button') || !!a.querySelector('a,button') || getComputedStyle(a).cursor === 'pointer', vis: a.getBoundingClientRect().height > 0 }; })()`);
+      if (!p12) bad.push('⑫ 回る順の結果の「あくまで参考」の下に、アプリ版なら混雑を避けられる 1 行（#tAvoid）が無い');
+      else {
+        if (!p12.same || !p12.sameColor) bad.push('⑫ #tAvoid の文言か色が、紹介の赤い 1 行（#appAvoid）と違う（' + p12.txt + '）');
+        if (!p12.red) bad.push('⑫ #tAvoid の文字が赤でない');
+        if (!(p12.ratio >= 4.5)) bad.push('⑫ #tAvoid の文字と下地の明るさの比が 4.5 未満（' + Number(p12.ratio).toFixed(2) + '）');
+        if (!p12.afterWarn) bad.push('⑫ #tAvoid が「あくまで参考」の箱のすぐ下に無い');
+        if (p12.click) bad.push('⑫ #tAvoid が押せる物になっている（リンクにはしない）');
+        if (!p12.vis) bad.push('⑫ #tAvoid が見えていない');
+      }
     }
     await pg.open({}, 375);
     await new Promise((r) => setTimeout(r, 1500));
@@ -154,6 +174,6 @@ try {
   if (!selfBad.length) { console.log('✖ 自己試験：入れる前の中身（' + BEFORE + '）でも赤になりませんでした＝この検査が壊れています'); code = 2; }
   else console.log('自己試験 OK：入れる前の中身（' + BEFORE + '）では ' + selfBad.length + ' 件の赤（例：' + selfBad[0] + '）');
   if (bad.length) { console.log('✖ ' + bad.length + ' 件'); for (const x of bad) console.log('  ' + x); if (!code) code = 1; }
-  else if (!code) console.log('OK：見出しと title は「ルート」・💡はまとめた後の手順・回る順の選び方は 1 か所（既定は全部まとめて・地図ルートにも渡る）・地図のすぐ下にペン・★・回った・最後に出発地点へ戻る（★・回ったは机を押して付く）・紙の一覧の最後は「回った」□（回った所は ✓）・PC は回る順が地図の右の列（スマホは地図の下）・チップ（ホール → ブロック → 番号 → a/b）で入れられる・タブは「ルート」1 つ（地図の下に回る順・地図で入れた物がそのまま入る）・上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
+  else if (!code) console.log('OK：見出しと title は「ルート」・💡はまとめた後の手順・回る順の選び方は 1 か所（既定は全部まとめて・地図ルートにも渡る）・地図のすぐ下にペン・★・回った・最後に出発地点へ戻る（★・回ったは机を押して付く）・紙の一覧の最後は「回った」□（回った所は ✓）・「あくまで参考」の下にアプリ版なら混雑を避けられる赤い 1 行・PC は回る順が地図の右の列（スマホは地図の下）・チップ（ホール → ブロック → 番号 → a/b）で入れられる・タブは「ルート」1 つ（地図の下に回る順・地図で入れた物がそのまま入る）・上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
 } catch (e) { console.log('✖ ' + (e && e.stack)); code = 1; }
 process.exit(code);

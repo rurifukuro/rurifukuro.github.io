@@ -433,6 +433,10 @@ function renderResult() {
   warn.appendChild(el('b', null, 'このルートはあくまで参考です。当日の混雑・通行止め・スタッフの誘導によって変わります。'));
   warn.appendChild(el('div', null, '会場では必ずスタッフ・掲示の案内に従ってください。'));
   box.appendChild(warn);
+  // s27_32：「あくまで参考」のすぐ下にも、紹介の赤い 1 行（37494c8）と同じ文言・同じ色で。リンクにはしない（ウェブ版に混雑の回避は入れない）
+  const avoid = el('p', 'tavoid', 'アプリ版なら、混雑を避けた回る順も出せます');
+  avoid.id = 'tAvoid';
+  box.appendChild(avoid);
 
   const ol = el('ol', 'tord');
   r.order.forEach((j, k) => {
