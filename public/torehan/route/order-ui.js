@@ -29,6 +29,9 @@
         b.classList.toggle('pri', on);
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+      /* §32（12-09）：アプリと同じく見出しの下に今の回り方の説明（route_greedy_how_all／route_greedy_how_star）。厳選の時も回り方の説明は出す（アプリと同じ） */
+      var md = norm(get()).mode;
+      [].forEach.call(root.querySelectorAll('[data-ohow]'), function (x) { x.hidden = x.getAttribute('data-ohow') !== md; });
       var pk = root.querySelector('[data-osel="pick"]');
       if (pk) pk.disabled = !hasStar;
       var ns = root.querySelector('[data-nostar]');

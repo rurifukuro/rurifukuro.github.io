@@ -641,6 +641,7 @@
         <!-- §27（D-5・C-10）回る順の選び方：アプリ RoutePlanModal の greedyCard → planCards と同じ並び・同じ文言（route_greedy_how・route_seg_all・route_seg_star・route_card_greedy・route_card_pick・route_no_star） -->
         <div class="fld ordf" id="mOrder" hidden>
           <div class="sm"><b>欲張りの回り方</b></div>
+          <p class="sm" data-ohow="all">全部をまとめて、自動の順で回る（既定）</p><p class="sm" data-ohow="starFirst" hidden>★を先に全部回ってから、残り</p>
           <div class="row"><button class="btn2" type="button" data-omode="all" aria-pressed="true">全部まとめて</button><button class="btn2" type="button" data-omode="starFirst" aria-pressed="false">★を先に</button></div>
           <div class="row"><button class="btn2" type="button" data-osel="greedy" aria-pressed="true">欲張り（全部回る）</button><button class="btn2" type="button" data-osel="pick" aria-pressed="false">厳選（★＋通り道から 30 m）</button></div>
           <p class="sm" data-nostar>★を付けると出ます</p>
@@ -724,6 +725,7 @@
         <!-- §27（D-5・C-10）回る順の選び方：アプリ RoutePlanModal の greedyCard → planCards と同じ並び・同じ文言（route_greedy_how・route_seg_all・route_seg_star・route_card_greedy・route_card_pick・route_no_star） -->
         <div class="fld ordf" id="tOrder">
           <div class="sm"><b>欲張りの回り方</b></div>
+          <p class="sm" data-ohow="all">全部をまとめて、自動の順で回る（既定）</p><p class="sm" data-ohow="starFirst" hidden>★を先に全部回ってから、残り</p>
           <div class="row"><button class="btn2" type="button" data-omode="all" aria-pressed="true">全部まとめて</button><button class="btn2" type="button" data-omode="starFirst" aria-pressed="false">★を先に</button></div>
           <div class="row"><button class="btn2" type="button" data-osel="greedy" aria-pressed="true">欲張り（全部回る）</button><button class="btn2" type="button" data-osel="pick" aria-pressed="false">厳選（★＋通り道から 30 m）</button></div>
           <p class="sm" data-nostar>★を付けると出ます</p>
@@ -883,43 +885,44 @@
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
+<!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <script type="importmap">{
  "imports": {
-  "./guide.js": "./guide.js?v=87a8e5f039",
-  "./sheet-venue.js": "./sheet-venue.js?v=87a8e5f039",
-  "./tour-engine/data/desks-C108.js": "./tour-engine/data/desks-C108.js?v=87a8e5f039",
-  "./tour-engine/data/desks-C109.js": "./tour-engine/data/desks-C109.js?v=87a8e5f039",
-  "./tour-engine/data/venue.js": "./tour-engine/data/venue.js?v=87a8e5f039",
-  "./tour-engine/data/weights.js": "./tour-engine/data/weights.js?v=87a8e5f039",
-  "./tour-engine/engine/atriumOutline.js": "./tour-engine/engine/atriumOutline.js?v=87a8e5f039",
-  "./tour-engine/engine/bendRules.js": "./tour-engine/engine/bendRules.js?v=87a8e5f039",
-  "./tour-engine/engine/desks.js": "./tour-engine/engine/desks.js?v=87a8e5f039",
-  "./tour-engine/engine/eastQueue.js": "./tour-engine/engine/eastQueue.js?v=87a8e5f039",
-  "./tour-engine/engine/floorTags.js": "./tour-engine/engine/floorTags.js?v=87a8e5f039",
-  "./tour-engine/engine/hallGuide.js": "./tour-engine/engine/hallGuide.js?v=87a8e5f039",
-  "./tour-engine/engine/hallProjection.js": "./tour-engine/engine/hallProjection.js?v=87a8e5f039",
-  "./tour-engine/engine/network.js": "./tour-engine/engine/network.js?v=87a8e5f039",
-  "./tour-engine/engine/plan.js": "./tour-engine/engine/plan.js?v=87a8e5f039",
-  "./tour-engine/engine/roadBand.js": "./tour-engine/engine/roadBand.js?v=87a8e5f039",
-  "./tour-engine/engine/routeArrows.js": "./tour-engine/engine/routeArrows.js?v=87a8e5f039",
-  "./tour-engine/engine/routeCarry.js": "./tour-engine/engine/routeCarry.js?v=87a8e5f039",
-  "./tour-engine/engine/router.js": "./tour-engine/engine/router.js?v=87a8e5f039",
-  "./tour-engine/engine/tour.js": "./tour-engine/engine/tour.js?v=87a8e5f039",
-  "./tour-engine/engine/weights.js": "./tour-engine/engine/weights.js?v=87a8e5f039",
-  "./tour-engine/engine/westSouthEarly.js": "./tour-engine/engine/westSouthEarly.js?v=87a8e5f039",
-  "./tour-engine/index.js": "./tour-engine/index.js?v=87a8e5f039",
-  "./tour-engine/strings.js": "./tour-engine/strings.js?v=87a8e5f039",
-  "./tour.js": "./tour.js?v=87a8e5f039"
+  "./guide.js": "./guide.js?v=eec02dbaa3",
+  "./sheet-venue.js": "./sheet-venue.js?v=eec02dbaa3",
+  "./tour-engine/data/desks-C108.js": "./tour-engine/data/desks-C108.js?v=eec02dbaa3",
+  "./tour-engine/data/desks-C109.js": "./tour-engine/data/desks-C109.js?v=eec02dbaa3",
+  "./tour-engine/data/venue.js": "./tour-engine/data/venue.js?v=eec02dbaa3",
+  "./tour-engine/data/weights.js": "./tour-engine/data/weights.js?v=eec02dbaa3",
+  "./tour-engine/engine/atriumOutline.js": "./tour-engine/engine/atriumOutline.js?v=eec02dbaa3",
+  "./tour-engine/engine/bendRules.js": "./tour-engine/engine/bendRules.js?v=eec02dbaa3",
+  "./tour-engine/engine/desks.js": "./tour-engine/engine/desks.js?v=eec02dbaa3",
+  "./tour-engine/engine/eastQueue.js": "./tour-engine/engine/eastQueue.js?v=eec02dbaa3",
+  "./tour-engine/engine/floorTags.js": "./tour-engine/engine/floorTags.js?v=eec02dbaa3",
+  "./tour-engine/engine/hallGuide.js": "./tour-engine/engine/hallGuide.js?v=eec02dbaa3",
+  "./tour-engine/engine/hallProjection.js": "./tour-engine/engine/hallProjection.js?v=eec02dbaa3",
+  "./tour-engine/engine/network.js": "./tour-engine/engine/network.js?v=eec02dbaa3",
+  "./tour-engine/engine/plan.js": "./tour-engine/engine/plan.js?v=eec02dbaa3",
+  "./tour-engine/engine/roadBand.js": "./tour-engine/engine/roadBand.js?v=eec02dbaa3",
+  "./tour-engine/engine/routeArrows.js": "./tour-engine/engine/routeArrows.js?v=eec02dbaa3",
+  "./tour-engine/engine/routeCarry.js": "./tour-engine/engine/routeCarry.js?v=eec02dbaa3",
+  "./tour-engine/engine/router.js": "./tour-engine/engine/router.js?v=eec02dbaa3",
+  "./tour-engine/engine/tour.js": "./tour-engine/engine/tour.js?v=eec02dbaa3",
+  "./tour-engine/engine/weights.js": "./tour-engine/engine/weights.js?v=eec02dbaa3",
+  "./tour-engine/engine/westSouthEarly.js": "./tour-engine/engine/westSouthEarly.js?v=eec02dbaa3",
+  "./tour-engine/index.js": "./tour-engine/index.js?v=eec02dbaa3",
+  "./tour-engine/strings.js": "./tour-engine/strings.js?v=eec02dbaa3",
+  "./tour.js": "./tour.js?v=eec02dbaa3"
  }
 }</script>
-<script src="route-weights.js?v=87a8e5f039"></script>
-<script src="route-core.js?v=87a8e5f039"></script>
-<script src="order-ui.js?v=87a8e5f039"></script>
-<script src="route.js?v=87a8e5f039"></script>
-<script src="tour-core.js?v=87a8e5f039"></script>
-<script type="module" src="tour.js?v=87a8e5f039"></script>
-<script type="module" src="sheet-venue.js?v=87a8e5f039"></script>
-<script type="module" src="guide.js?v=87a8e5f039"></script>
+<script src="route-weights.js?v=eec02dbaa3"></script>
+<script src="route-core.js?v=eec02dbaa3"></script>
+<script src="order-ui.js?v=eec02dbaa3"></script>
+<script src="route.js?v=eec02dbaa3"></script>
+<script src="tour-core.js?v=eec02dbaa3"></script>
+<script type="module" src="tour.js?v=eec02dbaa3"></script>
+<script type="module" src="sheet-venue.js?v=eec02dbaa3"></script>
+<script type="module" src="guide.js?v=eec02dbaa3"></script>
 <script defer src="/analytics.js"></script>
 </body>
 </html>

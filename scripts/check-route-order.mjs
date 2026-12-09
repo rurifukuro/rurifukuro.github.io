@@ -9,9 +9,11 @@ import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const R = 'public/torehan/route/';
-const FILES = ['index.html', 'route.js', 'route-core.js', 'sheet-venue.js', 'tour.js'];
+const FILES = ['index.html', 'route.js', 'route-core.js', 'sheet-venue.js', 'tour.js', 'order-ui.js'];
 // アプリの文言（[[star]]＝★・{m}＝PICK_NEAR_M＝30）。アプリの作業場所がある時は map.json と同じかも見る
 const KEYS = { route_greedy_how: '欲張りの回り方', route_seg_all: '全部まとめて', route_seg_star: '★を先に',
+  // §32（テイトさん 12-09「ルート案内なんでアプリみたいに最短とかないの？」）：アプリと同じ、見出しの下の回り方の説明
+  route_greedy_how_all: '全部をまとめて、自動の順で回る（既定）', route_greedy_how_star: '★を先に全部回ってから、残り',
   route_card_greedy: '欲張り（全部回る）', route_card_pick: '厳選（★＋通り道から 30 m）', route_no_star: '★を付けると出ます' };
 
 function check(src) {
@@ -34,6 +36,7 @@ function check(src) {
     ['tour.js', "Plan.greedyOrder(P, 'starFirst', st)", '巡回ルートに★を先にが無い'],
     ['tour.js', "star: g.some((i) => !!a[i].star)", '巡回ルートの★が計算に入っていない'],
     ['tour.js', 'TC.solveTour(idx.length, (x, y) => P.M[x][y], { start: st, end: en })', '巡回ルートの既定（いちばん短い順・出発と終わり D-6）が無い'],
+    ['order-ui.js', "x.hidden = x.getAttribute('data-ohow') !== md", '回り方の説明（全部をまとめて…／★を先に全部…）を今の回り方に合わせて出していない'],
     ['index.html', '<script src="order-ui.js?v=', 'order-ui.js を読んでいない（12-09〜 版の印 ?v= つき＝check:route-cachebust）'],
   ];
   for (const [f, s, why] of need) if (!src[f].includes(s)) bad.push(f + '：' + why);
@@ -42,7 +45,7 @@ function check(src) {
 }
 
 const now = Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(ROOT, R, f), 'utf8').replace(/\r\n/g, '\n')]));
-const old = Object.fromEntries(FILES.map((f) => [f, execFileSync('git', ['-C', ROOT, 'show', 'b35532a:' + R + f], { encoding: 'utf8', maxBuffer: 1 << 26 }).replace(/\r\n/g, '\n')]));
+const old = Object.fromEntries(FILES.map((f) => [f, (() => { try { return execFileSync('git', ['-C', ROOT, 'show', 'b35532a:' + R + f], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } })().replace(/\r\n/g, '\n')]));
 let fail = 0;
 const selfBad = check(old);
 if (!selfBad.length) { console.log('自己試験 NG：直す前の中身でも緑になった（検査が効いていない）'); fail++; }
