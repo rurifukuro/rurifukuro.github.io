@@ -9,6 +9,8 @@
 //   ⑦ チップ（ホール → ブロック → 番号 → a/b）で 1 か所を入れられない／回る順に入らない／チップが 48px 未満
 //   ⑧ 見出しか title が「ルート」でない（「地図ルート」のまま）／💡の案内文に「回る順番を決める」が無い（前の手順のまま）／
 //      回る順の選び方（全部まとめて）が画面に 1 か所でない・既定が「全部まとめて」でない／その 1 か所で「★を先に」を選んでも地図ルート（window.__routePlan.order）に渡らない
+//   ⑩ 地図のすぐ下の 1 行に、ペン・★・回った・最後に出発地点へ戻る が無い（48px 以上）／ペンを押すまでペンの段が出ている／
+//      ★・回ったを選んで地図の登録した机を押しても、その印が付かない（s27_28）
 //   ⑨ PC（1280px）で、回る順（#tOrdCard）が地図の右の列（地図より右・地図の下端より上）に無い／
 //      スマホ（375px）で、回る順が地図の下に無い（s27_26：PC は右の列だけが動く）
 //   ⑥ 地図で入れたサークル（この端末の保存に 3 か所）が、地図の下の「回る順」に 3 か所として出ない／「回る順番を決める」が押せない
@@ -59,13 +61,42 @@ async function measure(pub) {
     }
     const plan = { v: 1, circles: [3, 15, 30].map((n, i) => ({ id: 'x' + i, day: 1, gk: '', hall: '東1', col: 'ア', spot: n, ab: 'a', name: '', star: i === 1, visited: false, notes: '' })), start: {}, back: false, pens: {}, routes: {}, updated: 1 };
     const ev = await pg.evalJs(`(document.getElementById('evHead').textContent.match(/C[0-9]+/) || [''])[0]`);
-    await pg.open({ ['torehan.route.plan.v1:' + ev]: JSON.stringify(plan) }, 1280);
+    // 地図の机と結び付くよう、その回の 1 日目で 東1 を含むホール群の key を入れる（無ければ空のまま）
+    const gk1 = await pg.evalJs(`fetch('maps/index.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => { const e = j.events.find((x) => x.id === '${ev}'); const d = e && e.days.find((x) => x.day === 1); const g = d && d.groups.find((x) => x.halls.includes('東1')); return g ? g.key : ''; }).catch(() => '')`);
+    for (const c of plan.circles) c.gk = gk1;
+    await pg.open({ ['torehan.route.plan.v1:' + ev]: JSON.stringify(plan), 'torehan.route.view.v1': JSON.stringify({ ev, day: 1, gk: gk1 }) }, 1280);
     await new Promise((r) => setTimeout(r, 1500));
     const t = await pg.evalJs(`(() => { const tr = document.getElementById('tour'), pl = document.getElementById('plan'), c = document.getElementById('tCount'), g = document.getElementById('tGo');
       return { shown: !!tr && !tr.hidden && !pl.hidden, below: !!tr && tr.getBoundingClientRect().top >= pl.getBoundingClientRect().top + 100, cnt: c ? c.textContent : '', go: !!g && !g.disabled }; })()`);
     if (!t.shown) bad.push('⑥ 地図の下に「回る順」（#tour）が出ていない');
     else if (!t.below) bad.push('⑥ 「回る順」が地図の下にない');
     if (!/3 か所/.test(t.cnt) || !t.go) bad.push('⑥ 地図で入れた 3 か所が回る順に入らない（' + t.cnt + '・押せる=' + t.go + '）');
+    const r10 = await pg.evalJs(`(() => { const row = document.getElementById('mapRow'), m = document.getElementById('mapbox'), pb = document.getElementById('penBar'); if (!row || !m) return null;
+      const rr = row.getBoundingClientRect(), rm = m.getBoundingClientRect(), ids = ['mPen', 'mStar', 'mVisit', 'backChk'];
+      const has = ids.every((id) => { const e = document.getElementById(id); return !!e && row.contains(e) && e.getClientRects().length > 0; });
+      const small = [...row.querySelectorAll('button, label')].filter((b) => { const r = b.getBoundingClientRect(); return r.width < 48 || r.height < 48; }).length;
+      return { has, small, under: rr.top >= rm.bottom - 1 && rr.top <= rm.bottom + 40, penHidden: !pb || pb.getClientRects().length === 0 || getComputedStyle(pb).display === 'none' }; })()`);
+    if (!r10) bad.push('⑩ 地図の下の 1 行（#mapRow）が無い');
+    else {
+      if (!r10.has) bad.push('⑩ 地図の下の行に ペン・★・回った・最後に出発地点へ戻る がそろっていない');
+      if (!r10.under) bad.push('⑩ ペン・★・回ったの行が地図のすぐ下にない');
+      if (r10.small) bad.push('⑩ 地図の下の行に 48px 未満が ' + r10.small + ' 個');
+      if (!r10.penHidden) bad.push('⑩ ペンを押す前からペンの段が地図に出ている');
+      const tapC = async (k) => pg.evalJs(`(() => { const p = window.__routeCellPt && window.__routeCellPt(0), cv = document.getElementById('cv'); if (!p) return false;
+        for (const t of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(t, { pointerId: 7, clientX: p.x, clientY: p.y, bubbles: true }));
+        return true; })()`);
+      const mark = async () => pg.evalJs(`(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('torehan.route.plan.v1:')); const c = k && JSON.parse(localStorage.getItem(k)).circles.find((x) => x.id === 'x0'); return c ? { star: !!c.star, visited: !!c.visited } : null; })()`);
+      for (const [btn, key] of [['mStar', 'star'], ['mVisit', 'visited']]) {
+        await pg.evalJs(`document.getElementById('${btn}') && document.getElementById('${btn}').click()`);
+        const tapped = await tapC();
+        await new Promise((r) => setTimeout(r, 300));
+        const mk = await mark();
+        if (!tapped || !mk || !mk[key]) bad.push('⑩ 「' + (key === 'star' ? '★' : '回った') + '」を選んで地図の机を押しても印が付かない');
+        await pg.evalJs(`document.getElementById('${btn}') && document.getElementById('${btn}').click()`);
+      }
+      const pen = await pg.evalJs(`(() => { const b = document.getElementById('mPen'), pb = document.getElementById('penBar'); if (!b || !pb) return false; b.click(); return getComputedStyle(pb).display !== 'none' && b.getAttribute('aria-pressed') === 'true'; })()`);
+      if (!pen) bad.push('⑩ ペンを押してもペンの段が出ない');
+    }
     await pg.open({}, 375);
     await new Promise((r) => setTimeout(r, 1500));
     const pick = async (id) => pg.evalJs(`(() => { const b = document.querySelector('#${id} .chip'); if (!b) return ''; b.click(); return b.textContent; })()`);
@@ -106,6 +137,6 @@ try {
   if (!selfBad.length) { console.log('✖ 自己試験：入れる前の中身（' + BEFORE + '）でも赤になりませんでした＝この検査が壊れています'); code = 2; }
   else console.log('自己試験 OK：入れる前の中身（' + BEFORE + '）では ' + selfBad.length + ' 件の赤（例：' + selfBad[0] + '）');
   if (bad.length) { console.log('✖ ' + bad.length + ' 件'); for (const x of bad) console.log('  ' + x); if (!code) code = 1; }
-  else if (!code) console.log('OK：見出しと title は「ルート」・💡はまとめた後の手順・回る順の選び方は 1 か所（既定は全部まとめて・地図ルートにも渡る）・PC は回る順が地図の右の列（スマホは地図の下）・チップ（ホール → ブロック → 番号 → a/b）で入れられる・タブは「ルート」1 つ（地図の下に回る順・地図で入れた物がそのまま入る）・上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
+  else if (!code) console.log('OK：見出しと title は「ルート」・💡はまとめた後の手順・回る順の選び方は 1 か所（既定は全部まとめて・地図ルートにも渡る）・地図のすぐ下にペン・★・回った・最後に出発地点へ戻る（★・回ったは机を押して付く）・PC は回る順が地図の右の列（スマホは地図の下）・チップ（ホール → ブロック → 番号 → a/b）で入れられる・タブは「ルート」1 つ（地図の下に回る順・地図で入れた物がそのまま入る）・上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
 } catch (e) { console.log('✖ ' + (e && e.stack)); code = 1; }
 process.exit(code);

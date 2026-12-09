@@ -962,6 +962,7 @@
   function penWidth() { return r1(RC.SCREEN_WIDTHS[S.widthIdx] / view.s); }
   function textSize() { return r1(RC.SCREEN_TEXT_SIZES[S.widthIdx] / view.s); }
   function buildToolbar() {
+    paintMapRow();
     var tg = $('toolGrp'); tg.textContent = '';
     TOOLS.forEach(function (t) {
       var b = el('button', S.tool === t[0] ? 'on' : '', t[1]);
@@ -1150,8 +1151,29 @@
   function tapCell(mp) {
     var ci = cellAt(mp);
     if (ci < 0) return;
+    if (S.mark) {
+      var at = circlesAt(ci);
+      if (!at.length) { toast('登録したサークルの机を押してください'); return; }
+      var k = S.mark, to = !at[0][k];
+      at.forEach(function (c) { c[k] = to; });
+      save(); renderAll();
+      toast(labelOf(at[0]) + (k === 'star' ? (to ? ' に★を付けました' : ' の★を外しました') : (to ? ' を回ったにしました' : ' を回ったから戻しました')));
+      return;
+    }
     openCircleDialog({ ci: ci });
   }
+  /* まとめたタブ（12-09・s27_28）：地図の下の 1 行（ペン・★・回った・最後に出発地点へ戻る） */
+  function paintMapRow() {
+    var pen = S.tool !== 'move';
+    $('mPen').setAttribute('aria-pressed', String(pen));
+    $('mStar').setAttribute('aria-pressed', String(S.mark === 'star'));
+    $('mVisit').setAttribute('aria-pressed', String(S.mark === 'visited'));
+    $('penBar').classList.toggle('off', !pen);
+  }
+  $('mPen').addEventListener('click', function () { S.mark = null; S.tool = S.tool === 'move' ? 'pen' : 'move'; buildToolbar(); });
+  $('mStar').addEventListener('click', function () { S.mark = S.mark === 'star' ? null : 'star'; S.tool = 'move'; buildToolbar(); });
+  $('mVisit').addEventListener('click', function () { S.mark = S.mark === 'visited' ? null : 'visited'; S.tool = 'move'; buildToolbar(); });
+  (function () { var ck = $('backChk'), lb = ck && ck.closest('label'), fld = lb && lb.parentNode; if (lb) { $('mBackSlot').appendChild(lb); if (fld && !fld.children.length) fld.hidden = true; } })();
 
   // ── サークルの登録・編集 ───────────────────────────────────────────────
   var dlg = { id: null, ci: -1, star: false, parsed: null };
@@ -2377,6 +2399,13 @@
       })
     };
     window.__routePlan = d;
+    // 検査用（読むだけ）：今の日のサークル i 番目の机の真ん中が、画面のどこにあるか（clientX/Y）
+    window.__routeCellPt = function (i) {
+      var cs = plan.circles.filter(function (c) { return c.day === S.day && c.hall; }), c = cs[i], ci = c ? circleCi(c) : -1, m = curMap();
+      if (ci < 0 || !m || (grpObj(c.day, c.gk) || {}).file !== curFile()) return null;
+      var k = m.cells[ci], r = cv.getBoundingClientRect();
+      return { x: r.left + view.tx + (k[0] + k[2] / 2) * view.s, y: r.top + view.ty + (k[1] + k[3] / 2) * view.s };
+    };
     window.dispatchEvent(new CustomEvent('torehan:plan', { detail: d }));
   }
 
