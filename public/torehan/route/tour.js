@@ -25,22 +25,26 @@ const params = new URLSearchParams(location.search);
 const relay = params.has('share');
 if (relay) $('modeTabs').hidden = true;
 
+// §27（C-11）：3 つ目のタブ「ホール間の道案内」（#guide・guide.js）
+const modeOf = () => (location.hash === '#tour' ? 'tour' : location.hash === '#guide' ? 'guide' : 'plan');
 function showMode() {
   if (relay) return;
-  const tour = location.hash === '#tour';
-  $('tour').hidden = !tour;
-  $('plan').hidden = tour;
-  $('bar').hidden = tour;
-  document.body.classList.toggle('tourmode', tour);
+  const mode = modeOf();
+  $('tour').hidden = mode !== 'tour';
+  $('guide').hidden = mode !== 'guide';
+  $('plan').hidden = mode !== 'plan';
+  $('bar').hidden = mode !== 'plan';
+  document.body.classList.toggle('tourmode', mode !== 'plan');
   for (const b of document.querySelectorAll('#modeTabs .tab')) {
-    const on = (b.dataset.mode === 'tour') === tour;
+    const on = b.dataset.mode === mode;
     b.classList.toggle('on', on);
     b.setAttribute('aria-selected', on ? 'true' : 'false');
   }
+  window.dispatchEvent(new CustomEvent('torehan:mode', { detail: mode }));
 }
 for (const b of document.querySelectorAll('#modeTabs .tab')) {
   b.addEventListener('click', () => {
-    const want = b.dataset.mode === 'tour' ? '#tour' : '';
+    const want = b.dataset.mode === 'plan' ? '' : '#' + b.dataset.mode;
     if (location.hash !== want) history.replaceState(null, '', location.pathname + location.search + want);
     showMode();
   });

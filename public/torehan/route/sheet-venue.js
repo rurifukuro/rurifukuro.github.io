@@ -155,8 +155,11 @@ function numCircle(g, x, y, r, n, star, fpx) {
 export const VENUE_SMALL_OVER = 40;
 export function venuePinStyle(n) { return n > VENUE_SMALL_OVER ? { small: true, r: 3.5 } : { small: false, r: 7 }; }
 
+// §27（C-11）：o.vb＝範囲（無ければ会場全体）／o.hi＝枠を紫にする館（道案内の行き先）／o.marks＝[{x, y, kind:'start'|'goal'}]
+//   （道案内の ● 出発（緑）と ■ 着いた入口（紫）＝アプリ HallGuideView と同じ色・大きさ。番号の丸の代わりに矢印と札が避ける）
+export const GUIDE_GOAL = '#7C3AED', GUIDE_START = '#15803D';
 export function drawVenue(R, o) {
-  const net = R.net, vb = venueBox(net);
+  const net = R.net, vb = o.vb || venueBox(net);
   const ppm = Math.min(o.cssW / vb.w, o.cssH / vb.h); // 紙の上の 1 m＝CSS px
   const u = (px) => px / ppm;
   const sc = o.px / Math.max(vb.w, vb.h);
@@ -176,7 +179,7 @@ export function drawVenue(R, o) {
   for (const [h, r] of Object.entries(net.halls)) {
     const x = Math.min(r[0], r[2]), y = Math.min(r[1], r[3]), w = Math.abs(r[2] - r[0]), hh = Math.abs(r[3] - r[1]);
     g.fillStyle = HALL_FILL; g.fillRect(x, y, w, hh);
-    g.strokeStyle = HALL_LINE; g.lineWidth = u(1); g.setLineDash([]); g.strokeRect(x, y, w, hh);
+    g.strokeStyle = o.hi === h ? GUIDE_GOAL : HALL_LINE; g.lineWidth = u(o.hi === h ? 2 : 1); g.setLineDash([]); g.strokeRect(x, y, w, hh);
     text(g, h, r[0] + u(3), r[1] + u(11), u(10), HALL_TEXT, false);
   }
   // ホール間の通路の帯・吹き抜けの 4 辺
@@ -186,15 +189,17 @@ export function drawVenue(R, o) {
   // ルートの線（2F は点線）
   for (const l of R.lines) stroke(g, l.p, RED, u(2.5), { dash: l.floor === 2 ? [u(5), u(4)] : [] });
   // 札と矢印の置き場所（アプリの mapLayout と同じ作り方）
-  const placed = P.stops.map((s, i) => ({ i, d: P.DG.desks[i], key: R.keyOf(s) }));
+  const placed = P ? P.stops.map((s, i) => ({ i, d: P.DG.desks[i], key: R.keyOf(s) })) : [];
   const ps = venuePinStyle(placed.length);
-  const circles = placed.map((x) => ({ c: [x.d.x, x.d.y], r: ps.r * u(1) }));
+  const marks = o.marks || [];
+  const circles = placed.map((x) => ({ c: [x.d.x, x.d.y], r: ps.r * u(1) }))
+    .concat(marks.map((m) => ({ c: [m.x, m.y], r: (m.kind === 'goal' ? Math.SQRT2 : 1) * 7.75 * u(1) })));
   const S = { halls: Object.values(net.halls), lines: R.lines.map((l) => l.p), circles, vb };
   const ftBoxes = R.floorTags.length ? E.Early.placeFloorTags(R.floorTags.map((t) => t.at), u(1), S) : [];
   const skyBoxes = R.sky.length ? E.Floor.placeSkywalkTags(R.sky, R.sky.map((s) => SKY_TEXT[s.key] || ''), u(1), S, ftBoxes) : [];
   const sz = E.Arrows.routeArrowSizes((px) => px / ppm);
   if (has) {
-    const avoid = placed.map((x) => ({ x: x.d.x, y: x.d.y, r: ps.r * u(1) }));
+    const avoid = circles.map((q) => ({ x: q.c[0], y: q.c[1], r: q.r }));
     for (const t of R.floorTags) avoid.push({ x: t.at[0], y: t.at[1], r: 3 * u(1) });
     for (const s of R.sky) avoid.push({ x: s.at[0], y: s.at[1], r: 2.5 * u(1) });
     arrows(g, E.Arrows.placeRouteArrows(R.lines.map((l) => l.p), { spacing: sz.spacing, cornerClear: sz.cornerClear, extent: sz.extent, avoid, pad: sz.pad }).flat(), sz);
@@ -213,6 +218,11 @@ export function drawVenue(R, o) {
   });
   // 番号の丸（ルートが無い時は番号無しの丸）
   for (const x of placed) numCircle(g, x.d.x, x.d.y, u(ps.r), ps.small ? null : R.numByKey.get(x.key), P.stops[x.i].star, u(9));
+  for (const m of marks) {
+    g.lineWidth = u(1.5); g.strokeStyle = '#FFFFFF'; g.setLineDash([]);
+    if (m.kind === 'start') { dot(g, m.x, m.y, u(7), GUIDE_START); g.beginPath(); g.arc(m.x, m.y, u(7), 0, Math.PI * 2); g.stroke(); }
+    else { g.fillStyle = GUIDE_GOAL; g.fillRect(m.x - u(7), m.y - u(7), u(14), u(14)); g.strokeRect(m.x - u(7), m.y - u(7), u(14), u(14)); }
+  }
   // 階が変わる所の札
   R.floorTags.forEach((t, k) => {
     const pl = ftBoxes[k];

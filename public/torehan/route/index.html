@@ -415,6 +415,47 @@
   .appc .free{text-align:center;font-weight:800;margin:12px 0 8px;color:var(--orange2)}
   .appc .imp{min-height:56px;font-size:17px}
   #tour .osm{text-align:center;margin-top:6px}
+  /* ── ホール間の道案内（#guide）＝アプリの HallGuideView・StartPicker の形 ── */
+  main#guide{max-width:1200px}
+  #guide .card{padding:12px;margin-bottom:10px;display:block;cursor:default}
+  #guide .gsm{font-size:14px;line-height:1.5;margin:0;display:block}
+  #guide .gtiny{font-size:12px;line-height:1.45;color:var(--faint);margin:4px 0 0}
+  #guide .sub{color:var(--sub)}
+  #guide .pri{color:var(--orange2)}
+  #guide .greset{display:flex;justify-content:flex-end;margin-bottom:8px}
+  #guide .grb{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #guide .gl{flex:1;min-width:0}
+  #guide .gl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #guide .gout{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  #guide .gout:disabled{opacity:.4;cursor:default}
+  #guide .gpick{margin-top:4px}
+  #guide .gph{display:flex;align-items:center;justify-content:space-between;gap:8px;border-left:3px solid var(--orange);background:var(--navy);padding:6px 8px;margin-top:10px}
+  #guide .gph b{font-size:13px}
+  #guide .gph span{font-size:12px;color:var(--sub);text-align:right}
+  #guide .grow{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;width:100%;min-height:44px;padding:6px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+  #guide .grow.on{background:rgba(245,130,31,.12)}
+  #guide .gtop{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}
+  #guide .gend{display:flex;gap:6px;color:var(--sub)}
+  #guide .gck{color:var(--orange2)}
+  #guide .gds,#guide .grt{font-size:12px;color:var(--sub);font-weight:400}
+  #guide .grt{text-align:right}
+  #guide .gchips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 6px;border-bottom:1px solid var(--line)}
+  #guide .gchip{min-height:44px;min-width:56px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+  #guide .gchip.on{background:var(--orange);border-color:var(--orange);color:#fff}
+  #guide .gplace{padding:8px 6px;border-bottom:1px solid var(--line)}
+  #guide .gwide{width:100%;margin-top:10px;min-height:44px}
+  #guide .gbig{font-size:28px;font-weight:800;margin:2px 0}
+  #guide .gmap{padding:12px 6px}
+  #guide .gcanvas{display:block;width:100%;height:auto;border-radius:8px}
+  #guide .glegend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font-size:13px}
+  #guide .gline{display:inline-block;width:22px;height:3px}
+  #guide .gline.dash{height:0;border-top:3px dashed;background:none}
+  #guide .gstep{display:flex;gap:6px;font-size:14px;line-height:1.5;margin-top:4px}
+  #guide .gno{width:22px;flex:none}
+  #guide .gtx{flex:1;min-width:0}
+  #guide .gstep.goal{color:#C4B5FD}
+  #guide .gbottom{margin:0 4px 8px}
+  #guide .glay{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
 </style>
 </head>
 <body>
@@ -428,6 +469,7 @@
 <div class="mtabs" id="modeTabs"><div class="tabs" role="tablist">
   <button class="tab on" type="button" role="tab" data-mode="plan" aria-selected="true">地図ルート</button>
   <button class="tab" type="button" role="tab" data-mode="tour" aria-selected="false">巡回ルート</button>
+  <button class="tab" type="button" role="tab" data-mode="guide" aria-selected="false">ホール間の道案内</button>
 </div></div>
 
 <!-- ── ルート作り ── -->
@@ -622,6 +664,12 @@
   <p class="sm osm">© OpenStreetMap（距離の計算に使う会場の形の出典）・公式の会場図ではありません。</p>
 </main>
 
+<!-- ── ホール間の道案内（guide.js・§27 C-11＝アプリの巡回ルート画面の 2 つ目のタブの形） ──
+     何も保存しない。登録サークル＝巡回ルートに入れた配置（この端末の中だけ）。 -->
+<main id="guide" hidden>
+  <div id="guideBody"></div>
+</main>
+
 <!-- ── 中継（?share=） ── -->
 <main id="relay" hidden>
   <div class="relay">
@@ -748,6 +796,7 @@
 <script src="tour-core.js"></script>
 <script type="module" src="tour.js"></script>
 <script type="module" src="sheet-venue.js"></script>
+<script type="module" src="guide.js"></script>
 <script defer src="/analytics.js"></script>
 </body>
 </html>

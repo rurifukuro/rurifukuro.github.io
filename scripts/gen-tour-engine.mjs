@@ -46,7 +46,8 @@ const REF = process.env.TOREHAN_APP_REF || 'HEAD';
  *  routeCarry（出発の点）・roadBand（灰色の帯・道路）・atriumOutline・hallProjection（会場の線を配置図へ写す）・floorTags（階の札）
  *  ＝アプリのルート案内の会場の地図を Web 版の紙の 1 枚目に同じ形で描くための部品（とれはんっ！10 の 12-07 f4c93bd2）
  */
-const ROOTS = ['plan', 'desks', 'weights', 'routeArrows', 'routeCarry', 'roadBand', 'atriumOutline', 'hallProjection', 'floorTags', 'westSouthEarly'];
+const ROOTS = ['plan', 'desks', 'weights', 'routeArrows', 'routeCarry', 'roadBand', 'atriumOutline', 'hallProjection', 'floorTags', 'westSouthEarly', 'hallGuide'];
+// §27 C-11：hallGuide＝アプリの「ホール間の道案内」の計算（HallGuideView が読む物）。Web 版のホール案内のタブはこれだけで道を出す
 const SRC = {
   venue: 'src/data/routeNetwork.bigsight.json',
   desksDir: 'src/data/routeDesks',
@@ -176,10 +177,28 @@ if (!venue?.meta?.sha1) die(SRC.venue + ' に meta.sha1 がありません（生
 files['data/venue.js'] = banner(SRC.venue) + 'export default ' + JSON.stringify(venue) + ';\n';
 
 // ── 4) 入口（ページはここだけを読む） ───────────────────────────────────────
+// ── §27（C-11・C-9）：アプリの文言（src/i18n/map.json）を写す＝ルート・道案内・選ぶ部品の見出し。
+//   日本語に無い文言は作らない。訳の無い言語は値を入れない（ページは日本語に戻す）。
+const I18N_PICK = /^(route_|hg_|pick_sec_)/;
+const I18N_EXTRA = ['map_reset'];
+const LANGS = ['ja', 'en', 'zh', 'zh-Hant', 'ko', 'fr'];
+const mapJson = JSON.parse(readApp('src/i18n/map.json'));
+const STRINGS = {};
+for (const k of Object.keys(mapJson).sort()) {
+  if (!I18N_PICK.test(k) && !I18N_EXTRA.includes(k)) continue;
+  const v = mapJson[k];
+  if (!v || typeof v.ja !== 'string') continue;
+  STRINGS[k] = Object.fromEntries(LANGS.filter((l) => typeof v[l] === 'string' && v[l] !== '').map((l) => [l, v[l]]));
+}
+files['strings.js'] = `// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。アプリ src/i18n/map.json の写し（route_・hg_・pick_sec_・map_reset）。
+export const LANGS = ${JSON.stringify(LANGS)};
+export const STRINGS = ${JSON.stringify(STRINGS, null, 1)};
+`;
+
 files['index.js'] = `// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。ページ（tour.js）はここだけを読む。
 import { withDesks, deskFor } from './engine/desks.js';
 import { prepare, estimateTime, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW } from './engine/plan.js';
-import { pickWeights } from './engine/weights.js';
+import { pickWeights, pickDefaultWeights } from './engine/weights.js';
 import { ROUTE_WEIGHTS } from './data/weights.js';
 import VENUE from './data/venue.js';
 
@@ -199,6 +218,8 @@ export async function networkFor(ev) {
 }
 /** その回・その日の通行止めと重み＝アプリの routeWeightsFor と同じ（日のファイルが無ければ default）。 */
 export function weightsFor(ev, day) { return pickWeights(ROUTE_WEIGHTS, ev, day); }
+/** ホール間の道案内の重み＝アプリの routeDefaultWeightsFor と同じ（日を問わない default だけ）。 */
+export function defaultWeightsFor(ev) { return pickDefaultWeights(ROUTE_WEIGHTS, ev); }
 
 export { deskFor, prepare, estimateTime, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW, VENUE };
 /** アプリのルート案内の会場の地図と線（紙の 1 枚目・塊の図）＝アプリと同じ部品をそのまま渡す。 */
@@ -212,6 +233,8 @@ export * as Arrows from './engine/routeArrows.js';
 export * as Proj from './engine/hallProjection.js';
 export * as Floor from './engine/floorTags.js';
 export * as Early from './engine/westSouthEarly.js';
+export * as Guide from './engine/hallGuide.js';
+export { STRINGS, LANGS } from './strings.js';
 `;
 
 // ── 5) どの元から写したか ───────────────────────────────────────────────────

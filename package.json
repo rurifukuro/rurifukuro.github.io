@@ -10,6 +10,7 @@
     "check:tap-target": "node scripts/check-tap-target.mjs",
     "check:route-sheet": "node scripts/check-route-sheet.mjs",
     "check:route-order": "node scripts/check-route-order.mjs",
+    "check:route-guide": "node scripts/check-route-guide.mjs",
     "build:torehan-intl": "node scripts/build-torehan-intl-lp.mjs",
     "check:torehan-intl": "node scripts/build-torehan-intl-lp.mjs --check",
     "test:route-tour": "node --test scripts/test-tour-core.mjs",

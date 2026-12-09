@@ -1,7 +1,7 @@
 // 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。ページ（tour.js）はここだけを読む。
 import { withDesks, deskFor } from './engine/desks.js';
 import { prepare, estimateTime, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW } from './engine/plan.js';
-import { pickWeights } from './engine/weights.js';
+import { pickWeights, pickDefaultWeights } from './engine/weights.js';
 import { ROUTE_WEIGHTS } from './data/weights.js';
 import VENUE from './data/venue.js';
 
@@ -92,6 +92,8 @@ export async function networkFor(ev) {
 }
 /** その回・その日の通行止めと重み＝アプリの routeWeightsFor と同じ（日のファイルが無ければ default）。 */
 export function weightsFor(ev, day) { return pickWeights(ROUTE_WEIGHTS, ev, day); }
+/** ホール間の道案内の重み＝アプリの routeDefaultWeightsFor と同じ（日を問わない default だけ）。 */
+export function defaultWeightsFor(ev) { return pickDefaultWeights(ROUTE_WEIGHTS, ev); }
 
 export { deskFor, prepare, estimateTime, QUEUE_MIN, WALK_SPEED_FAST, WALK_SPEED_SLOW, VENUE };
 /** アプリのルート案内の会場の地図と線（紙の 1 枚目・塊の図）＝アプリと同じ部品をそのまま渡す。 */
@@ -105,3 +107,5 @@ export * as Arrows from './engine/routeArrows.js';
 export * as Proj from './engine/hallProjection.js';
 export * as Floor from './engine/floorTags.js';
 export * as Early from './engine/westSouthEarly.js';
+export * as Guide from './engine/hallGuide.js';
+export { STRINGS, LANGS } from './strings.js';
