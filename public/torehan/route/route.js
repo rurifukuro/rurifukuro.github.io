@@ -1525,6 +1525,7 @@
   }
   $('backChk').addEventListener('change', function () { plan.back = $('backChk').checked; save(); renderSide(); });
   /* §27（D-5・C-10）：回る順の選び方（アプリと同じ・既定は 欲張り・全部まとめて）。plan.order に覚える */
+  window.addEventListener('torehan:order', function (e) { if (!plan) return; plan.order = e.detail; save(); renderAll(); });
   var paintOrder = RouteOrderUI.bind($('mOrder'), function () { return plan.order; }, function (v) { plan.order = v; save(); renderSide(); });
   function howOf(stops) { return RouteOrderUI.eff(plan.order, stops.some(function (s) { return s.star; })); }
 
@@ -2370,7 +2371,7 @@
   function emitPlan() {
     if (!S.ev || !plan) return;
     var d = {
-      ev: S.ev.id, day: S.day,
+      ev: S.ev.id, day: S.day, order: plan.order || null,
       circles: plan.circles.filter(function (c) { return c.day === S.day && c.hall; }).map(function (c) {
         return { place: c.hall + ' ' + c.col + '-' + String(c.spot).padStart(2, '0') + (c.ab || ''), name: c.name, star: !!c.star };
       })

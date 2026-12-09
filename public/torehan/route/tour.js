@@ -160,7 +160,12 @@ function syncFromPlan(d) {
     const ad = TC.addEntry(a, Object.assign({}, r.entry, { star: !!c.star }));
     if (ad.ok) a = ad.list;
   }
-  const same = JSON.stringify(a.map((e) => key(e.cell) + (e.star ? '*' : '') + (e.name || ''))) === JSON.stringify(list().map((e) => key(e.cell) + (e.star ? '*' : '') + (e.name || '')));
+  // 回る順の選び方は 1 か所（#tOrder）。地図ルート側に覚えている物があれば合わせ、無ければこちらの物を渡す
+  const nrm = (v) => ({ sel: v && v.sel === 'pick' ? 'pick' : 'greedy', mode: v && v.mode === 'starFirst' ? 'starFirst' : 'all' });
+  const ordSame = !d.order || JSON.stringify(nrm(d.order)) === JSON.stringify(nrm(S.order));
+  if (!ordSame) { S.order = nrm(d.order); S.result = null; }
+  else if (!d.order && S.order) window.dispatchEvent(new CustomEvent('torehan:order', { detail: nrm(S.order) }));
+  const same = ordSame && JSON.stringify(a.map((e) => key(e.cell) + (e.star ? '*' : '') + (e.name || ''))) === JSON.stringify(list().map((e) => key(e.cell) + (e.star ? '*' : '') + (e.name || '')));
   if (same && S.day === d.day) return;
   S.day = d.day; S.lists[S.ev.id] = a;
   save(); renderList(); renderResult();
@@ -248,7 +253,8 @@ function onEnds() {
 // ── 計算 ─────────────────────────────────────────────────────────────────
 /** 答えが今の入力と合っているか（違えば「出し直せます」を出す）。 */
 function sigNow() { return JSON.stringify([S.ev.id, S.day, list().map((e) => key(e.cell) + (e.star ? '*' : '')), S.start, S.end, S.order]); }
-const paintOrder = window.RouteOrderUI.bind($('tOrder'), () => S.order, (v) => { S.order = v; S.result = null; renderList(); });
+// まとめたタブ（12-09）：選び方はここ 1 か所。選んだ物は地図ルート（route.js の plan.order）にも渡す。
+const paintOrder = window.RouteOrderUI.bind($('tOrder'), () => S.order, (v) => { S.order = v; S.result = null; renderList(); window.dispatchEvent(new CustomEvent('torehan:order', { detail: v })); });
 
 function cancelCalc() { if (S.busy) { S.busy.cancel(); S.busy = null; } $('tBusy').hidden = true; }
 

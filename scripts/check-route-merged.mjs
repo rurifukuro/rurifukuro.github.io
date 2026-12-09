@@ -7,6 +7,8 @@
 //   ④ ページの読み込みで例外が出た
 //   ⑤ 上のタブに「巡回ルート」が残っている／1 つ目のタブが「ルート」でない（地図ルートと巡回ルートは 1 つ）
 //   ⑦ チップ（ホール → ブロック → 番号 → a/b）で 1 か所を入れられない／回る順に入らない／チップが 48px 未満
+//   ⑧ 見出しか title が「ルート」でない（「地図ルート」のまま）／💡の案内文に「回る順番を決める」が無い（前の手順のまま）／
+//      回る順の選び方（全部まとめて）が画面に 1 か所でない・既定が「全部まとめて」でない／その 1 か所で「★を先に」を選んでも地図ルート（window.__routePlan.order）に渡らない
 //   ⑥ 地図で入れたサークル（この端末の保存に 3 か所）が、地図の下の「回る順」に 3 か所として出ない／「回る順番を決める」が押せない
 // ■ 自己試験：まとめたタブを入れる前の中身（git 10e44ed）を同じ測りで測って、赤になる事。ならなければ EXIT 2。
 // 使い方：node scripts/check-route-merged.mjs
@@ -69,6 +71,21 @@ async function measure(pub) {
     if (got.some((x) => !x) || !ch.ok) bad.push('⑦ チップで選べない（' + got.join('→') + '・' + ch.label + '）');
     else if (!/1 か所/.test(cnt7)) bad.push('⑦ チップで入れた「' + ch.label + '」が回る順に入らない（' + cnt7 + '）');
     if (ch.small) bad.push('⑦ 48px 未満のチップが ' + ch.small + ' 個');
+    const h8 = await pg.evalJs(`(() => { const vis = (e) => !!e && e.getClientRects().length > 0;
+      const alls = [...document.querySelectorAll('[data-omode="all"]')].filter(vis);
+      const tip = [...document.querySelectorAll('p.note')].filter(vis).map((e) => e.textContent).join('|');
+      const sp = document.querySelector('.ttl span');
+      return { title: document.title, head: sp ? sp.textContent.trim() : '', tip, n: alls.length, def: alls[0] ? alls[0].getAttribute('aria-pressed') : '' }; })()`);
+    if (!/^ルート｜/.test(h8.title) || h8.head !== 'とれはんっ！ ルート') bad.push('⑧ 見出しか title が「ルート」でない（' + h8.head + '・' + h8.title.slice(0, 12) + '）');
+    if (!/回る順番を決める/.test(h8.tip)) bad.push('⑧ 💡の案内文が前の手順のまま');
+    if (h8.n !== 1) bad.push('⑧ 回る順の選び方が画面に ' + h8.n + ' か所');
+    else if (h8.def !== 'true') bad.push('⑧ 回る順の選び方の既定が「全部まとめて」でない');
+    if (h8.n >= 1) {
+      await pg.evalJs(`(() => { const b = [...document.querySelectorAll('[data-omode="starFirst"]')].find((e) => e.getClientRects().length > 0); if (b) b.click(); })()`);
+      await new Promise((r) => setTimeout(r, 500));
+      const m8 = await pg.evalJs(`(((window.__routePlan || {}).order) || {}).mode || ''`);
+      if (m8 !== 'starFirst') bad.push('⑧ 選んだ「★を先に」が地図ルートに渡らない（' + m8 + '）');
+    }
   } finally { pg.close(); }
   return bad;
 }
@@ -82,6 +99,6 @@ try {
   if (!selfBad.length) { console.log('✖ 自己試験：入れる前の中身（' + BEFORE + '）でも赤になりませんでした＝この検査が壊れています'); code = 2; }
   else console.log('自己試験 OK：入れる前の中身（' + BEFORE + '）では ' + selfBad.length + ' 件の赤（例：' + selfBad[0] + '）');
   if (bad.length) { console.log('✖ ' + bad.length + ' 件'); for (const x of bad) console.log('  ' + x); if (!code) code = 1; }
-  else if (!code) console.log('OK：チップ（ホール → ブロック → 番号 → a/b）で入れられる・タブは「ルート」1 つ（地図の下に回る順・地図で入れた物がそのまま入る）・上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
+  else if (!code) console.log('OK：見出しと title は「ルート」・💡はまとめた後の手順・回る順の選び方は 1 か所（既定は全部まとめて・地図ルートにも渡る）・チップ（ホール → ブロック → 番号 → a/b）で入れられる・タブは「ルート」1 つ（地図の下に回る順・地図で入れた物がそのまま入る）・上の切り替え「サークルDB｜ルート」（48px 以上）・PC は下へ送っても左の地図はそのまま');
 } catch (e) { console.log('✖ ' + (e && e.stack)); code = 1; }
 process.exit(code);

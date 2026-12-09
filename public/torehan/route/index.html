@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>地図ルート｜回りたいサークルの回り方を自動で引く とれはんっ！</title>
+<title>ルート｜回りたいサークルの回り方を自動で引く とれはんっ！</title>
 <meta name="description" content="とれはんっ！の地図ルートをウェブで。回りたいサークルのスペース番号を貼り付けて、先に回りたいサークルに★を付けると、会場の回り方を自動で引きます。引いた線はとれはんっ！の地図にそのまま送れます。">
 <link rel="canonical" href="https://rurifukuro.github.io/torehan/route/">
 <link rel="icon" href="/icon.png">
@@ -66,6 +66,8 @@
   .chip.plus{border-color:rgba(255,255,255,.35);font-weight:700}
   .chip:disabled{opacity:.45;cursor:default}
   /* まとめたタブ（12-09）：チップで足す＝アプリの追加と同じ順（ホール → ブロック → 番号 → a/b）。押しやすさは 48px */
+  /* まとめたタブ（12-09）：回る順の選び方は地図の下の 1 か所（#tOrder）。#mOrder は隠して、選んだ物を地図ルートにも渡す */
+  #mOrder[hidden]{display:none!important}
   .chipAdd{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
   .chipAdd:empty{display:none}
   .chipAdd .chip{min-height:48px;min-width:48px;font-size:15px}
@@ -490,7 +492,7 @@
 <body>
 <header><div class="hd">
   <img src="/icon.png" alt="">
-  <div class="ttl"><span>とれはんっ！ 地図ルート</span><small>回りたいサークルを登録すると、会場の回り方を自動で引きます</small></div>
+  <div class="ttl"><span>とれはんっ！ ルート</span><small>回りたいサークルを登録すると、会場の回り方を自動で引きます</small></div>
   <a class="app" href="/torehan/">アプリを入手</a>
 </div></header>
 
@@ -519,7 +521,7 @@
     <div class="tabs" id="dayTabs" role="tablist"></div>
   </div>
   <div class="ctl"><div class="tabs" id="grpTabs" role="tablist"></div></div>
-  <p class="note">💡 スペース番号を貼り付けて登録 → 先に回りたいサークルに★（お気に入り）を付ける → 「ルートを引く」。地図のマスを押しても登録できます。引いた線は下の「とれはんっ！に送る」でアプリの地図に送れます。</p>
+  <p class="note">💡 回りたいサークルを登録（チップで選ぶ・貼り付け・地図のマスを押す）→ 先に回りたいサークルに★（お気に入り）を付ける → 地図の下の「回る順番を決める」。地図の上に線を引く時は「ルートを引く」、引いた線は「とれはんっ！に送る」でアプリの地図に送れます。</p>
 
   <div class="lay">
     <div class="mapbox" id="mapbox">
@@ -579,7 +581,7 @@
           <select id="startSel" style="width:100%;min-height:48px;font-size:15px;padding:8px;border-radius:10px"></select></div>
         <div class="fld"><label class="ck"><input type="checkbox" id="backChk"><span>最後に出発地点へ戻る</span></label></div>
         <!-- §27（D-5・C-10）回る順の選び方：アプリ RoutePlanModal の greedyCard → planCards と同じ並び・同じ文言（route_greedy_how・route_seg_all・route_seg_star・route_card_greedy・route_card_pick・route_no_star） -->
-        <div class="fld ordf" id="mOrder">
+        <div class="fld ordf" id="mOrder" hidden>
           <div class="sm"><b>欲張りの回り方</b></div>
           <div class="row"><button class="btn2" type="button" data-omode="all" aria-pressed="true">全部まとめて</button><button class="btn2" type="button" data-omode="starFirst" aria-pressed="false">★を先に</button></div>
           <div class="row"><button class="btn2" type="button" data-osel="greedy" aria-pressed="true">欲張り（全部回る）</button><button class="btn2" type="button" data-osel="pick" aria-pressed="false">厳選（★＋通り道から 30 m）</button></div>
@@ -830,43 +832,44 @@
 
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
+<!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <script type="importmap">{
  "imports": {
-  "./guide.js": "./guide.js?v=9fe732c875",
-  "./sheet-venue.js": "./sheet-venue.js?v=9fe732c875",
-  "./tour-engine/data/desks-C108.js": "./tour-engine/data/desks-C108.js?v=9fe732c875",
-  "./tour-engine/data/desks-C109.js": "./tour-engine/data/desks-C109.js?v=9fe732c875",
-  "./tour-engine/data/venue.js": "./tour-engine/data/venue.js?v=9fe732c875",
-  "./tour-engine/data/weights.js": "./tour-engine/data/weights.js?v=9fe732c875",
-  "./tour-engine/engine/atriumOutline.js": "./tour-engine/engine/atriumOutline.js?v=9fe732c875",
-  "./tour-engine/engine/bendRules.js": "./tour-engine/engine/bendRules.js?v=9fe732c875",
-  "./tour-engine/engine/desks.js": "./tour-engine/engine/desks.js?v=9fe732c875",
-  "./tour-engine/engine/eastQueue.js": "./tour-engine/engine/eastQueue.js?v=9fe732c875",
-  "./tour-engine/engine/floorTags.js": "./tour-engine/engine/floorTags.js?v=9fe732c875",
-  "./tour-engine/engine/hallGuide.js": "./tour-engine/engine/hallGuide.js?v=9fe732c875",
-  "./tour-engine/engine/hallProjection.js": "./tour-engine/engine/hallProjection.js?v=9fe732c875",
-  "./tour-engine/engine/network.js": "./tour-engine/engine/network.js?v=9fe732c875",
-  "./tour-engine/engine/plan.js": "./tour-engine/engine/plan.js?v=9fe732c875",
-  "./tour-engine/engine/roadBand.js": "./tour-engine/engine/roadBand.js?v=9fe732c875",
-  "./tour-engine/engine/routeArrows.js": "./tour-engine/engine/routeArrows.js?v=9fe732c875",
-  "./tour-engine/engine/routeCarry.js": "./tour-engine/engine/routeCarry.js?v=9fe732c875",
-  "./tour-engine/engine/router.js": "./tour-engine/engine/router.js?v=9fe732c875",
-  "./tour-engine/engine/tour.js": "./tour-engine/engine/tour.js?v=9fe732c875",
-  "./tour-engine/engine/weights.js": "./tour-engine/engine/weights.js?v=9fe732c875",
-  "./tour-engine/engine/westSouthEarly.js": "./tour-engine/engine/westSouthEarly.js?v=9fe732c875",
-  "./tour-engine/index.js": "./tour-engine/index.js?v=9fe732c875",
-  "./tour-engine/strings.js": "./tour-engine/strings.js?v=9fe732c875",
-  "./tour.js": "./tour.js?v=9fe732c875"
+  "./guide.js": "./guide.js?v=cc559a0832",
+  "./sheet-venue.js": "./sheet-venue.js?v=cc559a0832",
+  "./tour-engine/data/desks-C108.js": "./tour-engine/data/desks-C108.js?v=cc559a0832",
+  "./tour-engine/data/desks-C109.js": "./tour-engine/data/desks-C109.js?v=cc559a0832",
+  "./tour-engine/data/venue.js": "./tour-engine/data/venue.js?v=cc559a0832",
+  "./tour-engine/data/weights.js": "./tour-engine/data/weights.js?v=cc559a0832",
+  "./tour-engine/engine/atriumOutline.js": "./tour-engine/engine/atriumOutline.js?v=cc559a0832",
+  "./tour-engine/engine/bendRules.js": "./tour-engine/engine/bendRules.js?v=cc559a0832",
+  "./tour-engine/engine/desks.js": "./tour-engine/engine/desks.js?v=cc559a0832",
+  "./tour-engine/engine/eastQueue.js": "./tour-engine/engine/eastQueue.js?v=cc559a0832",
+  "./tour-engine/engine/floorTags.js": "./tour-engine/engine/floorTags.js?v=cc559a0832",
+  "./tour-engine/engine/hallGuide.js": "./tour-engine/engine/hallGuide.js?v=cc559a0832",
+  "./tour-engine/engine/hallProjection.js": "./tour-engine/engine/hallProjection.js?v=cc559a0832",
+  "./tour-engine/engine/network.js": "./tour-engine/engine/network.js?v=cc559a0832",
+  "./tour-engine/engine/plan.js": "./tour-engine/engine/plan.js?v=cc559a0832",
+  "./tour-engine/engine/roadBand.js": "./tour-engine/engine/roadBand.js?v=cc559a0832",
+  "./tour-engine/engine/routeArrows.js": "./tour-engine/engine/routeArrows.js?v=cc559a0832",
+  "./tour-engine/engine/routeCarry.js": "./tour-engine/engine/routeCarry.js?v=cc559a0832",
+  "./tour-engine/engine/router.js": "./tour-engine/engine/router.js?v=cc559a0832",
+  "./tour-engine/engine/tour.js": "./tour-engine/engine/tour.js?v=cc559a0832",
+  "./tour-engine/engine/weights.js": "./tour-engine/engine/weights.js?v=cc559a0832",
+  "./tour-engine/engine/westSouthEarly.js": "./tour-engine/engine/westSouthEarly.js?v=cc559a0832",
+  "./tour-engine/index.js": "./tour-engine/index.js?v=cc559a0832",
+  "./tour-engine/strings.js": "./tour-engine/strings.js?v=cc559a0832",
+  "./tour.js": "./tour.js?v=cc559a0832"
  }
 }</script>
-<script src="route-weights.js?v=9fe732c875"></script>
-<script src="route-core.js?v=9fe732c875"></script>
-<script src="order-ui.js?v=9fe732c875"></script>
-<script src="route.js?v=9fe732c875"></script>
-<script src="tour-core.js?v=9fe732c875"></script>
-<script type="module" src="tour.js?v=9fe732c875"></script>
-<script type="module" src="sheet-venue.js?v=9fe732c875"></script>
-<script type="module" src="guide.js?v=9fe732c875"></script>
+<script src="route-weights.js?v=cc559a0832"></script>
+<script src="route-core.js?v=cc559a0832"></script>
+<script src="order-ui.js?v=cc559a0832"></script>
+<script src="route.js?v=cc559a0832"></script>
+<script src="tour-core.js?v=cc559a0832"></script>
+<script type="module" src="tour.js?v=cc559a0832"></script>
+<script type="module" src="sheet-venue.js?v=cc559a0832"></script>
+<script type="module" src="guide.js?v=cc559a0832"></script>
 <script defer src="/analytics.js"></script>
 </body>
 </html>
