@@ -565,6 +565,12 @@
     <div class="side">
       <!-- まとめたタブ（12-09・s27_26）：PC（901px 以上）では、回る順と結果をこの右の列の上へ寄せる（tour.js が移す。狭い画面では地図の下のまま） -->
       <div class="tsc" id="tSideSlot"></div>
+      <!-- §30-A（テイトさん 12-09「道案内開始をサークル登録の上に持ってくる」）：出発地点は「サークルを登録」の上。
+           「最後に出発地点へ戻る」は地図のすぐ下の 1 行のまま（s27_28 で決めた置き場所・route.js が #mBackSlot へ移す） -->
+      <div class="card" id="startCard">
+        <div class="fld capf"><label class="cap" for="startSel">出発地点</label>
+          <select id="startSel" style="width:100%;min-height:48px;font-size:15px;padding:8px;border-radius:10px"></select></div>
+      </div>
       <div class="card">
         <h3>サークルを登録</h3>
         <div id="chipAdd">
@@ -598,8 +604,6 @@
 
       <div class="card">
         <h3>ルート</h3>
-        <div class="fld capf"><label class="cap" for="startSel">出発地点</label>
-          <select id="startSel" style="width:100%;min-height:48px;font-size:15px;padding:8px;border-radius:10px"></select></div>
         <div class="fld"><label class="ck"><input type="checkbox" id="backChk"><span>最後に出発地点へ戻る</span></label></div>
         <!-- §27（D-5・C-10）回る順の選び方：アプリ RoutePlanModal の greedyCard → planCards と同じ並び・同じ文言（route_greedy_how・route_seg_all・route_seg_star・route_card_greedy・route_card_pick・route_no_star） -->
         <div class="fld ordf" id="mOrder" hidden>
@@ -851,6 +855,7 @@
 <!-- 紙（印刷する時だけ中身を作る。画面には出さない） -->
 <div id="sheet" aria-hidden="true"></div>
 
+<!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
