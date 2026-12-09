@@ -1819,7 +1819,8 @@
   var PAPER_DOT_LEGEND = '丸＝登録したサークル（オレンジは★）';
   function buildVenuePage(M, pdf) {
     var s = M.sum, ev = evName(S.ev) + ' ' + S.day + '日目';
-    var p = sheetFrame('会場内ルート（参考）', ev + '（会場全体）　｜　とれはんっ！ Web 版で作成', pdf);
+    /* 2026-12-09（§25）：ルートを引いていない紙は、見出しと赤い枠の言い方を「サークル一覧の紙」にする（赤い枠は守りの文なので残す） */
+    var p = sheetFrame(s.route ? '会場内ルート（参考）' : '会場内のサークル一覧', ev + '（会場全体）　｜　とれはんっ！ Web 版で作成', pdf);
     if (s.route) {
       var tot = el('div', 'tot');
       tot.appendChild(el('b', '', '約 ' + s.meters + ' m'));
@@ -1827,7 +1828,7 @@
       p.hd.appendChild(tot);
     }
     var wn = el('div', 'wn');
-    wn.appendChild(el('b', '', 'このルートはあくまで参考です。当日の混雑・通行止め・スタッフの誘導によって変わります。'));
+    wn.appendChild(el('b', '', (s.route ? 'このルート' : 'この紙') + 'はあくまで参考です。当日の混雑・通行止め・スタッフの誘導によって変わります。'));
     wn.appendChild(el('small', '', '会場では必ずスタッフ・掲示の案内に従ってください。'));
     p.node.insertBefore(wn, p.bd);
     p.bd.className = 'bd vn';

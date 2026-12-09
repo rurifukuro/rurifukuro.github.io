@@ -51,6 +51,9 @@
  *      ルートを引いた紙では「赤い線＝ルート」が無い・丸の説明がある。自己試験＝ルート無しの塊の紙へ線の説明を足した紙で赤。
  *      §25：ルート無しの紙に「ルート図・距離と時間・距離は」がある／会場全体の紙の「2 枚目から」が「地図とサークル一覧」でない
  *      （ルートを引いた紙は「ルート図とサークル一覧」と距離の文がある）。自己試験＝ルート無しの会場全体の紙へ距離の文を足した紙で赤。
+ *      ルート無しの紙に「会場内ルート・このルートは」がある／会場全体の紙の見出しが「会場内のサークル一覧」でない／赤い枠が
+ *      「この紙はあくまで参考です…」と「会場では必ずスタッフ…」でない（ルートを引いた紙は「会場内ルート（参考）」「このルートは…」のまま。
+ *      赤い枠はどちらの紙でも無ければ赤）。自己試験＝見出しを戻した紙・赤い枠を消した紙で赤。
  *   ⑪（2026-12-09・§19-6-2）1 枚目（アプリの計算の回）の丸が、か所＞SheetVenue.VENUE_SMALL_OVER なら小さい丸＋注記（.vpin）、
  *      それ以下なら今までの丸＋注記無し、になっていない（ルート無しの紙は番号が無いので、小さい丸でも注記を出さない・§24）。自己試験＝注記を消した紙で赤。
  *   ⑫（2026-12-09・§19-6-4）画面の地図に描いた番号の丸（canvas.__pins）が重なったまま／もとから重ならない丸が動いた。
@@ -203,8 +206,11 @@ try {
       var o = { kind: kind, h1: sh.querySelector('h1').textContent, pz: (sh.querySelector('.ft .pz') || {}).textContent || '', src: (sh.querySelector('.ft .src') || {}).textContent || '',
         shOver: r1((sh.scrollHeight - sh.clientHeight) * PX), pastCol: -99, pastLine: -99, pastBd: -99, rows: 0, first: null };
       var tx = sh.textContent; /* ⑬：紙に書いてある線・矢印・番号の説明 */
-      o.lg = { route: /赤い線|白い矢印|番号＝|番号は|黄色の札|ルート図|距離と時間|距離は/.test(tx), red: tx.indexOf('赤い線＝ルート') >= 0, dot: tx.indexOf('丸＝登録したサークル') >= 0,
-        guide: tx.indexOf('ごとのルート図とサークル一覧') >= 0 ? 'route' : tx.indexOf('ごとの地図とサークル一覧') >= 0 ? 'map' : '', dist: /距離と時間は目安です|距離は地図上の線の長さです/.test(tx) };
+      o.lg = { route: /赤い線|白い矢印|番号＝|番号は|黄色の札|ルート図|距離と時間|距離は|会場内ルート|このルートは/.test(tx), red: tx.indexOf('赤い線＝ルート') >= 0, dot: tx.indexOf('丸＝登録したサークル') >= 0,
+        guide: tx.indexOf('ごとのルート図とサークル一覧') >= 0 ? 'route' : tx.indexOf('ごとの地図とサークル一覧') >= 0 ? 'map' : '', dist: /距離と時間は目安です|距離は地図上の線の長さです/.test(tx),
+        head: o.h1 === '会場内ルート（参考）' ? 'route' : o.h1 === '会場内のサークル一覧' ? 'map' : '',
+        warn: tx.indexOf('このルートはあくまで参考です。当日の混雑・通行止め・スタッフの誘導によって変わります。') >= 0 ? 'route' : tx.indexOf('この紙はあくまで参考です。当日の混雑・通行止め・スタッフの誘導によって変わります。') >= 0 ? 'map' : '',
+        staff: tx.indexOf('会場では必ずスタッフ・掲示の案内に従ってください。') >= 0 };
       if (kind === 'list' || kind === 'block') {
         var wc = -Infinity, wl = -Infinity;
         sh.querySelectorAll('.lc').forEach(function (lc) {
@@ -334,11 +340,18 @@ try {
       /* §25：会場全体の紙の「2 枚目から」と距離の文 */
       if (p.kind === 'all' && p.lg.guide !== (routed ? 'route' : 'map')) bad.push(`${at} 「2 枚目から」の文が違う`);
       if (p.kind === 'all' && routed && !p.lg.dist) bad.push(`${at} ルートを引いた紙に距離の文が無い`);
+      /* §25：会場全体の紙の見出しと赤い枠 */
+      if (p.kind === 'all' && p.lg.head !== (routed ? 'route' : 'map')) bad.push(`${at} 見出しが違う（${p.h1}）`);
+      if (p.kind === 'all' && (p.lg.warn !== (routed ? 'route' : 'map') || !p.lg.staff)) bad.push(`${at} 赤い枠の文が無いか違う`);
     });
     return bad;
   };
   {
-    const G = (kind, route, red, dot, guide = dot ? 'map' : 'route', dist = !dot) => ({ kind, h1: 'X', lg: { route, red, dot, guide, dist } });
+    const G = (kind, route, red, dot, guide = dot ? 'map' : 'route', dist = !dot, head = guide, warn = guide, staff = true) => ({ kind, h1: 'X', lg: { route, red, dot, guide, dist, head, warn, staff } });
+    if (!legBad([G('all', false, false, true, 'map', false, 'route')], false).length || !legBad([G('all', false, false, true, 'map', false, 'map', 'route')], false).length
+      || !legBad([G('all', false, false, true, 'map', false, 'map', '')], false).length || !legBad([G('all', false, false, true, 'map', false, 'map', 'map', false)], false).length
+      || !legBad([G('all', false, true, false, 'route', true, 'map')], true).length || legBad([G('all', false, false, true)], false).length)
+      throw new Error('自己試験で ⑬（見出しと赤い枠）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
     if (!legBad([G('all', false, false, true, 'route')], false).length || !legBad([G('all', false, true, false, 'map')], true).length || !legBad([G('all', false, true, false, 'route', false)], true).length || legBad([G('all', true, true, false)], true).length)
       throw new Error('自己試験で ⑬（会場全体の紙の「2 枚目から」と距離の文）の判定が赤／緑を見分けませんでした＝この検査が壊れています');
     if (!legBad([G('block', true, true, false)], false).length || !legBad([G('block', false, false, false)], false).length || !legBad([G('list', true, false, false)], false).length
@@ -438,6 +451,11 @@ try {
               /* ⑬：会場全体の紙へ距離の文を足して測り直す（ルート無しの紙で赤になる） */
               const vn = host.querySelector('.sh.pdf .bd.vn');
               if (vn) { const ex = document.createElement('p'); ex.textContent = '距離と時間は目安です'; vn.closest('.sh').appendChild(ex); all.selfDist = measAll(host).pages; ex.remove(); }
+              /* ⑬：会場全体の紙の見出しを「会場内ルート（参考）」へ戻して測り直す・赤い枠を消して測り直す */
+              if (vn) {
+                const h = vn.closest('.sh').querySelector('h1'), was = h.textContent; h.textContent = '会場内ルート（参考）'; all.selfHead = measAll(host).pages; h.textContent = was;
+                const wn = vn.closest('.sh').querySelector('.wn'); if (wn) { const at = wn.nextSibling, par = wn.parentNode; wn.remove(); all.selfWarn = measAll(host).pages; par.insertBefore(wn, at); }
+              }
               /* ⑨：全部の紙の出どころの表記を消して測り直す（測った後・保存の絵はもう出来ている） */
               const ses = host.querySelectorAll('.sh .ft .src');
               if (ses.length) { ses.forEach(e => e.remove()); all.selfSrc = measAll(host).pages.map(p => p.src); }
@@ -492,6 +510,8 @@ try {
             if (!routeOn) {
               if (!A.selfLeg || !legBad(A.selfLeg, false).length) throw new Error(`${tag}：自己試験で ⑬ が赤になりませんでした（ルート無しの紙へ線の説明を足した紙）＝この検査の測りが壊れています`);
               if (!A.selfDist || !legBad(A.selfDist, false).length) throw new Error(`${tag}：自己試験で ⑬ が赤になりませんでした（ルート無しの会場全体の紙へ距離の文を足した紙）＝この検査の測りが壊れています`);
+              if (!A.selfHead || !legBad(A.selfHead, false).length) throw new Error(`${tag}：自己試験で ⑬ が赤になりませんでした（ルート無しの紙の見出しを戻した紙）＝この検査の測りが壊れています`);
+              if (!A.selfWarn || !legBad(A.selfWarn, false).length) throw new Error(`${tag}：自己試験で ⑬ が赤になりませんでした（赤い枠を消した紙）＝この検査の測りが壊れています`);
               selfLeg++;
             }
             P.forEach((p, i) => {
