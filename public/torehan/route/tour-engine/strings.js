@@ -1345,6 +1345,14 @@ export const STRINGS = {
   "ko": "{m} m",
   "fr": "{m} m"
  },
+ "route_mini_exit_to": {
+  "ja": "→ {hall}",
+  "en": "→ to {hall}",
+  "zh": "→ 前往{hall}",
+  "zh-Hant": "→ 前往{hall}",
+  "ko": "→ {hall} 방면",
+  "fr": "→ vers {hall}"
+ },
  "route_more": {
   "ja": "… ほか {n} か所",
   "en": "… {n} more",

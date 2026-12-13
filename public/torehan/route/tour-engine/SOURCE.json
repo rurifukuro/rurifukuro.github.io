@@ -29,7 +29,7 @@
     "src/data/routeDesks/C109.json": "611227c8ad3e813ad11e4a7b6be979b3b04306e1",
     "src/data/routeNetwork.bigsight.json": "e8dd7253bd9a49f5d5a24eb52fe36db2562d3ade",
     "src/data/routeWeights.generated.ts": "38b13d0d3453e1ba7ff711c6b78ddc48037bfb3f",
-    "src/i18n/map.json": "2d70b9734e5004882d46aeca043e04b019f87de9",
+    "src/i18n/map.json": "a7d7c96a205509360931c0972d1a8a7ad8e7d8be",
     "src/utils/hallLayout/hallCols.ts": "3418005a151db401dc2c951659899ca24cde7444",
     "src/utils/route/atriumOutline.ts": "0587d856b7d2a43127486b795d32427192f22f53",
     "src/utils/route/bendRules.ts": "669d7a21730543833c0b0a742ffac771c8a0e56a",
@@ -48,7 +48,7 @@
     "src/utils/route/weights.ts": "de2287922d91a9cf53274ee47614db780ed1635c",
     "src/utils/route/westSouthEarly.ts": "a6630d68dbb4cb06093006393570a3ed7d72c718"
   },
-  "app_branch": "9a1c86d",
-  "app_commit": "9a1c86db9c2f48d312e1861d417321f9cce9e50d",
-  "app_commit_date": "2026-12-13T20:40:04+09:00"
+  "app_branch": "try/m-e10n",
+  "app_commit": "c3745508081d09e7e85c688bdc98a09100189d1e",
+  "app_commit_date": "2026-12-13T22:25:26+09:00"
 }
