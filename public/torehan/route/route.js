@@ -1487,22 +1487,77 @@
     return out;
   }
   function startCircles() { return sortCircles(dayCircles().filter(function (c) { return c.gk === S.gk; })); }
-  /** 今使う出発地点。保存が無い・消えたサークルを指している時は、選択欄の先頭と同じ物（表示と計算をずらさない）。 */
-  function effectiveStart(m) {
-    var st = plan.start[curKey()];
-    if (st) {
-      if (st.type === 'pt' && isFinite(st.x) && isFinite(st.y)) return st;
-      if (st.type === 'fac' && m.fac && m.fac[st.i] && entrances(m).some(function (e) { return e.i === st.i; })) return st;
-      if (st.type === 'circle' && startCircles().some(function (c) { return c.id === st.id && circleCi(c) >= 0; })) return st;
-    }
+  /* §37（2026-12-13）：出発の選び方をアプリにそろえる。見出しと並び＝アプリの StartPicker（pick_sec_*）：
+     おまかせで選ぶ → 待機列から選ぶ（注記 route_start_queue_note）→ ホールから選ぶ → 場所を指定して選ぶ → 登録サークルから選ぶ。
+     待機列・ほかの地図のホールの点は start-kinds.js（tour-engine の道の終わりを館の変換で地図へ移した点）。🔴 新しい道は作らない。
+     文言はアプリの map.json の ja（tour-engine/strings.js と同じ）。 */
+  var START_TXT = {
+    secAuto: 'おまかせで選ぶ', secQueue: '待機列から選ぶ', secHall: 'ホールから選ぶ', secPlace: '場所を指定して選ぶ', secReg: '登録サークルから選ぶ',
+    auto: 'おまかせ', queueNote: '待機場所は回によって変わることがあります。違うときは、始点のサークルを選んでください。',
+    eastQueue: '東の待機列から入場', westSouthEarly: '西南のアーリー入場から', westSouthGeneral: '西南の午前・午後入場から'
+  };
+  var START_QUEUES = ['eastQueue', 'westSouthEarly', 'westSouthGeneral'];
+  var SK = { key: '', pts: null };
+  function dayHallList() {
+    var out = [];
+    (S.ev ? S.ev.days : []).forEach(function (d) {
+      if (d.day !== S.day) return;
+      d.groups.forEach(function (g) { g.halls.forEach(function (h) { if (out.indexOf(h) < 0) out.push(h); }); });
+    });
+    return out;
+  }
+  /** 待機列・ホールの点（start-kinds.js が出す）。まだ無い時は null（出たら選択欄と地図を描き直す）。 */
+  function startKinds(m) {
+    if (!S.ev || !m) return null;
+    var k = S.ev.id + '|' + curKey();
+    if (SK.key === k) return SK.pts;
+    if (!window.RouteStartKinds) return null;
+    SK.key = k; SK.pts = null;
+    window.RouteStartKinds.startPoints(S.ev.id, dayHallList(), m).then(function (r) {
+      if (SK.key !== k) return;
+      SK.pts = r;
+      if (curMap() === m) { renderSide(); draw(); }
+    }, function () {});
+    return null;
+  }
+  window.addEventListener('routestartkinds', function () { SK.key = ''; var m = curMap(); if (m && plan) { startKinds(m); } });
+  function kindPt(st, m) {
+    var P = startKinds(m);
+    if (!P) return null;
+    if (st.type === 'queue') return P.queue[st.q] || null;
+    if (st.type === 'hall') return P.hall[st.h] || null;
+    return null;
+  }
+  /** おまかせ＝今までの既定（先頭の出入口・無ければ先頭のサークル）。 */
+  function autoStart(m) {
     var en = entrances(m);
     if (en.length) return { type: 'fac', i: en[0].i };
     var cs = startCircles().filter(function (c) { return circleCi(c) >= 0; });
     if (cs.length) return { type: 'circle', id: cs[0].id };
     return null;
   }
+  /** 今使う出発地点。保存が無い・消えたサークルを指している時は、おまかせ（表示と計算をずらさない）。
+   *  待機列・ホールは点がまだ出ていない間も選んだままにする（点が出るまでの計算はおまかせの点）。 */
+  function effectiveStart(m) {
+    var st = plan.start[curKey()];
+    if (st) {
+      if (st.type === 'pt' && isFinite(st.x) && isFinite(st.y)) return st;
+      if (st.type === 'fac' && m.fac && m.fac[st.i] && entrances(m).some(function (e) { return e.i === st.i; })) return st;
+      if (st.type === 'circle' && startCircles().some(function (c) { return c.id === st.id && circleCi(c) >= 0; })) return st;
+      if (st.type === 'queue' || st.type === 'hall') {
+        var P = startKinds(m);
+        if (!P || kindPt(st, m)) return st;
+      }
+    }
+    return autoStart(m);
+  }
   function startXY(m) {
     var st = effectiveStart(m);
+    if (st && (st.type === 'queue' || st.type === 'hall')) {
+      var kp = kindPt(st, m);
+      if (kp) return { x: kp.x, y: kp.y };
+      st = autoStart(m);
+    }
     if (!st) return { x: m.w / 2, y: m.h - 10 };
     if (st.type === 'pt') return { x: st.x, y: st.y };
     if (st.type === 'fac') { var f = m.fac[st.i]; return { x: (f[0] + f[2]) / 2, y: (f[1] + f[3]) / 2 }; }
@@ -1510,23 +1565,47 @@
     var cell = m.cells[circleCi(c)];
     return { x: cell[0] + cell[2] / 2, y: cell[1] + cell[3] / 2 };
   }
+  // 検査用（読むだけ）：今の地図で使う出発の点（地図の px）
+  window.__routeStartXY = function () { var m = curMap(); return m && plan ? startXY(m) : null; };
   function renderStartSel() {
-    var sel = $('startSel'), m = curMap();
+    var sel = $('startSel'), m = curMap(), note = $('startNote');
     sel.textContent = '';
+    if (note) note.hidden = true;
     if (!m) return;
-    var st = effectiveStart(m);
-    var add = function (v, t) { var o = el('option', '', t); o.value = v; sel.appendChild(o); };
+    var saved = plan.start[curKey()];
+    var st = saved ? effectiveStart(m) : null;
+    if (st && st !== saved) st = null;
+    var P = startKinds(m);
+    var grp = function (label) { var g = document.createElement('optgroup'); g.label = label; sel.appendChild(g); return g; };
+    var add = function (g, v, t) { var o = el('option', '', t); o.value = v; g.appendChild(o); };
+    add(grp(START_TXT.secAuto), 'auto', START_TXT.auto);
+    var qs = START_QUEUES.filter(function (q) { return P && P.queue[q]; });
+    if (!P && st && st.type === 'queue') qs = [st.q];
+    if (qs.length) {
+      var gq = grp(START_TXT.secQueue);
+      qs.forEach(function (q) { add(gq, 'queue:' + q, START_TXT[q]); });
+      if (note) { note.textContent = START_TXT.queueNote; note.hidden = false; }
+    }
+    var hs = dayHallList().filter(function (h) { return P && P.hall[h]; });
+    if (!P && st && st.type === 'hall') hs = [st.h];
+    if (hs.length) {
+      var gh = grp(START_TXT.secHall);
+      hs.forEach(function (h) { add(gh, 'hall:' + h, h); });
+    }
+    var gp = grp(START_TXT.secPlace);
     entrances(m).forEach(function (e, k) {
       var lb = e.f[5] || '';
-      add('fac:' + e.i, /入場|入口/.test(lb) ? lb : '出入口' + (k + 1) + (lb ? '（' + lb + '）' : ''));
+      add(gp, 'fac:' + e.i, /入場|入口/.test(lb) ? lb : '出入口' + (k + 1) + (lb ? '（' + lb + '）' : ''));
     });
-    startCircles().filter(function (c) { return circleCi(c) >= 0; }).forEach(function (c) {
-      add('circle:' + c.id, 'サークル: ' + labelOf(c) + (c.name ? ' ' + c.name : ''));
-    });
-    if (st && st.type === 'pt') add('pt', '地図で選んだ地点');
-    if (!st) add('', '地図の下のはし（仮）');
-    add('tap', '地図をタップして選ぶ…');
-    sel.value = st ? (st.type === 'fac' ? 'fac:' + st.i : st.type === 'circle' ? 'circle:' + st.id : 'pt') : '';
+    if (st && st.type === 'pt') add(gp, 'pt', '地図で選んだ地点');
+    add(gp, 'tap', '地図をタップして選ぶ…');
+    var cs = startCircles().filter(function (c) { return circleCi(c) >= 0; });
+    if (cs.length) {
+      var gr = grp(START_TXT.secReg);
+      cs.forEach(function (c) { add(gr, 'circle:' + c.id, 'サークル: ' + labelOf(c) + (c.name ? ' ' + c.name : '')); });
+    }
+    sel.value = !st ? 'auto' : st.type === 'fac' ? 'fac:' + st.i : st.type === 'circle' ? 'circle:' + st.id
+      : st.type === 'queue' ? 'queue:' + st.q : st.type === 'hall' ? 'hall:' + st.h : 'pt';
   }
   $('startSel').addEventListener('change', function () {
     var v = $('startSel').value;
@@ -1538,8 +1617,11 @@
       return;
     }
     var p = v.split(':');
-    if (p[0] === 'fac') plan.start[curKey()] = { type: 'fac', i: +p[1] };
+    if (p[0] === 'auto') delete plan.start[curKey()];
+    else if (p[0] === 'fac') plan.start[curKey()] = { type: 'fac', i: +p[1] };
     else if (p[0] === 'circle') plan.start[curKey()] = { type: 'circle', id: p.slice(1).join(':') };
+    else if (p[0] === 'queue') plan.start[curKey()] = { type: 'queue', q: p[1] };
+    else if (p[0] === 'hall') plan.start[curKey()] = { type: 'hall', h: p.slice(1).join(':') };
     save(); renderSide(); draw();
   });
   function setStartPoint(mp) {

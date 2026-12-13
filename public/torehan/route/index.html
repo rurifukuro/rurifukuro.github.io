@@ -602,7 +602,8 @@
            「最後に出発地点へ戻る」は地図のすぐ下の 1 行のまま（s27_28 で決めた置き場所・route.js が #mBackSlot へ移す） -->
       <div class="card" id="startCard">
         <div class="fld capf"><label class="cap" for="startSel">出発地点</label>
-          <select id="startSel" style="width:100%;min-height:48px;font-size:15px;padding:8px;border-radius:10px"></select></div>
+          <select id="startSel" style="width:100%;min-height:48px;font-size:15px;padding:8px;border-radius:10px"></select>
+          <p class="note" id="startNote" hidden></p></div>
       </div>
       <div class="card">
         <h3>サークルを登録</h3>
@@ -890,41 +891,43 @@
 <!-- 版の印（scripts/check-route-cachebust.mjs --fix が書く。手で直さない）：古い JS がブラウザに残っても混ざらないように -->
 <script type="importmap">{
  "imports": {
-  "./guide.js": "./guide.js?v=6998af51fb",
-  "./sheet-venue.js": "./sheet-venue.js?v=6998af51fb",
-  "./tour-engine/data/desks-C108.js": "./tour-engine/data/desks-C108.js?v=6998af51fb",
-  "./tour-engine/data/desks-C109.js": "./tour-engine/data/desks-C109.js?v=6998af51fb",
-  "./tour-engine/data/venue.js": "./tour-engine/data/venue.js?v=6998af51fb",
-  "./tour-engine/data/weights.js": "./tour-engine/data/weights.js?v=6998af51fb",
-  "./tour-engine/engine/atriumOutline.js": "./tour-engine/engine/atriumOutline.js?v=6998af51fb",
-  "./tour-engine/engine/bendRules.js": "./tour-engine/engine/bendRules.js?v=6998af51fb",
-  "./tour-engine/engine/desks.js": "./tour-engine/engine/desks.js?v=6998af51fb",
-  "./tour-engine/engine/eastQueue.js": "./tour-engine/engine/eastQueue.js?v=6998af51fb",
-  "./tour-engine/engine/floorTags.js": "./tour-engine/engine/floorTags.js?v=6998af51fb",
-  "./tour-engine/engine/hallGuide.js": "./tour-engine/engine/hallGuide.js?v=6998af51fb",
-  "./tour-engine/engine/hallProjection.js": "./tour-engine/engine/hallProjection.js?v=6998af51fb",
-  "./tour-engine/engine/network.js": "./tour-engine/engine/network.js?v=6998af51fb",
-  "./tour-engine/engine/plan.js": "./tour-engine/engine/plan.js?v=6998af51fb",
-  "./tour-engine/engine/roadBand.js": "./tour-engine/engine/roadBand.js?v=6998af51fb",
-  "./tour-engine/engine/routeArrows.js": "./tour-engine/engine/routeArrows.js?v=6998af51fb",
-  "./tour-engine/engine/routeCarry.js": "./tour-engine/engine/routeCarry.js?v=6998af51fb",
-  "./tour-engine/engine/router.js": "./tour-engine/engine/router.js?v=6998af51fb",
-  "./tour-engine/engine/tour.js": "./tour-engine/engine/tour.js?v=6998af51fb",
-  "./tour-engine/engine/weights.js": "./tour-engine/engine/weights.js?v=6998af51fb",
-  "./tour-engine/engine/westSouthEarly.js": "./tour-engine/engine/westSouthEarly.js?v=6998af51fb",
-  "./tour-engine/index.js": "./tour-engine/index.js?v=6998af51fb",
-  "./tour-engine/strings.js": "./tour-engine/strings.js?v=6998af51fb",
-  "./tour.js": "./tour.js?v=6998af51fb"
+  "./guide.js": "./guide.js?v=3a9ff193e7",
+  "./sheet-venue.js": "./sheet-venue.js?v=3a9ff193e7",
+  "./start-kinds.js": "./start-kinds.js?v=3a9ff193e7",
+  "./tour-engine/data/desks-C108.js": "./tour-engine/data/desks-C108.js?v=3a9ff193e7",
+  "./tour-engine/data/desks-C109.js": "./tour-engine/data/desks-C109.js?v=3a9ff193e7",
+  "./tour-engine/data/venue.js": "./tour-engine/data/venue.js?v=3a9ff193e7",
+  "./tour-engine/data/weights.js": "./tour-engine/data/weights.js?v=3a9ff193e7",
+  "./tour-engine/engine/atriumOutline.js": "./tour-engine/engine/atriumOutline.js?v=3a9ff193e7",
+  "./tour-engine/engine/bendRules.js": "./tour-engine/engine/bendRules.js?v=3a9ff193e7",
+  "./tour-engine/engine/desks.js": "./tour-engine/engine/desks.js?v=3a9ff193e7",
+  "./tour-engine/engine/eastQueue.js": "./tour-engine/engine/eastQueue.js?v=3a9ff193e7",
+  "./tour-engine/engine/floorTags.js": "./tour-engine/engine/floorTags.js?v=3a9ff193e7",
+  "./tour-engine/engine/hallGuide.js": "./tour-engine/engine/hallGuide.js?v=3a9ff193e7",
+  "./tour-engine/engine/hallProjection.js": "./tour-engine/engine/hallProjection.js?v=3a9ff193e7",
+  "./tour-engine/engine/network.js": "./tour-engine/engine/network.js?v=3a9ff193e7",
+  "./tour-engine/engine/plan.js": "./tour-engine/engine/plan.js?v=3a9ff193e7",
+  "./tour-engine/engine/roadBand.js": "./tour-engine/engine/roadBand.js?v=3a9ff193e7",
+  "./tour-engine/engine/routeArrows.js": "./tour-engine/engine/routeArrows.js?v=3a9ff193e7",
+  "./tour-engine/engine/routeCarry.js": "./tour-engine/engine/routeCarry.js?v=3a9ff193e7",
+  "./tour-engine/engine/router.js": "./tour-engine/engine/router.js?v=3a9ff193e7",
+  "./tour-engine/engine/tour.js": "./tour-engine/engine/tour.js?v=3a9ff193e7",
+  "./tour-engine/engine/weights.js": "./tour-engine/engine/weights.js?v=3a9ff193e7",
+  "./tour-engine/engine/westSouthEarly.js": "./tour-engine/engine/westSouthEarly.js?v=3a9ff193e7",
+  "./tour-engine/index.js": "./tour-engine/index.js?v=3a9ff193e7",
+  "./tour-engine/strings.js": "./tour-engine/strings.js?v=3a9ff193e7",
+  "./tour.js": "./tour.js?v=3a9ff193e7"
  }
 }</script>
-<script src="route-weights.js?v=6998af51fb"></script>
-<script src="route-core.js?v=6998af51fb"></script>
-<script src="order-ui.js?v=6998af51fb"></script>
-<script src="route.js?v=6998af51fb"></script>
-<script src="tour-core.js?v=6998af51fb"></script>
-<script type="module" src="tour.js?v=6998af51fb"></script>
-<script type="module" src="sheet-venue.js?v=6998af51fb"></script>
-<script type="module" src="guide.js?v=6998af51fb"></script>
+<script src="route-weights.js?v=3a9ff193e7"></script>
+<script src="route-core.js?v=3a9ff193e7"></script>
+<script src="order-ui.js?v=3a9ff193e7"></script>
+<script src="route.js?v=3a9ff193e7"></script>
+<script src="tour-core.js?v=3a9ff193e7"></script>
+<script type="module" src="tour.js?v=3a9ff193e7"></script>
+<script type="module" src="sheet-venue.js?v=3a9ff193e7"></script>
+<script type="module" src="guide.js?v=3a9ff193e7"></script>
+<script type="module" src="start-kinds.js?v=3a9ff193e7"></script>
 <script defer src="/analytics.js"></script>
 </body>
 </html>
