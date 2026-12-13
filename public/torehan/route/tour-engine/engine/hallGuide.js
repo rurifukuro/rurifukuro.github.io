@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/hallGuide.ts sha1=62067ea17f79a27b3a3b33d0b319f571c7410831
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/hallGuide.ts sha1=8ee0bf1a09c431a7df76fbe6b65b9863579684fe
 /**
  * 要望J（2026-12-02）: ホール間の道案内。出発（ホールの中心・場所・入場の線）→ 行き先のホールの、いちばん近い入口まで。
  *
@@ -71,9 +71,18 @@ export const spaceJa = (t        ) => t.replace(/([A-Za-z0-9])(?=[\u3041-\u309f\
                                                                                          
     
 
-/** 入場の線が使える行き先か（巡回ルート RoutePlanModal と同じ決まり）。 */
+/** 入場の線が使える行き先か（巡回ルート RoutePlanModal と同じ決まり）。ホール間の道案内は guideEntryOk（C-9）。 */
 export function entryApplies(entry            , toHall        )          {
   return entry === 'eastQueue' ? /^東[1-7]$/.test(toHall) : /^(東[1-8]|西[1-4]|南[1-4])$/.test(toHall);
+}
+
+/** C-9（2026-12-09 テイトさん「東の午前午後待機列から西南のホールを選ぶと、出発がリセットされる？」「通れるようにする、と言うかなんでこの挙動にしたの？」）:
+ *  ホール間の道案内（HallGuideView）では、東の待機列から 東1〜8・西・南 のどこへも案内する（出発を消さない・候補から外さない）。
+ *  ウェブ版 guide.js の entryOk（wip/torehan-route-web 275d66a）と同じ決まり。道は今の通路網だけ（hallGuide／deskGuide が返す物＝新しい道は作らない）。
+ *  西南の 2 つの入場は entryApplies のまま。巡回ルートの東の待機列（RoutePlanModal・東1〜7）は別の話＝変えない。 */
+const GUIDE_EAST_QUEUE_TO = /^(東[1-8]|西[1-4]|南[1-4])$/;
+export function guideEntryOk(entry            , toHall        )          {
+  return entry === 'eastQueue' ? GUIDE_EAST_QUEUE_TO.test(toHall) : entryApplies(entry, toHall);
 }
 
 /** 文の約 m＝10 m 単位（10 m より短くても「約 10 m」）。 */

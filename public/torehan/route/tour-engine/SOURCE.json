@@ -36,7 +36,7 @@
     "src/utils/route/desks.ts": "3a5b5b4a6abe8813de88bab299bc0da106c6f542",
     "src/utils/route/eastQueue.ts": "dccdc153240b5508b95b18a9e0074672f4c17f1b",
     "src/utils/route/floorTags.ts": "120aab8ec886083cd344e0c9dbbe4dccbd4d3be5",
-    "src/utils/route/hallGuide.ts": "62067ea17f79a27b3a3b33d0b319f571c7410831",
+    "src/utils/route/hallGuide.ts": "8ee0bf1a09c431a7df76fbe6b65b9863579684fe",
     "src/utils/route/hallProjection.ts": "72c1e260310b3f12e1f0bdfe9b87a95ae2e9448a",
     "src/utils/route/network.ts": "ef2e7a33f2e74ad6af2fa8be6d7715068aef9a71",
     "src/utils/route/plan.ts": "f1f0d2db0ae643f144a586a80fbfe98943d29379",
@@ -48,7 +48,7 @@
     "src/utils/route/weights.ts": "de2287922d91a9cf53274ee47614db780ed1635c",
     "src/utils/route/westSouthEarly.ts": "a6630d68dbb4cb06093006393570a3ed7d72c718"
   },
-  "app_branch": "try/m-e10n",
-  "app_commit": "fce7da43798637984ab33eb6584f50df720065b5",
-  "app_commit_date": "2026-12-08T15:19:35+09:00"
+  "app_branch": "9a1c86d",
+  "app_commit": "9a1c86db9c2f48d312e1861d417321f9cce9e50d",
+  "app_commit_date": "2026-12-13T20:40:04+09:00"
 }
