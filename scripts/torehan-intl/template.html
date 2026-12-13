@@ -18,7 +18,7 @@
 <meta property="og:locale" content="{{og_locale}}">
 <meta name="twitter:card" content="summary">
 
-<!-- Google広告のコンバージョン計測（値は日本語版 /torehan/ と同じ＝ストアボタンのクリックを数える） -->
+<!-- Google広告のコンバージョン計測（値は日本語版 /torehan/ と同じ＝稼働中。送るのは App Store ボタンのクリックだけ・Google Play ボタンは送らない） -->
 <script>
   window.GADS_TAG_ID           = "AW-18258676158";
   window.GADS_CONVERSION_LABEL = "7h44CNnR_9YcEL6TtYJE";
@@ -293,7 +293,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2026-11-16T00:00:00+09:00" hidden>{{soon}}</p>
+  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>{{soon}}</p>
   <script>
     (function () {
       var el = document.getElementById("soon");
@@ -318,8 +318,9 @@
 
   <!-- 対応イベントの集合は日本語版と同じ（専用の会場マップが実装済み かつ 掲載許可のある種別）。
        🔴 増減は日本語版と同じ Rev で strings.json の events_list を直す＝`npm run check:event-faces`（とれはんっ！側）が
-          public/torehan/** を全部数えるので、食い違えば赤で止まる。 -->
-  <div class="events">{{events_label}}<b>{{events_list}}</b></div>
+          public/torehan/** を全部数えるので、食い違えば赤で止まる。
+       2026-12-07: コミティアを足して 8 種（日本語版と同じ Rev）。下の events_disclaimer はアプリの settings_disclaimer のその言語の文。 -->
+  <div class="events">{{events_label}}<b>{{events_list}}</b><br>{{events_disclaimer}}</div>
 
   <section>
     <h2 class="sec">{{sec1_h2}}</h2>
@@ -460,6 +461,7 @@
 {{langnav}}
     </nav>
     <p>{{footer_x}}</p>
+    <p><a href="/torehan/privacy/">{{footer_privacy}}</a></p>
     <p>© Torehan! ｜ {{footer_contact}} <a href="mailto:rurifukuro@gmail.com">rurifukuro@gmail.com</a></p>
     <a class="backlink" href="/">{{backlink}}</a>
   </footer>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>きゃすりん｜コンカフェ専用の予約・店舗管理システム【LP案 v3・非公開】</title>
-<meta name="description" content="コンカフェ専用の予約・店舗管理システム「きゃすりん」。予約台帳・レジ・シフト表・給与・勤怠・経費を、必要な機能だけ選んで月¥12,800から。全機能30日間無料・無料期間後の自動課金なし。">
+<title>きゃすりん｜コンカフェ専用の予約・店舗管理システム</title>
+<meta name="description" content="コンカフェ専用の予約・店舗管理システム「きゃすりん」。予約台帳・レジ・シフト表・給与・勤怠・経費を、必要な機能だけ選んで予約台帳つきで¥12,800から。全機能30日間無料・無料期間後の自動課金なし。">
 <!--
   LP案 v3（2026-09-19・きゃすりん Rev545）＝v2（Rev535）に SPEC §75 の決定10件と 6_最新版_20260919 の撮り直し画面を反映
   土台＝kyasuho/docs/lp_draft.html（08-17版）。画面は 4_デモデータ充実版_20260918 の実スクショ（IG12＝AIに描かせない）。
@@ -33,12 +33,13 @@
   h2 .en{display:block;font-size:.8rem;color:var(--accent);letter-spacing:.2em;margin-bottom:6px;}
   .draft-banner{position:sticky;top:0;z-index:99;background:var(--navy);color:#fff;text-align:center;font-size:.8rem;padding:6px;}
   .todo{background:#fff3cd;color:#5c4300;border:1px dashed #b38600;border-radius:6px;padding:0 6px;font-size:.85rem;}
-  .demo-note{font-size:.8rem;color:var(--gray);text-align:center;margin-top:10px;}
+  /* ★2026-12-07: 注記の文字は 14px（.875rem）以上にそろえた（LP13）。ラベル類（.en・.mod・.reco・バッジ）は据え置き。 */
+  .demo-note{font-size:.875rem;color:var(--gray);text-align:center;margin-top:10px;}
 
   /* CTA（DS28: 主CTAは1種類だけ・同じ見た目は同じ意味） */
   .cta{display:inline-block;background:var(--accent);color:#fff;font-weight:700;font-size:1.05rem;padding:16px 40px;border-radius:999px;text-decoration:none;box-shadow:0 6px 18px rgba(194,24,91,.3);}
   .cta:hover{background:#a3144c;}
-  .cta-note{display:block;font-size:.85rem;color:var(--gray);margin-top:10px;}
+  .cta-note{display:block;font-size:.875rem;color:var(--gray);margin-top:10px;}
   .sublink{color:var(--navy);font-size:.95rem;text-decoration:underline;}
 
   /* S1 FV */
@@ -63,7 +64,7 @@
   .diff{background:#fff;}
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:26px 0;}
   .tile{background:var(--cream);border:1.5px solid var(--line);border-radius:12px;padding:14px 6px;text-align:center;font-size:.95rem;}
-  .tile .p{display:block;font-size:.8rem;color:var(--gray);}
+  .tile .p{display:block;font-size:.875rem;color:var(--gray);}
   .diff .note{text-align:center;color:var(--gray);}
 
   /* S5 機能（画面つき） */
@@ -84,7 +85,7 @@
   figure a{display:block;}
   figure img{border-radius:8px;border:1px solid var(--line);box-shadow:0 6px 18px rgba(43,35,80,.1);background:#fff;}
   figure.phone img{border-radius:14px;border:4px solid var(--navy);max-height:560px;width:100%;object-fit:cover;object-position:top;}
-  figcaption{font-size:.85rem;color:var(--gray);margin-top:6px;text-align:center;}
+  figcaption{font-size:.875rem;color:var(--gray);margin-top:6px;text-align:center;}
   figcaption b{color:var(--accent);}
 
   /* 多言語 */
@@ -104,7 +105,7 @@
   .cmp td.me{background:#fff4f8;font-weight:700;}
   .cmp .y{color:var(--accent);font-weight:700;}
   .cmp .t,.cmp .n{color:var(--gray);}
-  .cmp-note{font-size:.85rem;color:var(--gray);margin-top:12px;line-height:1.7;}
+  .cmp-note{font-size:.875rem;color:var(--gray);margin-top:12px;line-height:1.7;}
 
   /* S4 料金 */
   table{width:100%;border-collapse:collapse;background:#fff;}
@@ -118,13 +119,13 @@
   .pack{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:22px 12px 16px;text-align:center;position:relative;}
   .pack.best{border-color:var(--accent);box-shadow:0 4px 16px rgba(194,24,91,.15);}
   .pack .reco{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;font-size:.8rem;padding:2px 12px;border-radius:999px;white-space:nowrap;}
-  .pack .mods{display:block;font-size:.85rem;color:var(--gray);}
+  .pack .mods{display:block;font-size:.875rem;color:var(--gray);}
   .pack .yen{font-size:1.4rem;font-weight:800;color:var(--accent);}
-  .pack .yen small{font-size:.8rem;color:var(--gray);font-weight:400;}
-  .pack .off{display:block;font-size:.85rem;color:var(--navy);margin-top:4px;}
+  .pack .yen small{font-size:.875rem;color:var(--gray);font-weight:400;}
+  .pack .off{display:block;font-size:.875rem;color:var(--navy);margin-top:4px;}
   .pack .off s{color:var(--gray);}
   .breakdown{background:#fff4f8;border-radius:12px;padding:16px 20px;margin-top:24px;text-align:center;}
-  .taxnote{font-size:.85rem;color:var(--gray);text-align:center;margin-top:12px;}
+  .taxnote{font-size:.875rem;color:var(--gray);text-align:center;margin-top:12px;}
 
   /* S6 不安 */
   .risk .worry{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px;}
@@ -161,7 +162,7 @@
   .ps .letter{background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:26px 24px;}
   .ps .letter p{margin-bottom:14px;}
   .ps .sign{text-align:right;font-size:.95rem;color:var(--gray);margin-bottom:0;}
-  footer{background:#1e1840;color:#d9d3ee;font-size:.85rem;text-align:center;padding:26px 16px;}
+  footer{background:#1e1840;color:#d9d3ee;font-size:.875rem;text-align:center;padding:26px 16px;}
   footer a{color:#ffc9dc;}
   .fixedbar{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding:10px;text-align:center;z-index:98;box-shadow:0 -4px 14px rgba(43,35,80,.08);}
   .fixedbar .cta{padding:11px 34px;font-size:1rem;}
@@ -194,7 +195,7 @@
       <p class="origin">キャストと、お店と、お客様を<em>リンク</em>する。</p>
       <span class="badge">コンカフェ専用の予約・店舗管理システム</span>
       <h1>キャバクラ用のシステムを、<br><em>コンカフェに合わせて我慢</em>していませんか？</h1>
-      <p class="sub"><b>予約台帳・レジ・シフト表・給与・勤怠・経費を、ひとつに。</b><br>必要な機能だけ選んで月¥12,800から。全機能30日間無料・無料期間が終わっても自動で課金されません。</p>
+      <p class="sub"><b>予約台帳・レジ・シフト表・給与・勤怠・経費を、ひとつに。</b><br>必要な機能だけ選んで予約台帳つきで¥12,800から。全機能30日間無料・無料期間が終わっても自動で課金されません。</p>
       <a class="cta" href="#cta">30日間無料ではじめる</a>
       <span class="cta-note">クレジットカードの登録は不要です</span>
     </div>
@@ -393,7 +394,7 @@
   <div class="wrap narrow">
     <h2><span class="en">COMPARISON</span>よくある店舗システムと、どう違う？</h2>
     <p style="text-align:center;margin-bottom:20px;">予約・レジ・給与・集客——どれか1つに強いサービスはあります。<br>
-    ただ、コンカフェ向けに<b>予約から会計・給与・分析までを1つで扱うもの</b>は、当社が調べた範囲では見当たりませんでした<span style="font-size:.85rem;color:var(--gray);">（2026年7月 当社調べ）</span>。</p>
+    ただ、コンカフェ向けに<b>予約から会計・給与・分析までを1つで扱うもの</b>は、開発者が調べた範囲では見当たりませんでした<span style="font-size:.875rem;color:var(--gray);">（2026年7月 開発者調べ）</span>。</p>
     <div class="cmp-scroll">
     <table>
       <thead>
@@ -409,12 +410,12 @@
         <tr><td>経費・レシートOCR</td><td class="me"><span class="y">●</span></td><td class="n">−</td><td class="n">−</td><td class="n">−</td><td class="n">−</td></tr>
         <tr><td>必要な機能だけ選んで支払う</td><td class="me"><span class="y">●</span> 8モジュール</td><td class="n">−</td><td class="n">−</td><td class="t">▲3プラン</td><td class="t">▲2プラン</td></tr>
         <tr><td>料金をWebで全公開</td><td class="me"><span class="y">●</span></td><td class="n">要問い合わせ</td><td>●</td><td>●</td><td>●</td></tr>
-        <tr><td>月額の目安（税別）</td><td class="me">¥12,800〜<br>¥39,800</td><td>非公開</td><td>約¥30,000<br><span style="font-size:.8rem;">（税込表示）</span></td><td>¥9,800〜<br>¥29,800</td><td>¥0〜<br>¥4,800</td></tr>
+        <tr><td>月額の目安（税別）</td><td class="me">¥12,800〜<br>¥39,800</td><td>非公開</td><td>約¥30,000<br><span style="font-size:.875rem;">（税込表示）</span></td><td>¥9,800〜<br>¥29,800</td><td>¥0〜<br>¥4,800</td></tr>
         <tr><td>初期費用</td><td class="me">¥0</td><td class="n">公表なし</td><td>¥0</td><td class="n">公表なし</td><td>¥0</td></tr>
       </tbody>
     </table>
     </div>
-    <p class="cmp-note">※2026年7月時点の各社公開情報をもとにした当社調べです。特定を避けるため他社名は伏せています。▲＝近い機能あり／−＝公開情報では確認できず。料金・機能の最新かつ正確な内容は、各サービスに直接ご確認ください。</p>
+    <p class="cmp-note">※2026年7月時点の各社公開情報をもとにした開発者調べです。特定を避けるため他社名は伏せています。▲＝近い機能あり／−＝公開情報では確認できず。料金・機能の最新かつ正確な内容は、各サービスに直接ご確認ください。</p>
     <p style="text-align:center;font-weight:700;margin-top:18px;">安さで選ぶならC社、集客だけならD社もいい選択です。<br>
     <span style="color:var(--accent);">「コンカフェの営業をまるごと1つで」なら、きゃすりんです。</span></p>
   </div>
@@ -426,7 +427,7 @@
     <h2><span class="en">PRICE</span>料金表（月額・税別）</h2>
     <table>
       <tr><th>モジュール</th><th>できること</th><th style="text-align:right;">月額</th></tr>
-      <tr><td><b>base</b>（基盤）</td><td>予約台帳・受付・キャスト管理・お客様Web・通知・Q&amp;A AI</td><td class="price">¥12,800</td></tr>
+      <tr><td><b>base</b>（基盤）</td><td>予約台帳・受付・キャスト管理・お客様Web・通知・使い方AIヘルプ（オーナー向け）</td><td class="price">¥12,800</td></tr>
       <tr><td>register</td><td>オーダー・伝票・会計・席料・日報・印刷・在庫・メニュー別ランキング</td><td class="price">¥9,800</td></tr>
       <tr><td>shift</td><td>シフト表テンプレ40種・AIデザイン月100回・SNS投稿</td><td class="price">¥8,800</td></tr>
       <tr><td>sales</td><td>売上・給与・バック・スライド時給</td><td class="price">¥8,800</td></tr>
@@ -459,7 +460,7 @@
 <section class="risk">
   <div class="wrap narrow">
     <h2><span class="en">Q&amp;A</span>こんな不安、ありませんか？</h2>
-    <div class="worry"><div class="q">「月額が負担にならないか心配…」</div><div class="a">全モジュール30日間無料。baseだけの¥12,800から始められます。ご契約後のモジュール追加・変更はお問い合わせで承ります。</div></div>
+    <div class="worry"><div class="q">「月額が負担にならないか心配…」</div><div class="a">全モジュール30日間無料。予約台帳つきのbaseだけなら¥12,800から始められます。勤怠・経費だけなら¥5,800から（Web版でのお申し込み）です。ご契約後のモジュール追加・変更はお問い合わせで承ります。</div></div>
     <div class="worry"><div class="q">「今の台帳やExcelから移行するのが大変そう…」</div><div class="a">今の運用と並行して使いはじめられます。移行を急かすことはありません。</div></div>
     <!-- F3: 最低利用期間は決済方法で異なる（termsOfUse.ts:36 銀行振込は半年/年の前払い・:50 日割り返金なし）。
          Rev424 の方針（Billing Portal 実装までは「いつでも解約」と書かない）も維持。 -->
@@ -470,6 +471,7 @@
       <ul>
         <!-- ★Rev605（2026-10-25）: 課金ON（2026-11-01）。公開（push）は 11/01 当日。旧文は .bak_20261025_rev605 -->
         <li>お店の登録から30日間は、全機能を無料でお試しいただけます。お試し期間が終わっても自動で課金されることはなく、ご自身でお申し込みいただいた場合だけ料金が発生します。</li>
+        <li>※ 無料期間中は、シフト作成AIとレシートの読み取りを各10回までご利用いただけます。</li>
         <li>CSVで出力できるのは売上・給与・勤怠・キャスト成績・日報・経費・在庫・顧客台帳・予約データです（顧客台帳と予約データはパソコンの管理Webから、オーナーのみ）。</li>
         <li>他のサービスや表計算ソフトからの一括取り込みには、現在は対応していません。</li>
         <li>現在は1アカウントにつき1店舗です。</li>
@@ -498,7 +500,6 @@
 <section class="early">
   <div class="wrap narrow">
     <h2><span class="en">EARLY ACCESS</span>先行導入店舗を募集しています</h2>
-    <p>無料期間の延長（通算で最大60日）＋機能リクエストの優先対応つき。</p>
     <p style="margin-top:18px;"><a class="sublink" href="mailto:rurifukuro@gmail.com?subject=%E3%81%8D%E3%82%83%E3%81%99%E3%82%8A%E3%82%93%20%E5%85%88%E8%A1%8C%E5%B0%8E%E5%85%A5%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6">先行導入についてメールで問い合わせる</a></p>
   </div>
 </section>
@@ -521,7 +522,7 @@
 <!-- S9 クロージング -->
 <section class="close" id="cta">
   <div class="wrap narrow">
-    <h2>コンカフェ専用。<br>必要な機能だけ、月¥12,800から。</h2>
+    <h2>コンカフェ専用。<br>必要な機能だけ、予約台帳つきで¥12,800から。</h2>
     <div class="nolose">
       <span class="chip">✓ 全機能 30日間無料</span>
       <span class="chip">✓ 無料期間後の自動課金なし</span>
