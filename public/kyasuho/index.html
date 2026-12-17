@@ -5,12 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>きゃすりん｜コンカフェ専用の予約・店舗管理｜App Store・Google Play で公開中</title>
 <meta name="description" content="コンカフェ専用の予約・店舗管理サービス「きゃすりん」。App Store・Google Play で公開中で、PCのブラウザから使えるWeb版もあります。ご登録から30日間は、全機能を無料でお試しいただけます。">
-<!-- 🔴 このページは「リンクを知っている人だけ」に見せる（2026-08-30 ユーザー指示）。
-     ＝検索結果に出さない。robots.txt の Disallow は**使わない**：
-     クロールを禁じると下の noindex 自体を読めなくなり、
-     他所からのリンクだけで URL がインデックスされうる（noindex のほうが強い）。
-     OG タグは残す＝DM・メールで送ったときのカード表示は必要なため。 -->
-<meta name="robots" content="noindex,nofollow">
+<!-- 検索に載せる（2026-12-17 ユーザー決定）。2026-08-30〜12-17 は「リンクを知っている人だけ」で noindex,nofollow だった。
+     sitemap は astro.config.mjs の publicPages() が「noindex が無い HTML は全部載せる」ので、ここを外すと自動で載る。 -->
+<link rel="canonical" href="https://rurifukuro.github.io/kyasuho/">
 <meta property="og:title" content="きゃすりん｜コンカフェ専用の予約・店舗管理">
 <meta property="og:description" content="App Store・Google Play で公開中。ご登録から30日間は、全機能を無料でお試しいただけます。">
 <meta property="og:type" content="website">
