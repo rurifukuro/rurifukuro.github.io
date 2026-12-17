@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/roadBand.ts sha1=10770f41d5aefff3803e6c7915fb46b4376ce3d1
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/roadBand.ts sha1=b6fb2093619979cce7680f205652397ebb3d59dd
 /** route/roadBand.ts — 「ホール間の移動ルート」の灰色の帯（Rev1073・モック 2）
  *
  *  設計書（_assistant_images/bigsite_route/施設・Web版・PDF・アプリ取込_設計書_Claude案.md 334 行）の ✅(a)＝太い灰色の帯。
@@ -90,11 +90,12 @@ export function roadBandPolys(venue            , _opts                    )     
 
 
 /** 西1・西2 の四角（アトリウム）。この中の帯は灰色の帯として描かない（Rev1131・要望M A・2026-12-04 テイトさん「隠す」）。
- *  値の出どころ＝master 4983bef の net.layers['c:K-アトリウム'] の 4 辺（x −334〜−251・y −374〜−300＝西1・西2 の館の四角の中）。
+ *  値の出どころ＝2026-12-14 に配置図（C108 の西1・西2）から測り直した。左右＝西側・東側の入口 O46/O47・O50/O51（x −322.5 と −248.5＝館の境目 −285.5 から同じ 37.0 m）、
+ *  上＝上の入口 O48/O49（y −380.9）、下＝降りた所（y −300）。前の値は 4983bef の net.layers['c:K-アトリウム'] の 4 辺（x −334〜−251・y −374〜−300）で、左へ 7.0 m ずれていた。
  *  floorShapes（OSM の形）からは出せない（形が違う）＝ここに定数で置く。
  *  🔴 描く時だけ隠す＝ルートの計算・赤い線・routeNetwork の walk は変えない（新しい道も作らない）。
  *  中かどうかは名前でなく座標で決める＝あとで四角の中へ足した walk も隠れる。検査＝npm run check:route-atrium-hide。 */
-export const ATRIUM_SQUARE = { x0: -334, y0: -374, x1: -251, y1: -300 }         ;
+export const ATRIUM_SQUARE = { x0: -322.5, y0: -380.9, x1: -248.5, y1: -300 }         ;
 /** 四角で切った後、四角の縁からこの距離（m）以内に収まる切れ端は捨てる（四角の中の線が出入口の点へ伸びる短い端）。 */
 export const ATRIUM_STUB_M = 1.5;
 

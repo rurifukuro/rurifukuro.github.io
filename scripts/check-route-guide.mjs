@@ -37,8 +37,10 @@ function check(src) {
   for (const k of keys) if (!STRINGS[k]) bad.push('guide.js の文言 ' + k + ' がアプリの写しに無い（ここで文言を作っている）');
   if (keys.size < 30) bad.push('guide.js の文言のキーが少なすぎる（' + keys.size + '）');
   // 道はアプリの写しの答えだけ
-  for (const s of ['G.guideTo(V.net, V.pk.weights, V.pk.transit, V.start, V.dest, V.ev.id, destLabel)', 'lines: route.polys', 'G.guideEntries(V.net, V.pk.weights, V.ev.id)', 'G.entryApplies(', 'E.defaultWeightsFor(ev.id)', "import { drawVenue } from './sheet-venue.js'"]) if (!g.includes(s)) bad.push('guide.js に「' + s + '」が無い');
+  for (const s of ['G.guideTo(V.net, V.pk.weights, V.pk.transit, V.start, V.dest, V.ev.id, destLabel)', 'lines: route.polys', 'G.guideEntries(V.net, V.pk.weights, V.ev.id)', 'G.guideEntryOk(', 'E.defaultWeightsFor(ev.id)', "import { drawVenue } from './sheet-venue.js'"]) if (!g.includes(s)) bad.push('guide.js に「' + s + '」が無い');
   if (/VENUE\.paths\.push|\.pts\.push|net\.edges|addEdge/.test(g)) bad.push('guide.js が道を足している');
+  // 出発と行き先の組はアプリ 1.0.34 の Guide.guideEntryOk（中で entryApplies・東待機列の行き先）だけ＝自前の表・正規表現を持たない
+  if (/EAST_QUEUE|\^\(東\[1-8\]/.test(g)) bad.push('guide.js が出発と行き先の組を自前で決めている（G.guideEntryOk を使う）');
   // 並び（狭い画面）
   if (!g.includes('root.append(rr, sc, dc, sum);')) bad.push('guide.js の縦の並びがアプリ（リセット→出発→行き先→まとめ）と違う');
   // 44 px

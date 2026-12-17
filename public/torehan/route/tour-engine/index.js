@@ -39,7 +39,7 @@ export const EVENTS = [
       "東2": "ア",
       "東1": "ア"
     },
-    "deskSha1": "e7053fdc42a4dd4a34a19af6b8efc2d4c6a7bfaf"
+    "deskSha1": "27d56290105218dec692bae8d0c21f213cb6af02"
   },
   {
     "id": "C109",
@@ -75,7 +75,7 @@ export const EVENTS = [
       "東2": "ア",
       "東1": "ア"
     },
-    "deskSha1": "4a0842e7e849a62f4be68063280c63b1272847d2"
+    "deskSha1": "bdc99dfa9d250a2fd5d6c8d18d814a3ab6c1c9e1"
   }
 ];
 
@@ -108,4 +108,8 @@ export * as Proj from './engine/hallProjection.js';
 export * as Floor from './engine/floorTags.js';
 export * as Early from './engine/westSouthEarly.js';
 export * as Guide from './engine/hallGuide.js';
+/** §39（アプリ 1.0.34）：西の迂回スイッチ・4F の形（ホール間の道案内）・往復する線のずらし（塊の配置図）。 */
+export * as Detour from './engine/westDetour.js';
+export * as Shapes from './engine/floorShapes.js';
+export * as Retrace from './engine/hallMap/routeRetraceOffset.js';
 export { STRINGS, LANGS } from './strings.js';

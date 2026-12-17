@@ -46,8 +46,16 @@ const REF = process.env.TOREHAN_APP_REF || 'HEAD';
  *  routeCarry（出発の点）・roadBand（灰色の帯・道路）・atriumOutline・hallProjection（会場の線を配置図へ写す）・floorTags（階の札）
  *  ＝アプリのルート案内の会場の地図を Web 版の紙の 1 枚目に同じ形で描くための部品（とれはんっ！10 の 12-07 f4c93bd2）
  */
-const ROOTS = ['plan', 'desks', 'weights', 'routeArrows', 'routeCarry', 'roadBand', 'atriumOutline', 'hallProjection', 'floorTags', 'westSouthEarly', 'hallGuide'];
+const ROOTS = ['plan', 'desks', 'weights', 'routeArrows', 'routeCarry', 'roadBand', 'atriumOutline', 'hallProjection', 'floorTags', 'westSouthEarly', 'hallGuide', 'westDetour', 'floorShapes'];
 // §27 C-11：hallGuide＝アプリの「ホール間の道案内」の計算（HallGuideView が読む物）。Web 版のホール案内のタブはこれだけで道を出す
+// §39（2026-12-17・アプリ 1.0.34 e42f995d へ追い付かせる）：westDetour＝西の迂回スイッチ（HallGuideView の westDetourWeights・usesWestAisleSouth）、
+//   floorShapes＝4F・屋上の行き先の地図の 4F の形（HallGuideView の floorShapeDefs(4)）。どちらもアプリの HallGuideView が読む物。
+/** 計算部品が読んでよいアプリのデータ（src/data/ の JSON）。ここに無い JSON を読む部品が出たら止まる（写し方を決めてから足す）。
+ *  写した先＝data/<名前>.js（export default <JSON>）。部品の import は '../data/<名前>.js' へ書き換える（中身の式は変えない）。 */
+const DATA_JSON = { '../../data/floorShapes.bigsight.json': 'floorShapes.bigsight' };
+/** §39：アプリの配置図の部品（src/components/hallMap/）のうち、線の計算だけの物。入口から './x' の import を辿る（この中の外は型だけ＝外すと消える）。
+ *  routeRetraceOffset＝往復する線を進む向きの右へずらす（Rev1302・HallDetailMap → RouteOverlayLayer）。Web は塊の配置図（drawBlock）で使う。 */
+const HALLMAP_ROOTS = ['routeRetraceOffset'];
 const SRC = {
   venue: 'src/data/routeNetwork.bigsight.json',
   desksDir: 'src/data/routeDesks',
@@ -97,6 +105,11 @@ while (queue.length) {
   let js = strip(readApp(from), from);
   /* 型を外した後に残った import／export … from だけを辿る（import type は型を外すと消える） */
   js = js.replace(/(\bfrom\s+)(['"])([^'"]+)\2/g, (m, f, q, spec) => {
+    if (DATA_JSON[spec]) {
+      const dn = DATA_JSON[spec], dfrom = 'src/data/' + dn + '.json';
+      if (!files[`data/${dn}.js`]) files[`data/${dn}.js`] = (() => { const raw = readApp(dfrom); return banner(dfrom) + 'export default ' + JSON.stringify(JSON.parse(raw)) + ';\n'; })();
+      return `${f}${q}../data/${dn}.js${q}`;
+    }
     const hit = spec.match(/^\.\/([A-Za-z0-9_]+)$/);
     if (!hit) die(`${from} がアプリの src/utils/route/ の外（${spec}）を読んでいます（写し方を決めてから足す）`);
     if (!ENGINE.includes(hit[1]) && !queue.includes(hit[1])) queue.push(hit[1]);
@@ -108,6 +121,29 @@ while (queue.length) {
   files[`engine/${name}.js`] = banner(from) + js;
 }
 ENGINE.sort();
+// §39：配置図の線の計算（src/components/hallMap/）＝engine/hallMap/<名前>.js。部品の一覧には 'hallMap/<名前>' で載せる
+const hallMapDir = new Set(listApp('src/components/hallMap').filter((f) => /^[A-Za-z0-9_]+\.ts$/.test(f)).map((f) => f.slice(0, -3)));
+const HALLMAP = [];
+const hq = [...HALLMAP_ROOTS];
+while (hq.length) {
+  const name = hq.shift();
+  if (HALLMAP.includes(name)) continue;
+  if (!hallMapDir.has(name)) die(`アプリの ${COMMIT.slice(0, 7)} の src/components/hallMap/ に ${name}.ts がありません`);
+  HALLMAP.push(name);
+  const from = `src/components/hallMap/${name}.ts`;
+  let js = strip(readApp(from), from);
+  js = js.replace(/(\bfrom\s+)(['"])([^'"]+)\2/g, (m, f, q, spec) => {
+    const hit = spec.match(/^\.\/([A-Za-z0-9_]+)$/);
+    if (!hit) die(`${from} がアプリの src/components/hallMap/ の外（${spec}）を読んでいます（写し方を決めてから足す）`);
+    if (!HALLMAP.includes(hit[1]) && !hq.includes(hit[1])) hq.push(hit[1]);
+    return `${f}${q}./${hit[1]}.js${q}`;
+  });
+  if (/\bimport\s*\(/m.test(js)) die(`${from} に import() があります（辿れない）`);
+  if (/^\s*import\s+['"]/m.test(js)) die(`${from} に from の無い import があります`);
+  if (/require\(/.test(js)) die(`${from} に require が残りました`);
+  files[`engine/hallMap/${name}.js`] = banner(from) + js;
+}
+for (const n of HALLMAP.sort()) ENGINE.push('hallMap/' + n);
 
 // ── 2) 回（机ファイルがあり、通行止めのファイルもある回だけ＝アプリの availability と同じ） ──
 const weightsTs = readApp(SRC.weights);
@@ -234,6 +270,10 @@ export * as Proj from './engine/hallProjection.js';
 export * as Floor from './engine/floorTags.js';
 export * as Early from './engine/westSouthEarly.js';
 export * as Guide from './engine/hallGuide.js';
+/** §39（アプリ 1.0.34）：西の迂回スイッチ・4F の形（ホール間の道案内）・往復する線のずらし（塊の配置図）。 */
+export * as Detour from './engine/westDetour.js';
+export * as Shapes from './engine/floorShapes.js';
+export * as Retrace from './engine/hallMap/routeRetraceOffset.js';
 export { STRINGS, LANGS } from './strings.js';
 `;
 

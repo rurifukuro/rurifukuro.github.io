@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/floorTags.ts sha1=120aab8ec886083cd344e0c9dbbe4dccbd4d3be5
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/floorTags.ts sha1=7be2a6ff35db5beeeab2b2156e29a3b7a23a0490
 /**
  * floorTags — 会場の小地図（RoutePlanModal）で、ルートの線の階が変わる所に置く札と、通る 2F の通路の名前の札。
  * Rev1072（モック 1・✅ 2026-11-28 ユーザー「この形で OK」）。
@@ -183,6 +183,11 @@ export function placeSkywalkTags(shown                , texts          , unit   
  *  道路の札（S.avoid）で階の札の置き場所が動くと、ブリッジの札の置き場所が無くなる行程があった（西南の入場→東1・幅 320・英語）。
  *  小地図（RoutePlanModal）・道案内（HallGuideView）・scripts/check-route-early-start.mjs／check-route-guide-tags.mjs が同じこの関数を使う。 */
 export function placeRouteTags(floorAts      , shown                , texts          , unit        , S          )                                           {
+  return skyFirstIfRoad(placeRouteTagsJoint(floorAts, shown, texts, unit, S), floorAts, shown, texts, unit, S);
+}
+
+/** 上の 1 回目と置き直し（2026-12-08）。道路の札に掛かる時の置き直し（skyFirstIfRoad）は placeRouteTags が足す。 */
+function placeRouteTagsJoint(floorAts      , shown                , texts          , unit        , S          )                                           {
   const floor = floorAts.length ? placeFloorTags(floorAts, unit, S) : [];
   const sky = placeSkywalkTags(shown, texts, unit, S, floor);
   const m = 3 * unit;
@@ -191,4 +196,23 @@ export function placeRouteTags(floorAts      , shown                , texts     
   const sky2 = placeSkywalkTags(shown, texts, unit, S, floor2);
   const ok = !tagsCollide(sky2, floor2, m) && (tagsCollide(floor, [], m) || !tagsCollide(floor2, [], m));
   return ok ? { floor: floor2, sky: sky2 } : { floor, sky };
+}
+
+/** 札の箱が道路の札（S.avoid）に掛かるか（箱どうしの重なり）。 */
+function hitsRoad(r                                          , S          )          {
+  const av = S.avoid ?? [];
+  return [...r.floor, ...r.sky].some(({ box: b }) => av.some((a) => Math.min(b.x + b.w, a.x + a.w) > Math.max(b.x, a.x) && Math.min(b.y + b.h, a.y + a.h) > Math.max(b.y, a.y)));
+}
+
+/** 2026-12-15（合わせ・Rev1287・12 の依頼「札の置き場所をずらして重ならないようにする」）: 上で置いた札が道路の札に掛かる時だけ、
+ *  置く順を逆にして（北コンコース・ブリッジの札を先に置き、階の札はそれを避けて置く）試し、札どうしがぶつからず道路の札にも掛からない時だけそれを使う。
+ *  道路の札に掛からない時は上の置き場所をそのまま返す（今までと同じ置き場所）。
+ *  正典の机（Rev1283）で 東7・西1 の真ん中の机が動き、「次まで」の図の範囲が変わった 東7→西1（幅 320・フランス語）で、
+ *  階の札を先に置くと「Concourse Nord」の札の行き場が道路の札の上しか残らなかった（scripts/check-route-early-start.mjs ⑫-B）。 */
+function skyFirstIfRoad(r                                          , floorAts      , shown                , texts          , unit        , S          )                                           {
+  if (!r.sky.length || !hitsRoad(r, S)) return r;
+  const sky3 = placeSkywalkTags(shown, texts, unit, S, []);
+  const floor3 = floorAts.length ? placeFloorTags(floorAts, unit, S, { placed: sky3 }) : [];
+  const alt = { floor: floor3, sky: sky3 };
+  return !tagsCollide(sky3, floor3, 3 * unit) && !tagsCollide(sky3, [], 3 * unit) && !hitsRoad(alt, S) ? alt : r;
 }

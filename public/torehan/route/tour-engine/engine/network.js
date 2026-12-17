@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/network.ts sha1=ef2e7a33f2e74ad6af2fa8be6d7715068aef9a71
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/network.ts sha1=1d3cd173f49919ff4ccc9d2bcb92863e0fefef9b
 /** route/network.ts — 巡回ルートの通路網（グラフ）を作る（Rev1012・コミケ回のビッグサイト）
  *
  *  正典＝`_assistant_images/bigsite_route/部品/real_template.html` の build(false)（モック ㉑〜㉖ の赤ルートと同じ計算）。
@@ -77,7 +77,12 @@ export const NO_WEIGHTS               = { closures: [], oneway: [], weights: {} 
 /** L08: 辺の費用（道を選ぶ時の重み）。無ければ長さ。 */
 export const edgeCost = (e      ) => e.c ?? e.w;
                                                                         
-                                                                                       
+                                                                                                    
+/** 線に沿って測る軸（0＝x・1＝y）。縦横の線は線の向き。斜めの線（diag・机のまわりの通路だけ）は長く動く方の軸。 */
+export const alongAxis = (sg                               )        => {
+  const [A, B] = sg.ab;
+  return sg.diag ? (Math.abs(B[0] - A[0]) >= Math.abs(B[1] - A[1]) ? 0 : 1) : A[1] === B[1] ? 0 : 1;
+};
 /** 🔴 Rev1035（不明点 8(a)）: 通れないシャッター 1 枚ぶんの「外の入口」。
  *  シャッターの机（前が館の外）だけが、ここから外の通路へ出入りする＝机の点は行き止まり（つなぎ線 1 本だけ）なので、
  *  シャッターを通って館の中と外を行き来する道にはならない（OK-94 は変わらない＝scripts/check-route-walls.mjs が、机の点が行き止まりの時だけ越えてよいと数える）。 */
@@ -135,13 +140,36 @@ export const LINK_JA                         = {
 const layerKind = (ly        )           => (ly.startsWith('g:') ? 'interior' : 'concourse');
 const layerLab = (ly        ) => (ly.startsWith('g:') ? ly.slice(2) : LINK_JA[ly.slice(2)] ?? ly.slice(2));
 
-                                                                   
+/** 🔴 1214-n14: diag＝斜めの線。手で描いた通路の線（docs/route_aisles/）の斜めの机の並びの前だけに在る（東7）。縦横の線には付けない＝今までと同じ式で扱う。 */
+                                                                                
                                                                                               
 
+/** 斜めの線 a–b と線 c–d の交点。端の許しは DIAG_TOL（正典から作る時に座標を 0.01 m に丸めるので、端が線の上からわずかにずれる）。 */
+const DIAG_TOL = 0.05;
+function diagCross([a, b]          , [c, d]          )            {
+  const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1], den = rx * sy - ry * sx;
+  const lr = Math.hypot(rx, ry), ls = Math.hypot(sx, sy);
+  if (!(lr > 0 && ls > 0) || Math.abs(den) < 1e-6 * lr * ls) return null;
+  const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / den, u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / den;
+  const et = DIAG_TOL / lr, eu = DIAG_TOL / ls;
+  return t < -et || t > 1 + et || u < -eu || u > 1 + eu ? null : [a[0] + t * rx, a[1] + t * ry];
+}
+/** 斜めの線へ水平・垂直だけで下ろした時のいちばん近い点（下ろせない時は端へ L 字）。 */
+function nearestOnDiag([A, B]          , P    )                                  {
+  const dx = B[0] - A[0], dy = B[1] - A[1], tx = (P[0] - A[0]) / dx, ty = (P[1] - A[1]) / dy;
+  const cand       = [A, B];
+  if (ty >= 0 && ty <= 1) cand.unshift([A[0] + ty * dx, P[1]]);
+  if (tx >= 0 && tx <= 1) cand.unshift([P[0], A[1] + tx * dy]);
+  let F = cand[0], c = Infinity;
+  for (const q of cand) { const m = Math.abs(q[0] - P[0]) + Math.abs(q[1] - P[1]); if (m < c - 1e-9) { F = q; c = m; } }
+  return { F, pts: F[0] === P[0] || F[1] === P[1] ? [P, F] : [P, [F[0], P[1]], F], c };
+}
+
 /** 点 P を、線の集まりのいちばん近い線へ「水平・垂直だけ」でつなぐ（線の外なら L 字）。 */
-export function nearestOn                            (segs     , P    )                                                {
+export function nearestOn                                         (segs     , P    )                                                {
   let best                                                = null;
   for (const sg of segs) {
+    if (sg.diag) { const q = nearestOnDiag(sg.ab, P); if (!best || q.c < best.c) best = { sg, ...q }; continue; }
     const [A, B] = sg.ab, hz = A[1] === B[1];
     let F    , pts      ;
     if (hz) {
@@ -216,13 +244,18 @@ export function buildGraph(D                  , W               = NO_WEIGHTS)   
         if (v < hi - 1e-6) stubs.push({ P: at(v), ly: sg.ly });
       }
     }
-    for (const h of AH) for (const a of D.aisles[h]) kept.push({ ly: 'g:' + groupOf[h], ab: [[a[0], a[1]], [a[2], a[3]]], cut: [], aisle: true });
+    for (const h of AH) for (const a of D.aisles[h]) kept.push({ ly: 'g:' + groupOf[h], ab: [[a[0], a[1]], [a[2], a[3]]], cut: [], aisle: true, ...(a[0] !== a[2] && a[1] !== a[3] ? { diag: true          } : {}) });
     segs = kept;
   }
   const within = (v        , a        , b        ) => v >= Math.min(a, b) - 0.01 && v <= Math.max(a, b) + 0.01;
   for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
     const s1 = segs[i], s2 = segs[j];
     if (s1.ly !== s2.ly) continue;
+    if (s1.diag || s2.diag) {
+      const q = diagCross(s1.ab, s2.ab);
+      if (q) { s1.cut.push(q); s2.cut.push(q); }
+      continue;
+    }
     const h1 = s1.ab[0][1] === s1.ab[1][1], h2 = s2.ab[0][1] === s2.ab[1][1];
     if (h1 !== h2) {
       const H = h1 ? s1 : s2, V = h1 ? s2 : s1, x = V.ab[0][0], y = H.ab[0][1];
@@ -362,13 +395,13 @@ export function buildGraph(D                  , W               = NO_WEIGHTS)   
   const pieces                          = {};
   const pe = new Map               ();
   for (const sg of segs) {
-    const [A, B] = sg.ab, hz = A[1] === B[1], c = hz ? 0 : 1;
+    const [A, B] = sg.ab, c = alongAxis(sg);
     const ps = [A, B, ...sg.cut].sort((p, q) => (p[c] - q[c]) * Math.sign(B[c] - A[c]));
     for (let i = 1; i < ps.length; i++) {
       const u = nd(ps[i - 1][0], ps[i - 1][1]), v = nd(ps[i][0], ps[i][1]);
       if (u === v) continue;
       const made = ed(u, v, layerKind(sg.ly), layerLab(sg.ly), 1, [ps[i - 1], ps[i]], sg.ly.startsWith('c:') ? [sg.ly.slice(2)] : []);
-      const pc        = sg.aisle ? { u, v, ab: [ps[i - 1], ps[i]], ly: sg.ly, aisle: true } : { u, v, ab: [ps[i - 1], ps[i]], ly: sg.ly };
+      const pc        = sg.aisle ? { u, v, ab: [ps[i - 1], ps[i]], ly: sg.ly, aisle: true, ...(sg.diag ? { diag: true          } : {}) } : { u, v, ab: [ps[i - 1], ps[i]], ly: sg.ly };
       (pieces[sg.ly] = pieces[sg.ly] || []).push(pc);
       pe.set(pc, made);
     }

@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/router.ts sha1=60d314a732e316cda55cf3746c4b0beefa59dbde
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/router.ts sha1=3a2a782ff7b904108791adc6ada6f7396142ee2a
 /** route/router.ts — 机（サークルの場所）どうしの最短（Rev1012）
  *
  *  正典＝real_template.html の route()。違いは「1 回に 2 つの机」ではなく「回る机を全部 1 つのグラフへ足す」こと
@@ -10,7 +10,7 @@
  *  ■ 1 つの机から「同じまとまりの机ぜんぶ」へは 1 回、「ほかのまとまりの館 H の机ぜんぶ」へは館ごとに 1 回のダイクストラ
  *    （許される館の組 {出発の館, H} が同じなら同じ重み＝1 回で足りる）。
  */
-import {                                                                    dist, edgeCost, hallsFor, nearestOn, plen } from './network.js';
+import {                                                                    alongAxis, dist, edgeCost, hallsFor, nearestOn, plen } from './network.js';
 import { guard, redBands } from './bendRules.js';
 
 export const FOREIGN_W = 1000;
@@ -60,6 +60,17 @@ function frontOn(pcs                         , P    , fx        , fy        , ot
   for (const pc of pcs) {
     if (!pc.aisle) continue;
     const [A, B] = pc.ab;
+    if (pc.diag) {
+      // 1214-n14: 斜めの線＝机の前の向き（face。東7 の斜めの机も縦か横の向き）へまっすぐ進んで当たる所
+      const dx = B[0] - A[0], dy = B[1] - A[1], den = fx * dy - fy * dx;
+      if (Math.abs(den) < 1e-6) continue;
+      const r = ((A[0] - P[0]) * dy - (A[1] - P[1]) * dx) / den, u = ((A[0] - P[0]) * fy - (A[1] - P[1]) * fx) / den, e = 0.01 / Math.hypot(dx, dy);
+      const t = r * Math.hypot(fx, fy);
+      if (u < -e || u > 1 + e || t < -0.01 || t > wall || (best && t >= best.c)) continue;
+      const F     = [A[0] + u * dx, A[1] + u * dy];
+      best = { sg: pc, F, pts: [P, F], c: Math.max(0, t) };
+      continue;
+    }
     if (Math.abs(A[ax] - B[ax]) > 1e-6) continue; // 向きと直交する線だけ（ax 方向の座標が一定）
     if (P[o] < Math.min(A[o], B[o]) - 0.01 || P[o] > Math.max(A[o], B[o]) + 0.01) continue;
     const t = (A[ax] - P[ax]) * s;
@@ -173,7 +184,7 @@ export function addDesks(G       , desks        , transit                       
     const ly = 'g:' + d.g, pcs = G.pieces[ly] ?? [];
     // Rev1033（不明点 18）: 壁の上に描かれた机（東7 の壁沿い A 列は館の四角の 0.4 m 外）は、館の四角の中へ寄せた点からつなぐ
     //   ＝つなぎ線が壁の外を横に走ってから館へ入らない（scripts/check-route-walls.mjs）。
-    //    Rev1034: 同じ館群のほかの館の四角の中に在る机は寄せない（C109 の東2 ス列は東1 の四角の中＝寄せると 4 m 後ろへ戻って机を通る）。
+    //    Rev1034: 同じ館群のほかの館の四角の中に在る机は寄せない（当時の例＝C109 の東2 ス列が東1 の四角の中に在った＝寄せると 4 m 後ろへ戻って机を通る。Rev1278 で「ス」は東1 にしたので、この例は無くなった）。
     const hr = G.data.halls[d.h];
     const inGroup = (G.data.groups.find((g) => g.key === d.g)?.halls ?? []).some((h) => {
       const r = G.data.halls[h];
@@ -206,7 +217,7 @@ export function addDesks(G       , desks        , transit                       
     const s = nn(d.x, d.y, 'desk'), f = nn(b.F[0], b.F[1]);
     const bp       = P[0] === d.x && P[1] === d.y ? b.pts : [[d.x, d.y], ...b.pts];
     e2(s, f, plen(bp), d.g, bp);
-    const pc = b.sg, [A, B] = pc.ab, c = A[1] === B[1] ? 0 : 1;
+    const pc = b.sg, [A, B] = pc.ab, c = alongAxis(pc);
     const t = (b.F[c] - A[c]) * Math.sign(B[c] - A[c] || 1);
     const list = byPiece.get(pc) ?? [];
     list.push({ f, t });
@@ -249,7 +260,7 @@ export function addDesks(G       , desks        , transit                       
     if (!b || b.c >= 0.01) return -1;
     const s = nn(sp.pts[0][0], sp.pts[0][1], 'desk'), f = nn(b.F[0], b.F[1]);
     link(s, f);
-    const pc = b.sg, [A, B] = pc.ab, c = A[1] === B[1] ? 0 : 1;
+    const pc = b.sg, [A, B] = pc.ab, c = alongAxis(pc);
     const list = byPiece.get(pc) ?? [];
     list.push({ f, t: (b.F[c] - A[c]) * Math.sign(B[c] - A[c] || 1) });
     byPiece.set(pc, list);

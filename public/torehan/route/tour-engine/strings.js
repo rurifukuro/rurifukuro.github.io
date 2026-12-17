@@ -25,6 +25,22 @@ export const STRINGS = {
   "ko": "그날 해당될 때만",
   "fr": "Seulement si cela s'applique ce jour-là"
  },
+ "hg_cap_f4": {
+  "ja": "4F・屋上へ行く",
+  "en": "Go to 4F / the rooftop",
+  "zh": "前往 4F、屋顶",
+  "zh-Hant": "前往 4F、屋頂",
+  "ko": "4F·옥상으로 가기",
+  "fr": "Aller au 4F / sur le toit"
+ },
+ "hg_cap_f4_to": {
+  "ja": "エスカレーターで上がった所まで",
+  "en": "To the top of the escalator",
+  "zh": "到乘扶梯上去的地方",
+  "zh-Hant": "到搭手扶梯上去的地方",
+  "ko": "에스컬레이터로 올라간 곳까지",
+  "fr": "Jusqu'en haut de l'escalator"
+ },
  "hg_cap_hall": {
   "ja": "ホールの中心から",
   "en": "From the center of the hall",
@@ -57,6 +73,22 @@ export const STRINGS = {
   "ko": "선택해 주세요",
   "fr": "Veuillez choisir"
  },
+ "hg_det_desc": {
+  "ja": "西の中央通路（西1 と西2 の間）を南向きに通らずに、西2 の右のシャッターから外を回ります",
+  "en": "Instead of going south through the West central passage (between 西1 and 西2), go around outside from the right-side shutter of 西2",
+  "zh": "不向南穿过西侧的中央通道（西1 与 西2 之间），而是从 西2 右侧的卷帘门出去，从室外绕行",
+  "zh-Hant": "不向南穿過西側的中央通道（西1 與 西2 之間），而是從 西2 右側的捲門出去，從室外繞行",
+  "ko": "서쪽 중앙 통로(西1·西2 사이)를 남쪽으로 지나지 않고, 西2 오른쪽 셔터로 나가 밖으로 돌아갑니다",
+  "fr": "Au lieu de traverser vers le sud l'allée centrale Ouest (entre 西1 et 西2), sortir par le rideau de droite de 西2 et faire le tour par l'extérieur"
+ },
+ "hg_det_title": {
+  "ja": "迂回の道にする",
+  "en": "Use the detour",
+  "zh": "改走绕行路线",
+  "zh-Hant": "改走繞行路線",
+  "ko": "우회 길로 하기",
+  "fr": "Prendre le détour"
+ },
  "hg_dir_e": {
   "ja": "東",
   "en": "east",
@@ -81,6 +113,14 @@ export const STRINGS = {
   "ko": "{h}의 아트리움 쪽 입구",
   "fr": "l'entrée côté Atrium de {h}"
  },
+ "hg_door_atr_s": {
+  "ja": "アトリウム側の入口",
+  "en": "the Atrium-side entrance",
+  "zh": "靠中庭一侧的入口",
+  "zh-Hant": "靠中庭一側的入口",
+  "ko": "아트리움 쪽 입구",
+  "fr": "l'entrée côté Atrium"
+ },
  "hg_door_corridor": {
   "ja": "{a} と{b} の間の中央通路",
   "en": "the central passage between {a} and {b}",
@@ -97,6 +137,14 @@ export const STRINGS = {
   "ko": "{p} 앞",
   "fr": "l'emplacement {p}"
  },
+ "hg_door_f4": {
+  "ja": "{h}（4F）の前",
+  "en": "the front of {h} (4F)",
+  "zh": "{h}（4F）前",
+  "zh-Hant": "{h}（4F）前",
+  "ko": "{h}(4F) 앞",
+  "fr": "devant {h} (4F)"
+ },
  "hg_door_gal": {
   "ja": "{h} のギャラリア側の入口",
   "en": "the Galleria-side entrance of {h}",
@@ -112,6 +160,14 @@ export const STRINGS = {
   "zh-Hant": "{h} 的入口",
   "ko": "{h}의 입구",
   "fr": "l'entrée de {h}"
+ },
+ "hg_door_roof": {
+  "ja": "屋上（コスプレエリア）の出口",
+  "en": "the exit to the rooftop (cosplay area)",
+  "zh": "屋顶（Cosplay 区）的出口",
+  "zh-Hant": "屋頂（Cosplay 區）的出口",
+  "ko": "옥상(코스프레 구역) 출구",
+  "fr": "la sortie vers le toit (zone cosplay)"
  },
  "hg_door_shutter": {
   "ja": "シャッター {l}",
@@ -152,6 +208,22 @@ export const STRINGS = {
   "zh-Hant": "選擇出發地和目的地後，這裡會顯示地圖和路線。",
   "ko": "출발지와 목적지를 고르면 여기에 지도와 경로가 나옵니다.",
   "fr": "Choisissez un départ et une destination pour afficher ici la carte et l'itinéraire."
+ },
+ "hg_f4_hall": {
+  "ja": "{h}（4F）",
+  "en": "{h} (4F)",
+  "zh": "{h}（4F）",
+  "zh-Hant": "{h}（4F）",
+  "ko": "{h}(4F)",
+  "fr": "{h} (4F)"
+ },
+ "hg_f4_hall_approx": {
+  "ja": "{h}（形は目安）",
+  "en": "{h} (approx. shape)",
+  "zh": "{h}（形状仅供参考）",
+  "zh-Hant": "{h}（形狀僅供參考）",
+  "ko": "{h}(모양은 대략)",
+  "fr": "{h} (forme approximative)"
  },
  "hg_from": {
   "ja": "出発",
@@ -241,6 +313,70 @@ export const STRINGS = {
   "ko": "{o}에서 출발해 {goal}까지",
   "fr": "Départ : {o}, jusqu'à {goal}"
  },
+ "hg_l_esc_s": {
+  "ja": "南のエスカレーターで 4F へ上がる（2F で乗り換え）",
+  "en": "Take the South escalator up to 4F (change at 2F)",
+  "zh": "乘南侧的扶梯上到 4F（在 2F 换乘）",
+  "zh-Hant": "搭南側的手扶梯上到 4F（在 2F 換乘）",
+  "ko": "남쪽 에스컬레이터로 4F까지 올라가기 (2F에서 갈아타기)",
+  "fr": "Monter au 4F par l'escalator Sud (changement au 2F)"
+ },
+ "hg_l_esc_w": {
+  "ja": "アトリウムの長いエスカレーターで 4F へ上がる（当日は のぼり専用）",
+  "en": "Take the long Atrium escalator up to 4F (up only on event days)",
+  "zh": "乘中庭的长扶梯上到 4F（活动当天仅限上行）",
+  "zh-Hant": "搭中庭的長手扶梯上到 4F（活動當天僅限上行）",
+  "ko": "아트리움의 긴 에스컬레이터로 4F까지 올라가기 (당일은 올라가는 방향 전용)",
+  "fr": "Monter au 4F par le long escalator de l'Atrium (montée uniquement le jour de l'événement)"
+ },
+ "hg_l_f4": {
+  "ja": "4F の通路を進む",
+  "en": "Walk along the 4F passage",
+  "zh": "沿 4F 的通道前进",
+  "zh-Hant": "沿 4F 的通道前進",
+  "ko": "4F 통로를 따라가기",
+  "fr": "Suivre le couloir du 4F"
+ },
+ "hg_l_f4_s_roof_s": {
+  "ja": "南4 の前から南の中の通路を通って、下側の出口から屋上へ",
+  "en": "From the front of 南4, go along the passage inside the South halls and out the lower exit to the rooftop",
+  "zh": "从 南4 前面沿南馆内的通道，从下侧的出口到屋顶",
+  "zh-Hant": "從 南4 前面沿南館內的通道，從下側的出口到屋頂",
+  "ko": "南4 앞에서 남관 안 통로를 지나 아래쪽 출구로 옥상까지",
+  "fr": "Devant 南4, suivre le couloir des halls Sud et sortir par la sortie du bas vers le toit"
+ },
+ "hg_l_f4_s_roof_w": {
+  "ja": "南の中の通路を通って、下側の出口から屋上へ",
+  "en": "Go along the passage inside the South halls and out the lower exit to the rooftop",
+  "zh": "沿南馆内的通道，从下侧的出口到屋顶",
+  "zh-Hant": "沿南館內的通道，從下側的出口到屋頂",
+  "ko": "남관 안 통로를 지나 아래쪽 출구로 옥상까지",
+  "fr": "Suivre le couloir des halls Sud et sortir par la sortie du bas vers le toit"
+ },
+ "hg_l_f4_s_to": {
+  "ja": "南の中の通路を通って、{goal}へ",
+  "en": "Go along the passage inside the South halls to {goal}",
+  "zh": "沿南馆内的通道到 {goal}",
+  "zh-Hant": "沿南館內的通道到 {goal}",
+  "ko": "남관 안 통로를 지나 {goal}까지",
+  "fr": "Suivre le couloir des halls Sud jusqu'à {goal}"
+ },
+ "hg_l_f4_to": {
+  "ja": "4F の通路を進んで、{goal}へ",
+  "en": "Walk along the 4F passage to {goal}",
+  "zh": "沿 4F 的通道到 {goal}",
+  "zh-Hant": "沿 4F 的通道到 {goal}",
+  "ko": "4F 통로를 따라 {goal}까지",
+  "fr": "Suivre le couloir du 4F jusqu'à {goal}"
+ },
+ "hg_l_f4_w_out": {
+  "ja": "西4 の前から外へ出て、南の左側の入口から入る",
+  "en": "From the front of 西4, go outside and enter the South halls by the left-side entrance",
+  "zh": "从 西4 前面走到室外，从南馆左侧的入口进入",
+  "zh-Hant": "從 西4 前面走到室外，從南館左側的入口進入",
+  "ko": "西4 앞에서 밖으로 나가 남관 왼쪽 입구로 들어가기",
+  "fr": "Devant 西4, sortir à l'extérieur et entrer dans les halls Sud par l'entrée de gauche"
+ },
  "hg_l_gal": {
   "ja": "ギャラリアを{d}へ",
   "en": "Go {d} along the Galleria",
@@ -256,6 +392,14 @@ export const STRINGS = {
   "zh-Hant": "沿長廊往{d}走，到 {goal}",
   "ko": "갤러리아를 따라 {d}으로, {goal}까지",
   "fr": "Longer la Galleria vers {d} jusqu'à {goal}"
+ },
+ "hg_l_in_esc_s": {
+  "ja": "{h} の中を通って、南のエスカレーターへ",
+  "en": "Go through {h} to the South escalator",
+  "zh": "穿过 {h}，前往南侧的扶梯",
+  "zh-Hant": "穿過 {h}，前往南側的手扶梯",
+  "ko": "{h} 안을 지나 남쪽 에스컬레이터로",
+  "fr": "Traverser {h} jusqu'à l'escalator Sud"
  },
  "hg_l_in_to": {
   "ja": "{h} の中を通って、{goal}まで",
@@ -361,6 +505,38 @@ export const STRINGS = {
   "ko": "도착한 입구",
   "fr": "Entrée d'arrivée"
  },
+ "hg_lg_f4": {
+  "ja": "4F・屋上の道",
+  "en": "4F / rooftop route",
+  "zh": "4F、屋顶的路线",
+  "zh-Hant": "4F、屋頂的路線",
+  "ko": "4F·옥상 길",
+  "fr": "Trajet 4F / toit"
+ },
+ "hg_lg_f4_shape": {
+  "ja": "4F の形",
+  "en": "4F outline",
+  "zh": "4F 的形状",
+  "zh-Hant": "4F 的形狀",
+  "ko": "4F 모양",
+  "fr": "Contour du 4F"
+ },
+ "hg_map_roof": {
+  "ja": "屋上展示場",
+  "en": "Rooftop exhibition area",
+  "zh": "屋顶展示场",
+  "zh-Hant": "屋頂展示場",
+  "ko": "옥상 전시장",
+  "fr": "Espace d'exposition sur le toit"
+ },
+ "hg_map_roof_exit": {
+  "ja": "屋上へ出る所",
+  "en": "Exit to the rooftop",
+  "zh": "通往屋顶的出口",
+  "zh-Hant": "通往屋頂的出口",
+  "ko": "옥상으로 나가는 곳",
+  "fr": "Accès au toit"
+ },
  "hg_miss": {
   "ja": "道が見つかりません",
   "en": "No route found",
@@ -385,6 +561,14 @@ export const STRINGS = {
   "ko": "지도에 출발 위치가 없습니다",
   "fr": "Le point de départ n'est pas sur la carte"
  },
+ "hg_note_det": {
+  "ja": "迂回の道を出しています。中央通路が通れる時は、スイッチを切ってください。",
+  "en": "Showing the detour. When the central passage is open, turn the switch off.",
+  "zh": "正在显示绕行路线。中央通道可以通行时，请关闭开关。",
+  "zh-Hant": "正在顯示繞行路線。中央通道可以通行時，請關閉開關。",
+  "ko": "우회 길을 표시하고 있습니다. 중앙 통로를 지날 수 있을 때는 스위치를 꺼 주세요.",
+  "fr": "Le détour est affiché. Quand l'allée centrale est ouverte, désactivez l'interrupteur."
+ },
  "hg_note_e2w": {
   "ja": "東から西へは、2F のブリッジ・北コンコースを通ります（一方通行）。",
   "en": "From east to west, you take the 2F Bridge and North Concourse (one-way).",
@@ -392,6 +576,30 @@ export const STRINGS = {
   "zh-Hant": "從東往西，走 2F 的天橋和北大廳（單行）。",
   "ko": "동쪽에서 서쪽으로는 2F 브리지와 북쪽 콩코스를 지납니다 (일방통행).",
   "fr": "D'est en ouest, on passe par la Passerelle et le Concourse Nord du 2F (sens unique)."
+ },
+ "hg_note_esc_s": {
+  "ja": "南1・南2 からは、南2 の中のエスカレーター（2F で乗り換え）で 4F の南4 の前へ上がります。",
+  "en": "From 南1 and 南2, take the escalator inside 南2 (change at 2F) up to the front of 南4 on 4F.",
+  "zh": "从 南1、南2 出发时，乘 南2 里面的扶梯（在 2F 换乘）上到 4F 的 南4 前面。",
+  "zh-Hant": "從 南1、南2 出發時，搭 南2 裡面的手扶梯（在 2F 換乘）上到 4F 的 南4 前面。",
+  "ko": "南1·南2에서는 南2 안의 에스컬레이터(2F에서 갈아타기)로 4F의 南4 앞까지 올라갑니다.",
+  "fr": "Depuis 南1 et 南2, prenez l'escalator à l'intérieur de 南2 (changement au 2F) jusque devant 南4 au 4F."
+ },
+ "hg_note_esc_w": {
+  "ja": "西アトリウムの長いエスカレーターは、当日はのぼり専用です。4F から降りる時は、南のエスカレーターを使ってください。",
+  "en": "The long escalator in the West Atrium is up only on event days. To come down from 4F, use the South escalator.",
+  "zh": "西中庭的长扶梯在活动当天仅限上行。从 4F 下来时，请使用南侧的扶梯。",
+  "zh-Hant": "西中庭的長手扶梯在活動當天僅限上行。從 4F 下來時，請使用南側的手扶梯。",
+  "ko": "서쪽 아트리움의 긴 에스컬레이터는 당일 올라가는 방향 전용입니다. 4F에서 내려올 때는 남쪽 에스컬레이터를 이용해 주세요.",
+  "fr": "Le long escalator de l'Atrium Ouest ne fait que monter le jour de l'événement. Pour redescendre du 4F, prenez l'escalator Sud."
+ },
+ "hg_note_roof_time_c109": {
+  "ja": "屋上（コスプレエリア）が開く時間：1・2 日目 12:00〜16:30／3 日目 12:00〜16:00（C109 コスプレエリア利用ガイド）",
+  "en": "Rooftop (cosplay area) opening hours: Days 1 and 2 12:00-16:30 / Day 3 12:00-16:00 (C109 cosplay area guide)",
+  "zh": "屋顶（Cosplay 区）开放时间：第 1、2 天 12:00～16:30／第 3 天 12:00～16:00（C109 Cosplay 区使用指南）",
+  "zh-Hant": "屋頂（Cosplay 區）開放時間：第 1、2 天 12:00～16:30／第 3 天 12:00～16:00（C109 Cosplay 區使用指南）",
+  "ko": "옥상(코스프레 구역) 개방 시간: 1·2일차 12:00~16:30 / 3일차 12:00~16:00 (C109 코스프레 구역 이용 가이드)",
+  "fr": "Horaires du toit (zone cosplay) : jours 1 et 2 12:00-16:30 / jour 3 12:00-16:00 (guide de la zone cosplay C109)"
  },
  "hg_note_w2e": {
   "ja": "西から東へは、1F の外の道を通ります（一方通行）。",
@@ -408,14 +616,6 @@ export const STRINGS = {
   "zh-Hant": "請選擇目的地",
   "ko": "목적지를 선택해 주세요",
   "fr": "Choisissez la destination"
- },
- "hg_pick_hall": {
-  "ja": "ホールを選ぶ",
-  "en": "Choose a hall",
-  "zh": "选择展馆",
-  "zh-Hant": "選擇展館",
-  "ko": "홀 선택",
-  "fr": "Choisir un hall"
  },
  "hg_pick_place": {
   "ja": "サークルを選ぶ（場所で選ぶ）",
@@ -457,6 +657,14 @@ export const STRINGS = {
   "ko": "서클 리스트에 등록하지 않습니다. 이름 입력도 없습니다.",
   "fr": "Rien n'est ajouté à votre liste de cercles, et aucun nom n'est demandé."
  },
+ "hg_roof_name": {
+  "ja": "屋上（コスプレエリア）",
+  "en": "Rooftop (cosplay area)",
+  "zh": "屋顶（Cosplay 区）",
+  "zh-Hant": "屋頂（Cosplay 區）",
+  "ko": "옥상(코스프레 구역)",
+  "fr": "Toit (zone cosplay)"
+ },
  "hg_same_group": {
   "ja": "{g} は中でつながっています。同じ館の中です。",
   "en": "{g} are connected inside. It's all one building.",
@@ -496,6 +704,14 @@ export const STRINGS = {
   "zh-Hant": "到 {door}",
   "ko": "{door}까지",
   "fr": "Jusqu'à {door}"
+ },
+ "hg_sum_to_det": {
+  "ja": "{door} まで（迂回の道）",
+  "en": "To {door} (detour)",
+  "zh": "到 {door}（绕行路线）",
+  "zh-Hant": "到 {door}（繞行路線）",
+  "ko": "{door}까지 (우회 길)",
+  "fr": "Jusqu'à {door} (détour)"
  },
  "hg_sum_walk": {
   "ja": "歩く 約 {a}〜{b} 分（分速 80〜60 m）",
@@ -824,14 +1040,6 @@ export const STRINGS = {
   "zh-Hant": "{f}F",
   "ko": "{f}F",
   "fr": "{f}F"
- },
- "route_floor_rooftop": {
-  "ja": "{h}（屋上）",
-  "en": "{h} (roof)",
-  "zh": "{h}（屋顶）",
-  "zh-Hant": "{h}（屋頂）",
-  "ko": "{h} (옥상)",
-  "fr": "{h} (toit)"
  },
  "route_floor_shape_below": {
   "ja": "{h}（下の階）",

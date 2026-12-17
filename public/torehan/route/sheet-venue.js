@@ -158,6 +158,9 @@ export function venuePinStyle(n) { return n > VENUE_SMALL_OVER ? { small: true, 
 // §27（C-11）：o.vb＝範囲（無ければ会場全体）／o.hi＝枠を紫にする館（道案内の行き先）／o.marks＝[{x, y, kind:'start'|'goal'}]
 //   （道案内の ● 出発（緑）と ■ 着いた入口（紫）＝アプリ HallGuideView と同じ色・大きさ。番号の丸の代わりに矢印と札が避ける）
 export const GUIDE_GOAL = '#7C3AED', GUIDE_START = '#15803D';
+// §39：アプリ HallGuideView の F4_SHAPE_FILL・F4_SHAPE_STROKE・F4_FAINT_LINE（4F の行き先の地図の時だけ・o.f4）
+//   o.f4＝{ shapes:[点の列], approx:[{rect, text}], labels:[{at, text}], walk:[点の列], goalText }
+export const F4_SHAPE_FILL = '#F5F3FF', F4_SHAPE_STROKE = '#A78BFA', F4_FAINT_LINE = '#DDD6FE';
 export function drawVenue(R, o) {
   const net = R.net, vb = o.vb || venueBox(net);
   const ppm = Math.min(o.cssW / vb.w, o.cssH / vb.h); // 紙の上の 1 m＝CSS px
@@ -186,17 +189,39 @@ export function drawVenue(R, o) {
   const op = E.Band.roadBandOpacity(has);
   for (const p of E.Band.hideAtriumSquare(E.Band.roadBandPolys(net, { early: false }))) stroke(g, p, E.Band.ROAD_COLOR, E.Band.ROAD_WIDTH_M, { alpha: op });
   if (E.Atrium.ATRIUM_OUTLINE) stroke(g, E.Atrium.ATRIUM_OUTLINE_PTS, E.Atrium.ATRIUM_OUTLINE.color, E.Atrium.ATRIUM_OUTLINE.widthM, { alpha: op });
-  // ルートの線（2F は点線）
-  for (const l of R.lines) stroke(g, l.p, RED, u(2.5), { dash: l.floor === 2 ? [u(5), u(4)] : [] });
+  // §39（アプリ 1.0.34・HallGuideView のモック②）：4F の行き先の時だけ（o.f4）、4F の形・南3／南4 の目安の点線・名前・4F の薄い線。
+  //   形・線はアプリの写し（tour-engine の Shapes.floorShapeDefs(4)・通路網の K-4F- の線）だけ。字は呼ぶ側（guide.js）がアプリの文言で渡す。
+  const F4 = o.f4;
+  if (F4) {
+    for (const s of F4.shapes) {
+      g.save(); poly(g, s); g.closePath();
+      g.globalAlpha = 0.55; g.fillStyle = F4_SHAPE_FILL; g.fill();
+      g.globalAlpha = 1; g.strokeStyle = F4_SHAPE_STROKE; g.lineWidth = u(1); g.setLineDash([u(4), u(3)]); g.stroke();
+      g.restore();
+    }
+    for (const a of F4.approx) {
+      const b = a.rect, x0 = Math.min(b[0], b[2]), x1 = Math.max(b[0], b[2]), y0 = Math.min(b[1], b[3]), y1 = Math.max(b[1], b[3]);
+      g.save(); g.strokeStyle = F4_SHAPE_STROKE; g.lineWidth = u(1); g.setLineDash([u(4), u(3)]);
+      g.strokeRect(x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4); g.restore();
+      text(g, a.text, x0 + u(3), y1 - u(4), u(8.5), GUIDE_GOAL, false);
+    }
+    for (const lb of F4.labels) text(g, lb.text, lb.at[0], lb.at[1], u(9), GUIDE_GOAL, true);
+    for (const p of F4.walk) stroke(g, p, F4_FAINT_LINE, u(2));
+  }
+  // ルートの線（2F は点線・4F は紫の点線＝アプリ HallGuideView）
+  for (const l of R.lines) stroke(g, l.p, l.floor >= 4 ? GUIDE_GOAL : RED, u(2.5), { dash: l.floor === 2 ? [u(5), u(4)] : l.floor >= 4 ? [u(6), u(3)] : [] });
   // 札と矢印の置き場所（アプリの mapLayout と同じ作り方）
   const placed = P ? P.stops.map((s, i) => ({ i, d: P.DG.desks[i], key: R.keyOf(s) })) : [];
   const ps = venuePinStyle(placed.length);
   const marks = o.marks || [];
   const circles = placed.map((x) => ({ c: [x.d.x, x.d.y], r: ps.r * u(1) }))
     .concat(marks.map((m) => ({ c: [m.x, m.y], r: (m.kind === 'goal' ? Math.SQRT2 : 1) * 7.75 * u(1) })));
-  const S = { halls: Object.values(net.halls), lines: R.lines.map((l) => l.p), circles, vb };
-  const ftBoxes = R.floorTags.length ? E.Early.placeFloorTags(R.floorTags.map((t) => t.at), u(1), S) : [];
-  const skyBoxes = R.sky.length ? E.Floor.placeSkywalkTags(R.sky, R.sky.map((s) => SKY_TEXT[s.key] || ''), u(1), S, ftBoxes) : [];
+  // §39（アプリ 1.0.34 の Rev1287・Rev1289）：階の札とブリッジの札はまとめて置く（placeRouteTags）・道路の札も避ける（streetLabelBoxes）
+  //   ＝アプリの RoutePlanModal の mapBody と HallGuideView と同じ呼び方（札の置き場所の計算はアプリの写しのまま）。
+  const S = { halls: Object.values(net.halls), lines: R.lines.map((l) => l.p), circles, vb, avoid: E.Band.streetLabelBoxes(streets, u(1), STREET_TEXT) };
+  const tagBoxes = (R.floorTags.length || R.sky.length)
+    ? E.Floor.placeRouteTags(R.floorTags.map((t) => t.at), R.sky, R.sky.map((s) => SKY_TEXT[s.key] || ''), u(1), S) : { floor: [], sky: [] };
+  const ftBoxes = tagBoxes.floor, skyBoxes = tagBoxes.sky;
   const sz = E.Arrows.routeArrowSizes((px) => px / ppm);
   if (has) {
     const avoid = circles.map((q) => ({ x: q.c[0], y: q.c[1], r: q.r }));
@@ -223,6 +248,8 @@ export function drawVenue(R, o) {
     if (m.kind === 'start') { dot(g, m.x, m.y, u(7), GUIDE_START); g.beginPath(); g.arc(m.x, m.y, u(7), 0, Math.PI * 2); g.stroke(); }
     else { g.fillStyle = GUIDE_GOAL; g.fillRect(m.x - u(7), m.y - u(7), u(14), u(14)); g.strokeRect(m.x - u(7), m.y - u(7), u(14), u(14)); }
   }
+  // §39：屋上が行き先の時の「屋上へ出る」（■ の右・アプリ HallGuideView と同じ位置と大きさ）
+  if (F4 && F4.goalText) { const gm = marks.find((m) => m.kind === 'goal'); if (gm) text(g, F4.goalText, gm.x + u(10), gm.y + u(3), u(9), GUIDE_GOAL, true); }
   // 階が変わる所の札
   R.floorTags.forEach((t, k) => {
     const pl = ftBoxes[k];
@@ -286,14 +313,6 @@ export function drawBlock(R, m, paintMap, o) {
   const P = R.P;
   // 線：館の中だけ（館の変換が作れない所・館の外は切る）。階ごとに折れ線へまとめる
   const segs = Hs.length && R.overlayPolys.length ? E.Proj.projectPolylines(R.overlayPolys, Hs) : [];
-  const byFloor = new Map();
-  for (const s of segs) {
-    if (!byFloor.has(s.floor)) byFloor.set(s.floor, []);
-    byFloor.get(s.floor).push({ x1: s.a[0], y1: s.a[1], x2: s.b[0], y2: s.b[1] });
-  }
-  const lines = [];
-  for (const [floor, ss] of byFloor) for (const p of E.Arrows.chainSegs(ss)) lines.push({ floor, p });
-  for (const l of lines) stroke(g, l.p, RED, 2.5 * k, { dash: l.floor === 2 ? [5 * k, 4 * k] : [] });
   // 番号の丸（この塊の館の机だけ）
   const dots = [];
   P.stops.forEach((s, i) => {
@@ -302,6 +321,27 @@ export function drawBlock(R, m, paintMap, o) {
     const d = P.DG.desks[i], p = E.Proj.projectPoint(H, [d.x, d.y]);
     dots.push({ x: p[0], y: p[1], n: R.numByKey.get(R.keyOf(s)), star: s.star });
   });
+  // §39（アプリ 1.0.34 の Rev1302・RouteOverlayLayer と同じ）：往復する所だけ進む向きの右へずらす（1 段＝RETRACE_STEP_CANVAS_PX）。
+  //   Web の配置図（maps/*.json）は机 1 つの幅＝アプリの CELL_W（index.json の mark.cellW＝26）＝アプリのキャンバス px と同じ物差し＝そのまま渡す。
+  //   当たりの物＝机のマス・館の外周（館の四角の 4 辺を 1 辺 20 に刻んで写した輪＝アプリの hallRingPage）・番号の丸の机の点（exempt）。
+  //   🔴 新しい道は作らない（今の線をずらすだけ＝アプリと同じ計算）。
+  const ring = (H) => {
+    const [x0, y0, x1, y1] = H.rect, st = 20, out = [];
+    const edge = (a, b) => { for (let q = 0; q < st; q++) out.push(E.Proj.projectPoint(H, [a[0] + (b[0] - a[0]) * q / st, a[1] + (b[1] - a[1]) * q / st])); };
+    edge([x0, y0], [x1, y0]); edge([x1, y0], [x1, y1]); edge([x1, y1], [x0, y1]); edge([x0, y1], [x0, y0]);
+    return out;
+  };
+  const seg0 = segs.map((s) => ({ x1: s.a[0], y1: s.a[1], x2: s.b[0], y2: s.b[1], floor: s.floor }));
+  const shifted = seg0.length ? E.Retrace.offsetOverlayLines({ allDone: [], all: seg0, leg: null, gateDone: [], gateAll: [], gateLeg: [] },
+    { rects: m.cells.map((c) => ({ l: c[0], t: c[1], r: c[0] + c[2], b: c[1] + c[3] })), halls: Hs.map(ring), exempt: dots.map((d) => [d.x, d.y]) }).all : [];
+  const byFloor = new Map();
+  for (const s of shifted) {
+    if (!byFloor.has(s.floor)) byFloor.set(s.floor, []);
+    byFloor.get(s.floor).push({ x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 });
+  }
+  const lines = [];
+  for (const [floor, ss] of byFloor) for (const p of E.Arrows.chainSegs(ss)) lines.push({ floor, p });
+  for (const l of lines) stroke(g, l.p, RED, 2.5 * k, { dash: l.floor === 2 ? [5 * k, 4 * k] : [] });
   if (lines.length) {
     const sz = E.Arrows.routeArrowSizes((px) => px * k);
     const avoid = dots.map((d) => ({ x: d.x, y: d.y, r: 7 * k }));

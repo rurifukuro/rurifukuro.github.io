@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/plan.ts sha1=f1f0d2db0ae643f144a586a80fbfe98943d29379
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/plan.ts sha1=1144be70d495f63f2de29beb0def15f00e42fad3
 /** route/plan.ts — 巡回ルートの組み立て（Rev1012）
  *
  *  設計書 §8-D・§9 の 11〜26 とモック ㉑〜㉖：
@@ -64,6 +64,9 @@ import {              cheapestInsert, orderLength, solveOrder } from './tour.js'
                    
  
 
+/** 開発12（R2-F1）: 出発点の行を分ける幅（行き先の数）。1 つの row で呼ぶ leg の数＝画面が固まる長さの上限。 */
+const START_ROW_CHUNK = 8;
+
 /** 机を置いて、長さの表を作る準備をする（表はまだ空＝rows を順に呼ぶ）。 */
 export function prepare(D                  , W              , stops             , transit                         , opts              )           {
   const placed              = [], desks         = [], unplaced              = [];
@@ -105,11 +108,16 @@ export function prepare(D                  , W              , stops             
   }
   const G3 = DG3, n = ok.length, { M, C, rows } = distanceRows(G3);
   const out           = { DG: G3, stops: ok, unplaced, M, C, rows };
+  // 開発12（R2-F1）: 出発点の行は leg を n 回呼ぶ＝1 つの row にまとめると画面（RoutePlanModal の 12 ms ずつ）でも途中で止められず
+  //   長く固まる。行き先 j を START_ROW_CHUNK 件ずつの row に分けて足す（同じ leg を同じ順で呼ぶ＝表の値は今と同じ）。
   want.forEach((w, k) => {
     const q = n + k;
-    rows.push(() => {
-      for (let j = 0; j < n; j++) { const L = leg(G3, q, j); M[q][j] = L ? L.len : Infinity; C[q][j] = L ? legCost(L) : Infinity; }
-    });
+    for (let j0 = 0; j0 < n; j0 += START_ROW_CHUNK) {
+      const j1 = Math.min(n, j0 + START_ROW_CHUNK);
+      rows.push(() => {
+        for (let j = j0; j < j1; j++) { const L = leg(G3, q, j); M[q][j] = L ? L.len : Infinity; C[q][j] = L ? legCost(L) : Infinity; }
+      });
+    }
     out[w.key] = q;
   });
   return out;

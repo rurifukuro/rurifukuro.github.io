@@ -12,7 +12,7 @@ import { ROOT, openRoutePage, oldPublic } from './route-browser-harness.mjs';
 
 const PUB = path.join(ROOT, 'public');
 const BEFORE = '10a9267';
-// 今の回（データの中で一番新しいコミケ）の行き先に出るホール。東8 は今の回の選択肢に無い（出る回では同じ決まりで通る＝guide.js の EAST_QUEUE_TO）
+// 今の回（データの中で一番新しいコミケ）の行き先に出るホール。東8 は今の回の選択肢に無い（出る回では同じ決まりで通る＝tour-engine の Guide.guideEntryOk・アプリ 1.0.34 から同じ物）
 const HALLS = ['東1', '東7', '西1', '西2', '南1', '南2'];
 const { STRINGS } = await import(pathToFileURL(path.join(ROOT, 'public/torehan/route/tour-engine/strings.js')).href);
 const EQ = STRINGS.route_start_east_queue.ja;

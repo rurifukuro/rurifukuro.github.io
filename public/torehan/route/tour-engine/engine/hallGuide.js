@@ -1,4 +1,4 @@
-// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/hallGuide.ts sha1=8ee0bf1a09c431a7df76fbe6b65b9863579684fe
+// 自動生成（scripts/gen-tour-engine.mjs）— 手で直さない。元: とれはんっ！ src/utils/route/hallGuide.ts sha1=d02402f5cf4bd5d6e5d16b701e386d6c74259761
 /**
  * 要望J（2026-12-02）: ホール間の道案内。出発（ホールの中心・場所・入場の線）→ 行き先のホールの、いちばん近い入口まで。
  *
@@ -29,7 +29,23 @@ import { WALK_SPEED_FAST, WALK_SPEED_SLOW } from './plan.js';
 /** Rev1163: 行き先＝ホール（いちばん近い入口まで）か、サークルの机（机の前まで）。 */
                        
                                   
-                                                           
+                                                          
+                                     
+
+/** 2026-12-15 開発15（12 の依頼・モック①〜③をテイトさんが「一度この形でOK」）: 4F・屋上の行き先。
+ *  着くのは「エスカレーターで上がった所（西3・西4・南3・南4 の前）」と「屋上（コスプレエリア）の出口」。 */
+                                                      
+export const F4_DESTS                    = ['西3', '西4', '南3', '南4', '屋上'];
+/** 4F・屋上の線（ふだんは routeWeights の closures で閉じている＝4F の行き先の時だけ開く。1F・2F の案内と巡回ルートは変えない）。 */
+export const F4_LINK = /^K-(1F-アトリウム-西エスカ|西エスカ-1F4F|南エスカ-1F4F|4F-(西4前|西4-屋外|屋外-南左入口|南-))/;
+/** 行き先の点＝その線の最後の点。 */
+const F4_GOAL_LINK                         = {
+  西3: 'K-4F-西4前-西3', 西4: 'K-4F-西4前-西4', 南3: 'K-4F-南-右の通路-南3', 南4: 'K-4F-南-右の通路-南4', 屋上: 'K-4F-南-下の出口-屋上',
+};
+/** 入場の線が使えるかを見る時のホール名（屋上は南4 の上＝南4 と同じに見る）。 */
+export const F4_HALL                         = { 西3: '西3', 西4: '西4', 南3: '南3', 南4: '南4', 屋上: '南4' };
+export const isF4Dest = (x        )              => (F4_DESTS                     ).includes(x);
+const ESC_W = new Set(['K-1F-アトリウム-西エスカ', 'K-西エスカ-1F4F']), ESC_S = 'K-南エスカ-1F4F';
 
 /** 場所の見せ方（巡回ルートの buildStops と同じ「東2 ア-05」）。Rev1163 で StartPicker.tsx から移した（StartPicker は読み直して出す）。 */
 export const spotLabel = (hall        , col        , n        ) => `${hall} ${col}-${String(n).padStart(2, '0')}`;
@@ -44,7 +60,10 @@ export const spotLabel = (hall        , col        , n        ) => `${hall} ${co
                                                                                                                              
                                                                                             
                                  
-                                  
+                                 
+                                                                                                   
+                                                                                                         
+                                                                 
                                                                                      
 /** 言い方 1 つ＝キーと差し込み（差し込みは文字・数・入れ子の言い方）。 */
                                                                                      
@@ -60,7 +79,7 @@ export function renderPhrase(tr    , ph        , ja = false)         {
 /** 日本語の文で、英数字のすぐ後ろに仮名・漢字が続く所へ半角スペースを入れる（「東1-Bまで」→「東1-B まで」）。 */
 export const spaceJa = (t        ) => t.replace(/([A-Za-z0-9])(?=[\u3041-\u309f\u30a1-\u30fa\u30fc-\u30ff\u4e00-\u9fff])/g, (c) => `${c} `); // \u7f6e\u304d\u63db\u3048\u306f\u95a2\u6570\u3067\u66f8\u304f\uff1d\u6587\u5b57\u5217\u306e\u300c\u30c9\u30eb\u8a18\u53f7\uff0b\u6570\u5b57\u300d\u306f check-no-price-text \u304c\u91d1\u984d\u3068\u8aad\u3080\uff08Rev1141\u30fb\u52d5\u304d\u306f\u540c\u3058\uff09
 
-                                                    
+                                                                                                            
                          
                                       
                                                    
@@ -169,7 +188,52 @@ export function guideEntries(D                  , W              , edition      
 
 /** Rev1163: 出発 → 行き先（ホールは hallGuide をそのまま・机は deskGuide）。destLabel は机の行き先の字（deskGuide へそのまま渡す）。 */
 export function guideTo(D                  , W              , transit                                    , start            , dest           , edition         , destLabel         )              {
-  return dest.kind === 'hall' ? hallGuide(D, W, transit, start, dest.hall, edition) : deskGuide(D, W, transit, start, dest, edition, destLabel);
+  return dest.kind === 'hall' ? hallGuide(D, W, transit, start, dest.hall, edition)
+    : dest.kind === 'floor4' ? floor4Guide(D, W, transit, start, dest.dest, edition)
+      : deskGuide(D, W, transit, start, dest, edition, destLabel);
+}
+
+/** 4F・屋上の行き先の点（その線の最後の点）。 */
+export function f4GoalPt(D                  , dest        )            {
+  const w = D.net.walk[F4_GOAL_LINK[dest]];
+  return w && w.length ? w[w.length - 1] : null;
+}
+
+/** 2026-12-15 開発15: 出発 → 4F・屋上。4F の線（F4_LINK）だけ閉じたのを開けて、巡回ルートと同じ legTo で引く（新しい道は作らない）。
+ *  西からは アトリウムの長いエスカレーター（のぼり専用＝routeWeights の oneway）、南1・南2 からは南2 の中のエスカレーター（12-gt）。
+ *  南1 から出る時に南2 の中を通れるように、行き先のホールの名前を出発の館群の別の館にもして試し、いちばん短い道を取る。 */
+export function floor4Guide(D                  , W              , transit                                    , start            , dest        , edition         )              {
+  const P = f4GoalPt(D, dest);
+  if (!P) return { kind: 'miss', why: 'route' };
+  const W4               = { ...W, closures: W.closures.filter((id) => !F4_LINK.test(id)) };
+  const st = startOf(D, W4, start, edition);
+  if (!st) return { kind: 'miss', why: 'start' };
+  const G = buildGraph(D, W4);
+  const DG            = st.sp ? addDesks(G, [], transit, st.sp) : addDesks(G, [st.desk ], transit);
+  const nAlt = st.sp?.alt ? (Array.isArray(st.sp.alt) ? st.sp.alt.length : 1) : 0;
+  if (DG.deskNode[0] < 0 || (DG.alt?.filter((x) => x.i === 0).length ?? 0) !== nAlt) return { kind: 'miss', why: 'start' };
+  const A = DG.desks[0];
+  const t = DG.N.findIndex((q) => Math.hypot(q.x - P[0], q.y - P[1]) < 0.3);
+  if (t < 0) return { kind: 'miss', why: 'route' };
+  const gk = groupMap(D)[A.h];
+  const hs = [dest          , ...(D.groups.find((g) => g.key === gk)?.halls.filter((h) => h !== A.h) ?? [])];
+  let leg             = null;
+  for (const h of hs) {
+    const l = legTo(DG, 0, t, { h, c: '口', n: 0, x: P[0], y: P[1], g: dest }, 'normal');
+    if (l && (!leg || l.len < leg.len - 1e-9)) leg = l;
+  }
+  if (!leg) return { kind: 'miss', why: 'route' };
+  const door         = dest === '屋上' ? { k: 'hg_door_roof' } : { k: 'hg_door_f4', p: { h: dest } };
+  const { lines, notes } = describe(D, leg, door, start, startIds(st.sp), undefined, true);
+  const ids = new Set(leg.steps.flatMap((s) => s.e.ids ?? []));
+  const f4Notes             = [];
+  if (dest === '屋上' && edition === 'C109') f4Notes.push('hg_note_roof_time_c109');
+  if ([...ESC_W].some((id) => ids.has(id))) f4Notes.push('hg_note_esc_w');
+  if (ids.has(ESC_S) && start.kind !== 'entry' && /^南[12]$/.test(start.hall)) f4Notes.push('hg_note_esc_s');
+  return {
+    kind: 'route', door, goal: door, doorId: 'f4:' + dest, len: leg.len, minFast: walkMin(leg.len, WALK_SPEED_FAST), minSlow: walkMin(leg.len, WALK_SPEED_SLOW),
+    polys: polylines(leg), lines, notes: [...f4Notes, ...notes], leg,
+  };
 }
 
 /** Rev1163: 出発 → サークルの机の前。巡回ルートと同じ addDesks＋leg（机どうし・入場の線の出発点 → 机）。新しい道は作らない。
@@ -255,8 +319,8 @@ export function hallGuide(D                  , W              , transit         
 }
 
 /* ---- 区間の文 ---- */
-                                                                                                                   
-                                                                                                             
+                                                                                                                                                       
+                                                                                                                               
 
 const stepLen = (s      ) => {
   const p = s.e.pts;
@@ -269,10 +333,17 @@ const stepLen = (s      ) => {
 /** P1208-10 ①（2026-12-08 テイトさん: K-2F-東西 の最後の 5.15 m は「1F へ降りる所」）: 降りる所の線 → その 2F の線。 */
 const WALK_DESCENT                         = { 'K-1F-東西-降りる所': 'K-2F-東西' };
 
-function classify(D                  , s      , sIds             , head         )                                         {
+function classify(D                  , s      , sIds             , head         , f4 = false)                                         {
   const e = s.e, ids = e.ids ?? [];
   // 入場の線は道の頭にしか出ない＝頭の続きだけ見る（同じ外の通路を後でまた通っても入場の線にしない）
   if (head && ids.some((id) => sIds.has(id))) return { t: 'start', key: 'start' };
+  // 2026-12-15 開発15: 4F・屋上の行き先の時だけ＝エスカレーター（西・南）と 4F の線（西4 の前〜屋外／南の中）
+  if (f4) {
+    if (ids.some((id) => ESC_W.has(id))) return { t: 'esc_w', key: 'esc_w' };
+    if (ids.includes(ESC_S)) return { t: 'esc_s', key: 'esc_s' };
+    if (ids.some((id) => /^K-4F-(西4前|西4-屋外|屋外-南左入口)/.test(id))) return { t: 'f4w', key: 'f4w' };
+    if (ids.some((id) => id.startsWith('K-4F-南-'))) return { t: 'f4s', key: 'f4s' };
+  }
   const lk = (id        ) => D.links.find((q) => q.id === id);
   if (e.kind === 'walk') return { t: 'walk', key: 'walk:' + ids[0], lid: ids[0] };
   if (e.kind === 'spur') return { t: 'spur', key: 'spur:' + ids[0] };
@@ -308,16 +379,30 @@ function classify(D                  , s      , sIds             , head         
 
 const dirKey = (a    , b    )           => (b[0] - a[0] > 0 ? 'hg_dir_w' : 'hg_dir_e'); // 東の館ほど x が小さい
 
-function describe(D                  , L     , door        , start            , sIds             , toDesk         )                                            {
+function describe(D                  , L     , door        , start            , sIds             , toDesk         , f4 = false)                                            {
   // 1) 区間にまとめる
   const runs        = [];
   let head = sIds.size > 0;
   for (const s of L.steps) {
-    const c = classify(D, s, sIds, head), m = stepLen(s);
+    const c = classify(D, s, sIds, head, f4), m = stepLen(s);
     if (c.t !== 'start') head = false;
     const last = runs[runs.length - 1];
-    if (last && last.key === c.key) { last.m += m; last.b = [s.b.x, s.b.y]; last.nodeB = s.b.tag; continue; }
-    runs.push({ t: c.t, key: c.key, m, a: [s.a.x, s.a.y], b: [s.b.x, s.b.y], nodeA: s.a.tag, nodeB: s.b.tag, lid: c.lid });
+    if (last && last.key === c.key) { last.m += m; last.b = [s.b.x, s.b.y]; last.nodeB = s.b.tag; for (const id of s.e.ids ?? []) last.ids.add(id); continue; }
+    runs.push({ t: c.t, key: c.key, m, a: [s.a.x, s.a.y], b: [s.b.x, s.b.y], nodeA: s.a.tag, nodeB: s.b.tag, lid: c.lid, ids: new Set(s.e.ids ?? []) });
+  }
+  // 2026-12-15 開発15: 4F の行き先＝アトリウムの中だけの線（Y-3・O51 など）は、続くアトリウムの長いエスカレーターの行へ入れる
+  //   （モック②「アトリウムの長いエスカレーターで 4F へ上がる」の 1 行）。
+  if (f4) {
+    for (let i = runs.length - 2; i >= 0; i--) {
+      const r = runs[i], nx = runs[i + 1];
+      const inAtr = [...r.ids].length > 0 && [...r.ids].every((id) => id.startsWith('K-1F-アトリウム-'));
+      if (nx.t !== 'esc_w' || !(r.t === 'road' || r.t === 'atr') || !inAtr) continue;
+      // 前が出発のホールの中（西1・西2 から出た所）なら、その行の長さへ入れる（モック②の 1 行目「…アトリウム側の入口から出る（約 100 m）」）。
+      const pv = runs[i - 1];
+      if (pv && (pv.t === 'start' || (i === 1 && pv.t === 'in'))) pv.m += r.m;
+      else { nx.m += r.m; nx.a = r.a; nx.nodeA = r.nodeA; for (const id of r.ids) nx.ids.add(id); }
+      runs.splice(i, 1);
+    }
   }
   const notes             = [];
   const used = new Set(runs.map((r) => r.lid).filter(Boolean));
@@ -362,8 +447,17 @@ function describe(D                  , L     , door        , start            , 
     const r = it.r, last = i === items.length - 1;
     let ph        ;
     const d = { k: dirKey(r.a, r.b) }          ;
+    const nx = items[i + 1]?.r;
+    // 4F の行き先: 出発の館の「{h} のアトリウム側の入口」は、文の頭に館の名前があるので短く言う（モック②「西1 の中を通って、アトリウム側の入口から出る」）
+    if (f4 && i === 0 && start.kind !== 'entry' && it.exit?.k === 'hg_door_atr' && it.exit.p?.h === start.hall) it.exit = { k: 'hg_door_atr_s' };
     switch (r.t) {
       case 'in':
+        // 4F の行き先: 南のエスカレーターは南2 の中＝南2 から出る時は「南2 の中」、南1 から出る時は館群の名前（12-gt・モック 1-C）
+        if (f4 && nx?.t === 'esc_s') {
+          const h      = start.kind !== 'entry' && items[0].r === r && start.hall === '南2' ? '南2' : groupName(r.key.slice(3));
+          ph = { k: 'hg_l_in_esc_s', p: { h } };
+          break;
+        }
         // 入る所が出入口でない（2F から下りて連絡路の点から館群へ入る時など＝Rev1125 の 17 本）は、入る所を言わない
         //   ＝「{h} の中を通って、{exit}から出る」（hg_l_start_in と同じ言い方）。着く入口の名前で埋めない（Rev1130）。
         //   検査＝npm run check:route-hall-guide-door（入る所・出る所に着く入口の名前が出たら赤）。
@@ -384,13 +478,22 @@ function describe(D                  , L     , door        , start            , 
       case 'road': ph = last ? { k: 'hg_l_road_to', p: { d, goal: door } } : { k: 'hg_l_road', p: { d } }; break;
       case 'path': ph = last ? { k: 'hg_l_path_to', p: { g: groupName(r.key.slice(5)), goal: door } } : { k: 'hg_l_path', p: { g: groupName(r.key.slice(5)) } }; break;
       case 'start': ph = last ? { k: 'hg_l_entry_to', p: { o: entryName, goal: door } } : { k: 'hg_l_entry', p: { o: entryName } }; break;
+      case 'esc_w': ph = { k: 'hg_l_esc_w' }; break;
+      case 'esc_s': ph = { k: 'hg_l_esc_s' }; break;
+      case 'f4w':
+        ph = r.ids.has('K-4F-屋外-南左入口') ? { k: 'hg_l_f4_w_out' } : last ? { k: 'hg_l_f4_to', p: { goal: door } } : { k: 'hg_l_f4' };
+        break;
+      case 'f4s':
+        ph = r.ids.has('K-4F-南-下の出口-屋上') ? { k: r.ids.has('K-4F-南-左入口-通路') ? 'hg_l_f4_s_roof_w' : 'hg_l_f4_s_roof_s' }
+          : last ? { k: 'hg_l_f4_s_to', p: { goal: door } } : { k: 'hg_l_f4' };
+        break;
       default: ph = last ? { k: 'hg_l_out_to', p: { goal: door } } : { k: 'hg_l_out' };
     }
     const goesDown = r.t === 'walk' && ph.k !== 'hg_l_walk_se_rev'; // 南2 の東の外の階段へ下りる向きは文の中で下りる
     if (down) ph = { k: 'hg_down', p: { rest: ph } };
     // 2F へ上がる区間の次は「1F へ下り、…」
     down = goesDown;
-    lines.push({ ph, m: aboutM(it.m) });
+    lines.push(r.t === 'f4w' || r.t === 'f4s' ? { ph, m: aboutM(it.m), f4: true } : { ph, m: aboutM(it.m) });
   });
   return { lines, notes };
 }
