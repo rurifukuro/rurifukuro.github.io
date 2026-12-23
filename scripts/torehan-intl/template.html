@@ -167,6 +167,11 @@
   }
   .shots.two img{width:min(48%,260px)}
   .shots.one img{width:min(66%,280px)}
+  /* 企業ブース（P1222-5）＝会場マップの続き。良さの数（DS23＝7つまで）を増やさないため別の枠にしない */
+  .co{display:flex;gap:14px;align-items:flex-start;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+  .co img{flex:none;width:112px;height:auto;border-radius:10px;border:1px solid rgba(255,255,255,.14)}
+  .co h4{font-size:17px;font-weight:800;color:#fff;line-height:1.45;margin-bottom:4px}
+  .co p{font-size:15px;line-height:1.7;margin-bottom:0}
   .shot-note{font-size:13px;color:var(--faint);text-align:center;margin-top:10px}
 
   /* 翻訳の見本（日本語の原文 → 表示言語）。スクリーンショットが日本語表示しか無いので、
@@ -353,6 +358,13 @@
         <img src="/torehan/img/{{img_dir}}/feat-map1.jpg" alt="{{alt_map1}}" width="720" height="1326" loading="lazy">
         <img src="/torehan/img/{{img_dir}}/feat-map2.jpg" alt="{{alt_map2}}" width="720" height="1326" loading="lazy">
       </div>
+      <div class="co">
+        <img src="/torehan/img/feat-company.jpg" alt="{{co_alt}}" width="482" height="500" loading="lazy">
+        <div>
+          <h4>🏢 {{co_h4}}</h4>
+          <p>{{co_p}}<small>{{co_small}}</small></p>
+        </div>
+      </div>
     </div>
 
     <div class="mid">
@@ -432,6 +444,7 @@
       <ul>
         <li>{{strat_li1}}</li>
         <li>{{strat_li2}}</li>
+        <li>{{strat_li3}}</li>
       </ul>
       <p class="plan-note">{{strat_note}}</p>
     </div>

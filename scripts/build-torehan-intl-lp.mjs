@@ -31,7 +31,7 @@ const GENERATED = ["url", "alternates", "store_buttons", "langnav", "img_dir"];
 const HELPER = ["ios_label", "ios_sub", "play_label", "play_sub"];
 // 属性値に入るキー＝ " を含めると属性が壊れる
 const ATTR = ["title", "desc", "og_title", "og_desc", "icon_alt", "alt_map1", "alt_map2",
-  "m1_alt", "m2_alt", "m3_alt", "m4_alt", "langs_label", "html_lang", "og_locale", "word_break"];
+  "m1_alt", "m2_alt", "m3_alt", "m4_alt", "co_alt", "langs_label", "html_lang", "og_locale", "word_break"];
 
 const template = readFileSync(join(SRC, "template.html"), "utf8");
 const strings = JSON.parse(readFileSync(join(SRC, "strings.json"), "utf8"));

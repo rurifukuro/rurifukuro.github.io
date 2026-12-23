@@ -173,6 +173,11 @@
   }
   .shots.two img{width:min(48%,260px)}
   .shots.one img{width:min(66%,280px)}
+  /* 企業ブース（P1222-5）＝会場マップの続き。良さの数（DS23＝7つまで）を増やさないため別の枠にしない */
+  .co{display:flex;gap:14px;align-items:flex-start;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+  .co img{flex:none;width:112px;height:auto;border-radius:10px;border:1px solid rgba(255,255,255,.14)}
+  .co h4{font-size:17px;font-weight:800;color:#fff;line-height:1.45;margin-bottom:4px}
+  .co p{font-size:15px;line-height:1.7;margin-bottom:0}
   .shot-note{font-size:13px;color:var(--faint);text-align:center;margin-top:10px}
 
   /* 翻訳の見本（日本語の原文 → 表示言語）。スクリーンショットが日本語表示しか無いので、
@@ -299,7 +304,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ 회장 지도 수록: 12/13(일) 코미티아 158 · 12/29(화)~31(목) 코믹마켓 C109</p>
+  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ 회장 지도 수록: 12/29(화)~31(목) 코믹마켓 C109 · 코미티아</p>
   <script>
     (function () {
       var el = document.getElementById("soon");
@@ -365,6 +370,13 @@
       <div class="shots two">
         <img src="/torehan/img/ko/feat-map1.jpg" alt="회장 전체 지도 화면" width="720" height="1326" loading="lazy">
         <img src="/torehan/img/ko/feat-map2.jpg" alt="확대한 상세 지도 화면" width="720" height="1326" loading="lazy">
+      </div>
+      <div class="co">
+        <img src="/torehan/img/feat-company.jpg" alt="기업 부스 배치도 견본(기업명은 가상)" width="482" height="500" loading="lazy">
+        <div>
+          <h4>🏢 코믹마켓 기업 부스도 지원</h4>
+          <p>기업 부스 배치도를 보고 기업명·작품명·캐릭터명으로 검색할 수 있습니다. 원하는 상품을 목록에 넣고, 길 안내의 목적지로도 고를 수 있습니다.<small>이벤트 1개당 기업 5곳까지 무료로 등록할 수 있고, 하루분의 준비 팩이 있으면 제한이 없습니다. 길 안내는 부스가 있는 홀의 입구까지입니다. 이미지는 견본이며 기업명은 가상입니다.</small></p>
+        </div>
       </div>
     </div>
 
@@ -452,6 +464,7 @@
       <ul>
         <li>준비 팩의 내용을 모두 포함</li>
         <li>추가로 <strong>'등록자 수' 표시와 정렬</strong> — 인기 서클, 즉 라이벌의 움직임을 읽을 수 있습니다</li>
+        <li>지도에서는 <strong>등록자가 많은 서클의 자리에 색</strong>이 표시됩니다</li>
       </ul>
       <p class="plan-note">준비 팩을 산 뒤에도 <strong>차액만 내고 작전 팩으로 업그레이드</strong>할 수 있습니다. 이중으로 결제되지 않습니다.</p>
     </div>

@@ -173,6 +173,11 @@
   }
   .shots.two img{width:min(48%,260px)}
   .shots.one img{width:min(66%,280px)}
+  /* 企業ブース（P1222-5）＝会場マップの続き。良さの数（DS23＝7つまで）を増やさないため別の枠にしない */
+  .co{display:flex;gap:14px;align-items:flex-start;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+  .co img{flex:none;width:112px;height:auto;border-radius:10px;border:1px solid rgba(255,255,255,.14)}
+  .co h4{font-size:17px;font-weight:800;color:#fff;line-height:1.45;margin-bottom:4px}
+  .co p{font-size:15px;line-height:1.7;margin-bottom:0}
   .shot-note{font-size:13px;color:var(--faint);text-align:center;margin-top:10px}
 
   /* 翻訳の見本（日本語の原文 → 表示言語）。スクリーンショットが日本語表示しか無いので、
@@ -299,7 +304,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ Plans ajoutés : COMITIA 158 (dim. 13 déc.) et Comiket C109 (du mar. 29 au jeu. 31 déc.)</p>
+  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ Plans ajoutés : Comiket C109 (du mar. 29 au jeu. 31 déc.) et COMITIA</p>
   <script>
     (function () {
       var el = document.getElementById("soon");
@@ -365,6 +370,13 @@
       <div class="shots two">
         <img src="/torehan/img/fr/feat-map1.jpg" alt="Écran du plan général du site" width="720" height="1326" loading="lazy">
         <img src="/torehan/img/fr/feat-map2.jpg" alt="Écran du plan détaillé agrandi" width="720" height="1326" loading="lazy">
+      </div>
+      <div class="co">
+        <img src="/torehan/img/feat-company.jpg" alt="Exemple de plan des stands d’exposants (noms fictifs)" width="482" height="500" loading="lazy">
+        <div>
+          <h4>🏢 Les stands d’exposants du Comiket aussi</h4>
+          <p>Consultez le plan des stands d’exposants et cherchez par nom d’exposant, d’œuvre ou de personnage. Ajoutez les articles voulus à votre liste et choisissez un stand comme destination de l’itinéraire.<small>Gratuit jusqu’à 5 exposants par événement, sans limite avec un Pack Préparation pour un jour au choix. L’itinéraire mène à l’entrée du hall où se trouve le stand. L’image est un exemple ; les noms sont fictifs.</small></p>
+        </div>
       </div>
     </div>
 
@@ -452,6 +464,7 @@
       <ul>
         <li>Tout le contenu du Pack Préparation</li>
         <li>En plus, <strong>affichage et tri par « nombre d’inscrits »</strong> : repérez les cercles populaires, et donc les mouvements de vos rivaux</li>
+        <li>Sur le plan, <strong>les tables des cercles que beaucoup ont enregistrés sont colorées</strong></li>
       </ul>
       <p class="plan-note">Après avoir acheté un Pack Préparation, vous pouvez <strong>passer au Pack Stratégie en payant seulement la différence</strong>. Vous ne payez jamais deux fois.</p>
     </div>

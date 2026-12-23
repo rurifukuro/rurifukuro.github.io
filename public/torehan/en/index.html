@@ -173,6 +173,11 @@
   }
   .shots.two img{width:min(48%,260px)}
   .shots.one img{width:min(66%,280px)}
+  /* 企業ブース（P1222-5）＝会場マップの続き。良さの数（DS23＝7つまで）を増やさないため別の枠にしない */
+  .co{display:flex;gap:14px;align-items:flex-start;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+  .co img{flex:none;width:112px;height:auto;border-radius:10px;border:1px solid rgba(255,255,255,.14)}
+  .co h4{font-size:17px;font-weight:800;color:#fff;line-height:1.45;margin-bottom:4px}
+  .co p{font-size:15px;line-height:1.7;margin-bottom:0}
   .shot-note{font-size:13px;color:var(--faint);text-align:center;margin-top:10px}
 
   /* 翻訳の見本（日本語の原文 → 表示言語）。スクリーンショットが日本語表示しか無いので、
@@ -299,7 +304,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ Venue maps added: COMITIA 158 (Sun, Dec 13) and Comiket C109 (Tue, Dec 29 – Thu, Dec 31)</p>
+  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ Venue maps added: Comiket C109 (Tue, Dec 29 – Thu, Dec 31) and COMITIA</p>
   <script>
     (function () {
       var el = document.getElementById("soon");
@@ -365,6 +370,13 @@
       <div class="shots two">
         <img src="/torehan/img/en/feat-map1.jpg" alt="Whole-venue map screen" width="720" height="1326" loading="lazy">
         <img src="/torehan/img/en/feat-map2.jpg" alt="Zoomed-in detail map screen" width="720" height="1326" loading="lazy">
+      </div>
+      <div class="co">
+        <img src="/torehan/img/feat-company.jpg" alt="Sample of the exhibitor booth map (exhibitor names are placeholders)" width="482" height="500" loading="lazy">
+        <div>
+          <h4>🏢 Comiket exhibitor booths, too</h4>
+          <p>Browse the exhibitor booth map and search by exhibitor, series, or character name. Add the items you want to your list, and pick a booth as your destination for directions.<small>Free for up to 5 exhibitors per event, or unlimited with a Prep Pack for any one day. Directions lead to the entrance of the hall the booth is in. The image is a sample with placeholder names.</small></p>
+        </div>
       </div>
     </div>
 
@@ -452,6 +464,7 @@
       <ul>
         <li>Everything in the Prep Pack</li>
         <li>Plus <strong>see how many users have registered each circle, and sort by it</strong> — spot the popular circles, and where your rivals are heading</li>
+        <li>On the map, <strong>desks of circles many users have registered are colored</strong></li>
       </ul>
       <p class="plan-note">Already bought a Prep Pack? <strong>Upgrade to the Strategy Pack by paying just the difference.</strong> You never pay twice.</p>
     </div>

@@ -173,6 +173,11 @@
   }
   .shots.two img{width:min(48%,260px)}
   .shots.one img{width:min(66%,280px)}
+  /* 企業ブース（P1222-5）＝会場マップの続き。良さの数（DS23＝7つまで）を増やさないため別の枠にしない */
+  .co{display:flex;gap:14px;align-items:flex-start;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+  .co img{flex:none;width:112px;height:auto;border-radius:10px;border:1px solid rgba(255,255,255,.14)}
+  .co h4{font-size:17px;font-weight:800;color:#fff;line-height:1.45;margin-bottom:4px}
+  .co p{font-size:15px;line-height:1.7;margin-bottom:0}
   .shot-note{font-size:13px;color:var(--faint);text-align:center;margin-top:10px}
 
   /* 翻訳の見本（日本語の原文 → 表示言語）。スクリーンショットが日本語表示しか無いので、
@@ -299,7 +304,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ 已收錄會場地圖：12/13（日）COMITIA 158 · 12/29（二）～31（四）Comiket C109</p>
+  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ 已收錄會場地圖：12/29（二）～31（四）Comiket C109 · COMITIA</p>
   <script>
     (function () {
       var el = document.getElementById("soon");
@@ -365,6 +370,13 @@
       <div class="shots two">
         <img src="/torehan/img/zh-hant/feat-map1.jpg" alt="會場全圖畫面" width="720" height="1326" loading="lazy">
         <img src="/torehan/img/zh-hant/feat-map2.jpg" alt="放大後的詳細地圖畫面" width="720" height="1326" loading="lazy">
+      </div>
+      <div class="co">
+        <img src="/torehan/img/feat-company.jpg" alt="企業攤位配置圖範例（企業名為虛構）" width="482" height="500" loading="lazy">
+        <div>
+          <h4>🏢 也支援 Comiket 的企業攤位</h4>
+          <p>可以查看企業攤位的配置圖，並依企業名、作品名、角色名搜尋。想要的商品可加入清單，也可以把企業攤位設為路線指引的目的地。<small>每個活動最多可免費登錄 5 家企業；購買任意一天的準備包後不限數量。路線指引到攤位所在展廳的入口為止。圖片為範例，企業名為虛構。</small></p>
+        </div>
       </div>
     </div>
 
@@ -452,6 +464,7 @@
       <ul>
         <li>包含準備包的全部內容</li>
         <li>另外可<strong>顯示「登錄人數」並依其排序</strong>：看出熱門社團，也就是對手的動向</li>
+        <li>在地圖上，<strong>登錄人數多的社團攤位會以顏色標示</strong></li>
       </ul>
       <p class="plan-note">已購買準備包後，也可以<strong>只付差價升級為攻略包</strong>，不會重複付費。</p>
     </div>

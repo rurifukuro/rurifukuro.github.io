@@ -192,6 +192,11 @@
   }
   .shots.two img{width:min(48%,260px)}
   .shots.one img{width:min(66%,280px)}
+  /* 企業ブース（P1222-5）＝会場マップの続き。良さの数（DS23＝7つまで）を増やさないため別の枠にしない */
+  .co{display:flex;gap:14px;align-items:flex-start;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+  .co img{flex:none;width:112px;height:auto;border-radius:10px;border:1px solid rgba(255,255,255,.14)}
+  .co h4{font-size:17px;font-weight:800;color:#fff;line-height:1.45;margin-bottom:4px}
+  .co p{font-size:15px;line-height:1.7;margin-bottom:0}
 
   .mid{margin:32px 0 0}
   .mid .note{margin-top:8px}
@@ -376,7 +381,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ 12/13(日) コミティア158・12/29(火)〜31(木) コミケ C109 の会場マップ入り</p>
+  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ 12/29(火)〜31(木) コミケ C109・コミティアの会場マップ入り</p>
   <script>
     /* 期限（開催日の翌日 0:00 JST）までだけ出す。JS が動かない環境では出ない＝古い告知が残る方向には倒れない */
     (function () {
@@ -446,6 +451,13 @@
         <img src="img/feat-map1.jpg" alt="会場全体マップの画面" width="720" height="1355" loading="lazy">
         <img src="img/feat-map2.jpg" alt="拡大した詳細マップの画面" width="720" height="1355" loading="lazy">
       </div>
+      <div class="co">
+        <img src="img/feat-company.jpg" alt="企業ブースの配置図の見本（社名は仮）" width="482" height="500" loading="lazy">
+        <div>
+          <h4>🏢 コミケの企業ブースにも対応</h4>
+          <p>企業ブースの配置図を見られて、企業名・作品名・キャラ名で検索できます。欲しい商品をリストに入れて、道案内の行き先にも選べます。<small>無料で1イベント5社まで、どれか1日分のじゅんびパックがあれば何社でも登録できます。道案内は、ブースのあるホールの入口までです。画像は見本で、社名は仮のものです。</small></p>
+        </div>
+      </div>
     </div>
 
     <div class="feat">
@@ -505,7 +517,7 @@
         <div>
           <h3>🔍 検索と取り込み</h3>
           <p>登録されたお品書き・サークル情報を横断検索して、その場でリストへ。サークル名やX（Twitter）IDもまとめて取り込めます。
-            <small>登録者数の表示・並べ替えは「さくせんパック」の機能です。</small></p>
+            <small>登録者数の表示・並べ替えと、マップの「登録者が多い」の色は「さくせんパック」の機能です。</small></p>
         </div>
       </div>
       <div class="mcard">
@@ -550,6 +562,7 @@
       <ul>
         <li>じゅんびパックの内容をそのまま含みます</li>
         <li>さらに<strong>「登録者数」の表示と並べ替え</strong>＝人気サークル＝ライバルの動きが読めます</li>
+        <li>マップでは、<strong>登録者が多いサークルの机に色</strong>が付きます</li>
       </ul>
       <p class="plan-note">じゅんびパックを買ったあとでも、<strong>差額でさくせんパックへアップグレード</strong>できます。二重払いにはなりません。</p>
     </div>
