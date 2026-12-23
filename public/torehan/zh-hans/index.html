@@ -108,7 +108,6 @@
     background:rgba(245,130,31,.16);border:1px solid rgba(245,130,31,.55);
     font-size:14px;font-weight:700;color:#ffd0a8;line-height:1.5;
   }
-  .soon[hidden]{display:none}
 
   h1.catch{font-size:min(26px,6.4vw);font-weight:800;line-height:1.4;color:#fff;margin:0 0 14px;letter-spacing:.01em}
   h1.catch .o{color:var(--accent-text)}
@@ -220,6 +219,25 @@
   .mcard p small{display:block;font-size:13px;color:var(--sub);margin-top:4px}
   .spec{font-size:14px;color:var(--sub);text-align:center;margin-top:14px}
 
+  /* ルート案内（β版） */
+  .beta{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--accent-text);color:var(--navy);font-size:13px;font-weight:800;vertical-align:middle;white-space:nowrap}
+  .route-map{margin:22px 0 0}
+  .route-map h3{font-size:18px;font-weight:800;color:#fff;line-height:1.5;margin-bottom:4px}
+  .route-map p{font-size:16px;line-height:1.75;margin-bottom:12px}
+  .route-map img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+  .route-txt{margin-top:18px}
+  .route-txt p{font-size:16px;line-height:1.8}
+  .route-txt small{display:block;font-size:13.5px;color:var(--sub);line-height:1.7;margin-top:8px}
+
+  /* よくある質問 */
+  .faq{margin-top:18px;border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 2px;font-size:16px;font-weight:700;color:#fff;line-height:1.5;cursor:pointer;list-style:none}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"＋";margin-left:auto;flex:none;font-size:18px;color:var(--accent-text)}
+  .faq details[open] summary::after{content:"－"}
+  .faq details p{font-size:16px;line-height:1.8;padding:0 2px 18px}
+
   /* 料金（文面は日本語版の意味を変えずに訳す＝CP32。価格は円のまま） */
   .plans{
     background:var(--card);border:1px solid var(--line);
@@ -304,14 +322,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ 已收录会场地图：12/29（二）～31（四）Comiket C109 · COMITIA</p>
-  <script>
-    (function () {
-      var el = document.getElementById("soon");
-      var until = Date.parse(el.getAttribute("data-until"));
-      if (!isNaN(until) && Date.now() < until) el.hidden = false;
-    })();
-  </script>
+  <p class="soon">🗺️ 已收录会场地图：Comiket · COMITIA</p>
 
   <h1 class="catch">日本同人展，<br><span class='o'>用你的语言逛。</span></h1>
 
@@ -375,7 +386,7 @@
         <img src="/torehan/img/feat-company.jpg" alt="企业展位配置图示例（企业名为虚构）" width="482" height="500" loading="lazy">
         <div>
           <h4>🏢 也支持 Comiket 的企业展位</h4>
-          <p>可以查看企业展位的配置图，并按企业名、作品名、角色名搜索。想要的商品可加入清单，也可以把企业展位设为路线指引的目的地。<small>每个活动最多可免费登记 5 家企业；购买任意一天的准备包后不限数量。路线指引到展位所在展厅的入口为止。图片为示例，企业名为虚构。</small></p>
+          <p>可以查看企业展位配置图，按企业名、作品名、角色名搜索，也可以把展位设为路线指引的目的地。<small>每个活动最多可免费登记 5 家企业；购买任意一天的准备包后不限数量。路线指引到展厅入口为止。图片中的企业名为虚构。</small></p>
         </div>
       </div>
     </div>
@@ -393,6 +404,22 @@
       </div>
       <div class="note">基本免费 · 无广告</div>
     </div>
+  </section>
+
+  <section id="route">
+    <h2 class="sec">清单列好了，接着安排怎么逛。<span class="beta">Beta版</span></h2>
+    <p class="sec-sub">适用于 Comiket 的巡回路线功能。</p>
+    <div class="route-map">
+      <h3>展馆间也有路线指引</h3>
+      <p>在会场全图上查看要走的路线。可以自己选择第一个去的地方，也可以从排队等候区出发。</p>
+      <img src="/torehan/img/route-map1.jpg" alt="巡回路线（Beta版）示例：会场全图上用线条和编号标出各展馆之间的路线。画面为日语显示。" width="1360" height="691" loading="lazy">
+    </div>
+    <div class="route-map">
+      <h3>自动排好逛社团的顺序</h3>
+      <p>在地图上点“路线”，就会把已登记的社团按逛的顺序自动排好。还有一个开关，可以选择避开容易拥挤的通道。</p>
+      <img src="/torehan/img/route-map2.jpg" alt="巡回路线（Beta版）示例：社团配置图上标出逛的顺序和路线。画面为日语显示。" width="1360" height="694" loading="lazy">
+    </div>
+    <div class="route-txt"><small>路线只包含您已登记的社团（免费版每个举办日最多 5 个社团）。※ 画面为日语显示的示例。当天请遵从会场指示和工作人员的引导。</small></div>
   </section>
 
   <section>
@@ -479,6 +506,32 @@
 
     <p class="plans-foot">好友推荐成立后，邀请方与被邀请方双方都可免费获得 1 个举办日的准备包。<br>受邀好友在接受邀请之后举办的活动中登记满 10 个社团时即成立（邀请方最多可获得 5 次）。<br>以上为日本的含税参考价格。商店可能以你所在地区的货币显示，最新价格和购买条件请以商店显示为准。<br>「准备时间缩短 90%」是开发者与手动制作同一清单相比的实测值。</p>
   </div>
+  </section>
+
+  <section id="faq">
+    <h2 class="sec">常见问题</h2>
+    <div class="faq">
+      <details>
+        <summary>免费可以用到什么程度？</summary>
+        <p>每个举办日最多可免费登记 5 个社团。会场地图、群组分工、预算计算也可以免费使用。</p>
+      </details>
+      <details>
+        <summary>支持哪些活动？</summary>
+        <p>科米凯特（Comiket）/ COMITIA / Design Festa / 学园明星祭 / IDOL STAR FESTIVAL / Holokle / SHINY STAR FESTIV@L / VGGC</p>
+      </details>
+      <details>
+        <summary>支持哪些设备？</summary>
+        <p>支持 iPhone、iPad，以及 Android 手机和平板。所需的系统版本请以 App Store、Google Play 的页面为准。</p>
+      </details>
+      <details>
+        <summary>巡回路线的“Beta版”是什么意思？</summary>
+        <p>表示这项功能仍在持续改进。路线请作为参考使用。仅适用于 Comiket。</p>
+      </details>
+      <details>
+        <summary>这是官方应用吗？</summary>
+        <p>不是。本应用是个人开发的非官方应用，与上述活动的主办方·运营方无任何关系。</p>
+      </details>
+    </div>
   </section>
 
   <section class="end">

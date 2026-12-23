@@ -108,7 +108,6 @@
     background:rgba(245,130,31,.16);border:1px solid rgba(245,130,31,.55);
     font-size:14px;font-weight:700;color:#ffd0a8;line-height:1.5;
   }
-  .soon[hidden]{display:none}
 
   h1.catch{font-size:min(26px,6.4vw);font-weight:800;line-height:1.4;color:#fff;margin:0 0 14px;letter-spacing:.01em}
   h1.catch .o{color:var(--accent-text)}
@@ -220,6 +219,25 @@
   .mcard p small{display:block;font-size:13px;color:var(--sub);margin-top:4px}
   .spec{font-size:14px;color:var(--sub);text-align:center;margin-top:14px}
 
+  /* ルート案内（β版） */
+  .beta{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--accent-text);color:var(--navy);font-size:13px;font-weight:800;vertical-align:middle;white-space:nowrap}
+  .route-map{margin:22px 0 0}
+  .route-map h3{font-size:18px;font-weight:800;color:#fff;line-height:1.5;margin-bottom:4px}
+  .route-map p{font-size:16px;line-height:1.75;margin-bottom:12px}
+  .route-map img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+  .route-txt{margin-top:18px}
+  .route-txt p{font-size:16px;line-height:1.8}
+  .route-txt small{display:block;font-size:13.5px;color:var(--sub);line-height:1.7;margin-top:8px}
+
+  /* よくある質問 */
+  .faq{margin-top:18px;border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 2px;font-size:16px;font-weight:700;color:#fff;line-height:1.5;cursor:pointer;list-style:none}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"＋";margin-left:auto;flex:none;font-size:18px;color:var(--accent-text)}
+  .faq details[open] summary::after{content:"－"}
+  .faq details p{font-size:16px;line-height:1.8;padding:0 2px 18px}
+
   /* 料金（文面は日本語版の意味を変えずに訳す＝CP32。価格は円のまま） */
   .plans{
     background:var(--card);border:1px solid var(--line);
@@ -304,14 +322,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ 회장 지도 수록: 12/29(화)~31(목) 코믹마켓 C109 · 코미티아</p>
-  <script>
-    (function () {
-      var el = document.getElementById("soon");
-      var until = Date.parse(el.getAttribute("data-until"));
-      if (!isNaN(until) && Date.now() < until) el.hidden = false;
-    })();
-  </script>
+  <p class="soon">🗺️ 회장 지도 수록: 코믹마켓 · 코미티아</p>
 
   <h1 class="catch">일본 동인 이벤트를,<br><span class='o'>내 언어로.</span></h1>
 
@@ -375,7 +386,7 @@
         <img src="/torehan/img/feat-company.jpg" alt="기업 부스 배치도 견본(기업명은 가상)" width="482" height="500" loading="lazy">
         <div>
           <h4>🏢 코믹마켓 기업 부스도 지원</h4>
-          <p>기업 부스 배치도를 보고 기업명·작품명·캐릭터명으로 검색할 수 있습니다. 원하는 상품을 목록에 넣고, 길 안내의 목적지로도 고를 수 있습니다.<small>이벤트 1개당 기업 5곳까지 무료로 등록할 수 있고, 하루분의 준비 팩이 있으면 제한이 없습니다. 길 안내는 부스가 있는 홀의 입구까지입니다. 이미지는 견본이며 기업명은 가상입니다.</small></p>
+          <p>기업 부스 배치도를 보고 기업명·작품명·캐릭터명으로 검색할 수 있습니다. 길 안내의 목적지로도 고를 수 있습니다.<small>이벤트 1개당 기업 5곳까지 무료, 하루분의 준비 팩이 있으면 제한이 없습니다. 길 안내는 홀 입구까지입니다. 이미지의 기업명은 가상입니다.</small></p>
         </div>
       </div>
     </div>
@@ -393,6 +404,22 @@
       </div>
       <div class="note">기본 무료 · 광고 없음</div>
     </div>
+  </section>
+
+  <section id="route">
+    <h2 class="sec">살 것을 정했다면, 도는 순서도.<span class="beta">베타</span></h2>
+    <p class="sec-sub">코믹마켓에서 쓸 수 있는 순회 루트 기능입니다.</p>
+    <div class="route-map">
+      <h3>홀 간 길 안내도</h3>
+      <p>회장 전체 지도에서 가는 길을 확인할 수 있습니다. 처음 갈 곳을 직접 고르거나, 줄 서는 대기열에서 출발할 수도 있습니다.</p>
+      <img src="/torehan/img/route-map1.jpg" alt="순회 루트(베타) 견본: 회장 전체 지도에 홀에서 홀로 가는 길이 선과 번호로 표시된 화면. 화면은 일본어 표시입니다." width="1360" height="691" loading="lazy">
+    </div>
+    <div class="route-map">
+      <h3>등록한 서클을 도는 순서로 자동 정렬</h3>
+      <p>지도에서 ‘루트’를 누르면 등록한 서클이 도는 순서대로 정리됩니다. 붐비기 쉬운 통로를 피해서 고르는 전환 스위치도 있습니다.</p>
+      <img src="/torehan/img/route-map2.jpg" alt="순회 루트(베타) 견본: 서클 배치도에 도는 순서와 길이 표시된 화면. 화면은 일본어 표시입니다." width="1360" height="694" loading="lazy">
+    </div>
+    <div class="route-txt"><small>등록한 서클만 루트에 들어갑니다(무료는 개최일 1일당 5개까지). ※ 화면은 일본어 표시의 견본입니다. 당일에는 회장 안내와 스태프의 지시에 따라 주세요.</small></div>
   </section>
 
   <section>
@@ -479,6 +506,32 @@
 
     <p class="plans-foot">친구 추천이 성립되면 초대한 분과 초대받은 분 모두 개최일 1일분의 준비 팩을 무료로 받을 수 있습니다.<br>초대받은 분이 초대 후에 열리는 행사에서 서클을 10개 등록한 시점에 성립합니다(초대한 분이 받을 수 있는 것은 5회분까지).<br>표시된 가격은 일본 기준 세금 포함 참고 가격입니다. 스토어에서는 거주 지역의 통화로 표시될 수 있으니, 최신 가격과 구매 조건은 스토어 표시를 확인해 주세요.<br>'준비 시간 90% 단축'은 같은 목록을 수작업으로 만든 경우와 비교한 개발자의 실측값입니다.</p>
   </div>
+  </section>
+
+  <section id="faq">
+    <h2 class="sec">자주 묻는 질문</h2>
+    <div class="faq">
+      <details>
+        <summary>무료로 어디까지 쓸 수 있나요?</summary>
+        <p>서클 등록은 개최일 1일당 5개까지 무료입니다. 회장 지도, 그룹 분담, 예산 계산도 무료로 쓸 수 있습니다.</p>
+      </details>
+      <details>
+        <summary>어떤 이벤트에서 쓸 수 있나요?</summary>
+        <p>코믹마켓 / 코미티아 / 디자인 페스타 / 학원 스타 페스티벌 / IDOL STAR FESTIVAL / 호로쿠루 / SHINY STAR FESTIV@L / VGGC</p>
+      </details>
+      <details>
+        <summary>어떤 기기에서 쓸 수 있나요?</summary>
+        <p>iPhone·iPad와 Android 스마트폰·태블릿에서 쓸 수 있습니다. 필요한 OS 버전은 App Store·Google Play의 표시를 확인해 주세요.</p>
+      </details>
+      <details>
+        <summary>순회 루트의 ‘베타’란 무엇인가요?</summary>
+        <p>계속 개선하고 있는 기능이라는 뜻입니다. 길은 참고용으로 써 주세요. 코믹마켓에서만 쓸 수 있습니다.</p>
+      </details>
+      <details>
+        <summary>공식 앱인가요?</summary>
+        <p>아니요. 위 이벤트의 주최·운영 측과 무관한, 개인이 개발한 비공식 앱입니다.</p>
+      </details>
+    </div>
   </section>
 
   <section class="end">

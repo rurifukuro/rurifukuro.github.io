@@ -120,13 +120,12 @@
   .appname{font-size:22px;font-weight:800;letter-spacing:.02em;line-height:1.3;color:#fff}
   .tagline{font-size:14px;color:var(--sub);line-height:1.4}
 
-  /* 開催が近いイベントの告知。表示期限は下の script（期限を過ぎたら出さない＝古い告知を残さない） */
+  /* 会場マップが入っているイベントの案内。日付・開催回は書かない（2026-12-23 テイトさんの指示） */
   .soon{
     display:inline-block;margin:0 0 12px;padding:6px 12px;border-radius:999px;
     background:rgba(245,130,31,.16);border:1px solid rgba(245,130,31,.55);
     font-size:14px;font-weight:700;color:#ffd0a8;line-height:1.5;
   }
-  .soon[hidden]{display:none}
 
   h1.catch{font-size:min(24px,5.9vw);font-weight:800;line-height:1.5;color:#fff;margin:0 0 14px;letter-spacing:.01em}
   h1.catch .o{color:var(--accent-text)}
@@ -201,10 +200,11 @@
   .mid{margin:32px 0 0}
   .mid .note{margin-top:8px}
 
-  /* ほかの機能（DS23＝打ち出す良さは上の3つ＋ここの4つで7つまで） */
-  .more{display:grid;gap:12px;margin-top:18px}
-  @media (min-width:600px){ .more{grid-template-columns:1fr 1fr} }
+  /* ほかの機能（DS23＝打ち出す良さは上の3つ＋ここの4つで7つまで。ルート案内の節は 2026-12-23 の指示で別に足した物＝数に入れない） */
+  .more{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:18px}
+  @media (min-width:600px){ .more{grid-template-columns:repeat(2,minmax(0,1fr))} }
   .mcard{
+    overflow-wrap:anywhere;
     display:flex;gap:14px;align-items:flex-start;
     background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;
   }
@@ -216,6 +216,24 @@
   .mcard p{font-size:15px;color:var(--text);line-height:1.7}
   .mcard p small{display:block;font-size:13px;color:var(--sub);margin-top:4px}
   .spec{font-size:14px;color:var(--sub);text-align:center;margin-top:14px}
+
+  /* ルート案内（β版） */
+  .beta{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--accent-text);color:var(--navy);font-size:13px;font-weight:800;vertical-align:middle;white-space:nowrap}
+  .route-ad{margin:18px 0 0}
+  .route-ad img{display:block;width:100%;height:auto}
+  @media (max-width:767px){ .route-ad{margin-left:-20px;margin-right:-20px} } /* 絵の中の見出しを読める大きさにするため端まで出す */
+  .route-txt{margin-top:18px}
+  .route-txt p{font-size:16px;line-height:1.8}
+  .route-txt small{display:block;font-size:13.5px;color:var(--sub);line-height:1.7;margin-top:8px}
+
+  /* よくある質問 */
+  .faq{margin-top:18px;border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 2px;font-size:16px;font-weight:700;color:#fff;line-height:1.5;cursor:pointer;list-style:none}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"＋";margin-left:auto;flex:none;font-size:18px;color:var(--accent-text)}
+  .faq details[open] summary::after{content:"－"}
+  .faq details p{font-size:16px;line-height:1.8;padding:0 2px 18px}
 
   /* 料金（パック名は 2026-09-04 ユーザー決定＝アプリ内 i18n が正典）。
      🔴 ストア（App Store / Play）の課金アイテム表示名は未反映なので、
@@ -381,15 +399,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ 12/29(火)〜31(木) コミケ C109・コミティアの会場マップ入り</p>
-  <script>
-    /* 期限（開催日の翌日 0:00 JST）までだけ出す。JS が動かない環境では出ない＝古い告知が残る方向には倒れない */
-    (function () {
-      var el = document.getElementById("soon");
-      var until = Date.parse(el.getAttribute("data-until"));
-      if (!isNaN(until) && Date.now() < until) el.hidden = false;
-    })();
-  </script>
+  <p class="soon">🗺️ コミケ・コミティアの会場マップ入り</p>
 
   <h1 class="catch">行きたいサークルは、地図に。<br><span class="o">当日は、印の所を回るだけ。</span></h1>
 
@@ -455,7 +465,7 @@
         <img src="img/feat-company.jpg" alt="企業ブースの配置図の見本（社名は仮）" width="482" height="500" loading="lazy">
         <div>
           <h4>🏢 コミケの企業ブースにも対応</h4>
-          <p>企業ブースの配置図を見られて、企業名・作品名・キャラ名で検索できます。欲しい商品をリストに入れて、道案内の行き先にも選べます。<small>無料で1イベント5社まで、どれか1日分のじゅんびパックがあれば何社でも登録できます。道案内は、ブースのあるホールの入口までです。画像は見本で、社名は仮のものです。</small></p>
+          <p>配置図を見て、企業名・作品名・キャラ名で検索。道案内の行き先にも選べます。<small>無料で1イベント5社まで、どれか1日分のじゅんびパックがあれば何社でも。道案内はホールの入口まで。画像の社名は仮です。</small></p>
         </div>
       </div>
     </div>
@@ -491,6 +501,19 @@
         </a>
       </div>
       <div class="note">基本無料・広告なし</div>
+    </div>
+  </section>
+
+  <section id="route">
+    <h2 class="sec">買う物が決まったら、回り方も。<span class="beta">β版</span></h2>
+    <p class="sec-sub">コミケの回で使える、ルート案内です。</p>
+    <div class="route-ad">
+      <img src="img/route-1.webp" alt="ルート案内（β版）の見本。会場全体のマップに、ホールからホールへ回る道順が線と番号で出ている画面" width="1360" height="1209" loading="lazy">
+      <img src="img/route-2.webp" alt="ルート案内（β版）の見本。サークルの配置マップに、登録したサークルを回る順番と道順が出ている画面" width="1360" height="1209" loading="lazy">
+    </div>
+    <div class="route-txt">
+      <p>マップの［ルート］を押して使います。最初に行く所は自分で選べて、待機列からの道順も出せます。混みやすい通路を避けて選ぶ切り替えもあります。</p>
+      <small>回れるのは、登録したサークルです（無料は1開催日5サークルまで）。※画面は見本です。当日は、会場の案内とスタッフの指示に従ってください。</small>
     </div>
   </section>
 
@@ -574,6 +597,32 @@
       「準備の時間が90%短くなる」は、同じ一覧を手作業で作った場合との開発者による実測値です。
     </p>
   </div>
+  </section>
+
+  <section id="faq">
+    <h2 class="sec">よくある質問</h2>
+    <div class="faq">
+      <details>
+        <summary>無料でどこまで使えますか？</summary>
+        <p>サークルの登録は、1開催日あたり5サークルまで無料です。会場マップ・お品書きの読み取り・軍資金の計算・グループ分担・戦利品チェックも、無料で使えます。</p>
+      </details>
+      <details>
+        <summary>どのイベントで使えますか？</summary>
+        <p>コミケ・コミティア・デザインフェスタ・学園スターフェス・アイドルスターフェス・ホロクル・SHINY STAR FESTIV@L・VGGC に対応しています。</p>
+      </details>
+      <details>
+        <summary>どのスマホで使えますか？</summary>
+        <p>iPhone・iPad と、Android のスマホ・タブレットで使えます。対応する OS のバージョンは、App Store・Google Play の表示をご確認ください。</p>
+      </details>
+      <details>
+        <summary>ルート案内の「β版」とは？</summary>
+        <p>使いながら改良を続けている機能です。道順は目安としてお使いください。コミケの回だけで使えます。</p>
+      </details>
+      <details>
+        <summary>公式のアプリですか？</summary>
+        <p>いいえ。対応イベントの主催・運営元とは一切関係のない、個人開発の非公式アプリです。</p>
+      </details>
+    </div>
   </section>
 
   <section class="end">

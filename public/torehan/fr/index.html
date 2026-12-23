@@ -108,7 +108,6 @@
     background:rgba(245,130,31,.16);border:1px solid rgba(245,130,31,.55);
     font-size:14px;font-weight:700;color:#ffd0a8;line-height:1.5;
   }
-  .soon[hidden]{display:none}
 
   h1.catch{font-size:min(26px,6.4vw);font-weight:800;line-height:1.4;color:#fff;margin:0 0 14px;letter-spacing:.01em}
   h1.catch .o{color:var(--accent-text)}
@@ -220,6 +219,25 @@
   .mcard p small{display:block;font-size:13px;color:var(--sub);margin-top:4px}
   .spec{font-size:14px;color:var(--sub);text-align:center;margin-top:14px}
 
+  /* ルート案内（β版） */
+  .beta{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--accent-text);color:var(--navy);font-size:13px;font-weight:800;vertical-align:middle;white-space:nowrap}
+  .route-map{margin:22px 0 0}
+  .route-map h3{font-size:18px;font-weight:800;color:#fff;line-height:1.5;margin-bottom:4px}
+  .route-map p{font-size:16px;line-height:1.75;margin-bottom:12px}
+  .route-map img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+  .route-txt{margin-top:18px}
+  .route-txt p{font-size:16px;line-height:1.8}
+  .route-txt small{display:block;font-size:13.5px;color:var(--sub);line-height:1.7;margin-top:8px}
+
+  /* よくある質問 */
+  .faq{margin-top:18px;border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 2px;font-size:16px;font-weight:700;color:#fff;line-height:1.5;cursor:pointer;list-style:none}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"＋";margin-left:auto;flex:none;font-size:18px;color:var(--accent-text)}
+  .faq details[open] summary::after{content:"－"}
+  .faq details p{font-size:16px;line-height:1.8;padding:0 2px 18px}
+
   /* 料金（文面は日本語版の意味を変えずに訳す＝CP32。価格は円のまま） */
   .plans{
     background:var(--card);border:1px solid var(--line);
@@ -304,14 +322,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>🗺️ Plans ajoutés : Comiket C109 (du mar. 29 au jeu. 31 déc.) et COMITIA</p>
-  <script>
-    (function () {
-      var el = document.getElementById("soon");
-      var until = Date.parse(el.getAttribute("data-until"));
-      if (!isNaN(until) && Date.now() < until) el.hidden = false;
-    })();
-  </script>
+  <p class="soon">🗺️ Plans ajoutés : Comiket et COMITIA</p>
 
   <h1 class="catch">Les conventions doujin au Japon,<br><span class='o'>dans votre langue.</span></h1>
 
@@ -375,7 +386,7 @@
         <img src="/torehan/img/feat-company.jpg" alt="Exemple de plan des stands d’exposants (noms fictifs)" width="482" height="500" loading="lazy">
         <div>
           <h4>🏢 Les stands d’exposants du Comiket aussi</h4>
-          <p>Consultez le plan des stands d’exposants et cherchez par nom d’exposant, d’œuvre ou de personnage. Ajoutez les articles voulus à votre liste et choisissez un stand comme destination de l’itinéraire.<small>Gratuit jusqu’à 5 exposants par événement, sans limite avec un Pack Préparation pour un jour au choix. L’itinéraire mène à l’entrée du hall où se trouve le stand. L’image est un exemple ; les noms sont fictifs.</small></p>
+          <p>Consultez le plan des stands et cherchez par exposant, œuvre ou personnage. Un stand peut aussi servir de destination.<small>Gratuit jusqu’à 5 exposants par événement, sans limite avec un Pack Préparation pour un jour au choix. L’itinéraire mène à l’entrée du hall. Les noms sur l’image sont fictifs.</small></p>
         </div>
       </div>
     </div>
@@ -393,6 +404,22 @@
       </div>
       <div class="note">Gratuit pour commencer · Sans publicité</div>
     </div>
+  </section>
+
+  <section id="route">
+    <h2 class="sec">Votre liste est prête ? Préparez le parcours.<span class="beta">Bêta</span></h2>
+    <p class="sec-sub">L’itinéraire, pour les éditions du Comiket.</p>
+    <div class="route-map">
+      <h3>Un itinéraire entre les halls</h3>
+      <p>Suivez le chemin sur le plan de tout le site. Vous pouvez choisir votre première étape ou partir de la file d’attente.</p>
+      <img src="/torehan/img/route-map1.jpg" alt="Exemple de l’itinéraire (Bêta) : plan de tout le site avec une ligne numérotée d’un hall à l’autre. Affichage en japonais." width="1360" height="691" loading="lazy">
+    </div>
+    <div class="route-map">
+      <h3>Vos cercles, dans l’ordre de visite</h3>
+      <p>Touchez « Itinéraire » sur le plan : les cercles enregistrés sont classés dans l’ordre de visite. Un réglage permet aussi de choisir des passages à l’écart des allées souvent bondées.</p>
+      <img src="/torehan/img/route-map2.jpg" alt="Exemple de l’itinéraire (Bêta) : plan des cercles avec les étapes numérotées et le chemin qui les relie. Affichage en japonais." width="1360" height="694" loading="lazy">
+    </div>
+    <div class="route-txt"><small>L’itinéraire porte sur les cercles que vous avez enregistrés (gratuit jusqu’à 5 par jour d’événement). * Écrans d’exemple affichés en japonais. Sur place, suivez la signalétique et les consignes du personnel.</small></div>
   </section>
 
   <section>
@@ -479,6 +506,32 @@
 
     <p class="plans-foot">Lorsqu’un parrainage aboutit, le parrain et le filleul reçoivent chacun gratuitement un Pack Préparation d’une journée.<br>Le parrainage est validé lorsqu’un ami invité enregistre 10 cercles pour un événement se déroulant après l’invitation (le parrain peut recevoir jusqu’à 5 avantages).<br>Les prix indiqués sont les prix japonais TTC, à titre indicatif. La boutique peut les afficher dans votre devise locale : vérifiez les prix et conditions à jour dans la boutique.<br>« 90 % de temps en moins » est une mesure du développeur, par rapport à la même liste faite à la main.</p>
   </div>
+  </section>
+
+  <section id="faq">
+    <h2 class="sec">Questions fréquentes</h2>
+    <div class="faq">
+      <details>
+        <summary>Que peut-on faire gratuitement ?</summary>
+        <p>Vous pouvez enregistrer gratuitement jusqu’à 5 cercles par jour d’événement. Les plans, le partage en groupe et le calcul du budget sont gratuits aussi.</p>
+      </details>
+      <details>
+        <summary>Quels événements sont pris en charge ?</summary>
+        <p>Comic Market (Comiket) / COMITIA / Design Festa / Gakuen Star Festival / IDOL STAR FESTIVAL / Holokle / SHINY STAR FESTIV@L / VGGC</p>
+      </details>
+      <details>
+        <summary>Sur quels appareils fonctionne-t-elle ?</summary>
+        <p>Sur iPhone, iPad, et sur les téléphones et tablettes Android. Pour la version du système requise, consultez la page App Store ou Google Play.</p>
+      </details>
+      <details>
+        <summary>Que veut dire « Bêta » pour l’itinéraire ?</summary>
+        <p>C’est une fonction que nous continuons d’améliorer. Prenez le chemin proposé comme un repère. Elle n’existe que pour le Comiket.</p>
+      </details>
+      <details>
+        <summary>Est-ce une application officielle ?</summary>
+        <p>Non. C’est une application non officielle, créée par un développeur indépendant, sans aucun lien avec les organisateurs des événements ci-dessus.</p>
+      </details>
+    </div>
   </section>
 
   <section class="end">

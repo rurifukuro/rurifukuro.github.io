@@ -102,7 +102,6 @@
     background:rgba(245,130,31,.16);border:1px solid rgba(245,130,31,.55);
     font-size:14px;font-weight:700;color:#ffd0a8;line-height:1.5;
   }
-  .soon[hidden]{display:none}
 
   h1.catch{font-size:min(26px,6.4vw);font-weight:800;line-height:1.4;color:#fff;margin:0 0 14px;letter-spacing:.01em}
   h1.catch .o{color:var(--accent-text)}
@@ -214,6 +213,25 @@
   .mcard p small{display:block;font-size:13px;color:var(--sub);margin-top:4px}
   .spec{font-size:14px;color:var(--sub);text-align:center;margin-top:14px}
 
+  /* ルート案内（β版） */
+  .beta{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--accent-text);color:var(--navy);font-size:13px;font-weight:800;vertical-align:middle;white-space:nowrap}
+  .route-map{margin:22px 0 0}
+  .route-map h3{font-size:18px;font-weight:800;color:#fff;line-height:1.5;margin-bottom:4px}
+  .route-map p{font-size:16px;line-height:1.75;margin-bottom:12px}
+  .route-map img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+  .route-txt{margin-top:18px}
+  .route-txt p{font-size:16px;line-height:1.8}
+  .route-txt small{display:block;font-size:13.5px;color:var(--sub);line-height:1.7;margin-top:8px}
+
+  /* よくある質問 */
+  .faq{margin-top:18px;border-top:1px solid var(--line)}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 2px;font-size:16px;font-weight:700;color:#fff;line-height:1.5;cursor:pointer;list-style:none}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"＋";margin-left:auto;flex:none;font-size:18px;color:var(--accent-text)}
+  .faq details[open] summary::after{content:"－"}
+  .faq details p{font-size:16px;line-height:1.8;padding:0 2px 18px}
+
   /* 料金（文面は日本語版の意味を変えずに訳す＝CP32。価格は円のまま） */
   .plans{
     background:var(--card);border:1px solid var(--line);
@@ -298,14 +316,7 @@
     </div>
   </header>
 
-  <p class="soon" id="soon" data-until="2027-01-01T00:00:00+09:00" hidden>{{soon}}</p>
-  <script>
-    (function () {
-      var el = document.getElementById("soon");
-      var until = Date.parse(el.getAttribute("data-until"));
-      if (!isNaN(until) && Date.now() < until) el.hidden = false;
-    })();
-  </script>
+  <p class="soon">{{soon}}</p>
 
   <h1 class="catch">{{h1}}</h1>
 
@@ -373,6 +384,22 @@
       </div>
       <div class="note">{{mid_note}}</div>
     </div>
+  </section>
+
+  <section id="route">
+    <h2 class="sec">{{route_h2}}<span class="beta">{{route_beta}}</span></h2>
+    <p class="sec-sub">{{route_sub}}</p>
+    <div class="route-map">
+      <h3>{{route_h3a}}</h3>
+      <p>{{route_pa}}</p>
+      <img src="/torehan/img/route-map1.jpg" alt="{{route_alt1}}" width="1360" height="691" loading="lazy">
+    </div>
+    <div class="route-map">
+      <h3>{{route_h3b}}</h3>
+      <p>{{route_pb}}</p>
+      <img src="/torehan/img/route-map2.jpg" alt="{{route_alt2}}" width="1360" height="694" loading="lazy">
+    </div>
+    <div class="route-txt"><small>{{route_note}}</small></div>
   </section>
 
   <section>
@@ -459,6 +486,32 @@
 
     <p class="plans-foot">{{plans_foot}}</p>
   </div>
+  </section>
+
+  <section id="faq">
+    <h2 class="sec">{{faq_h2}}</h2>
+    <div class="faq">
+      <details>
+        <summary>{{faq_q1}}</summary>
+        <p>{{faq_a1}}</p>
+      </details>
+      <details>
+        <summary>{{faq_q2}}</summary>
+        <p>{{events_list}}</p>
+      </details>
+      <details>
+        <summary>{{faq_q3}}</summary>
+        <p>{{faq_a3}}</p>
+      </details>
+      <details>
+        <summary>{{faq_q4}}</summary>
+        <p>{{faq_a4}}</p>
+      </details>
+      <details>
+        <summary>{{faq_q5}}</summary>
+        <p>{{faq_a5}}</p>
+      </details>
+    </div>
   </section>
 
   <section class="end">
