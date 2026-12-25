@@ -41,7 +41,7 @@
   .card{
     display:flex;align-items:center;gap:18px;text-decoration:none;
     background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
-    border-radius:20px;padding:20px 22px;color:#fff;
+    border-radius:20px;padding:20px 22px;color:#fff;min-height:48px;
     transition:transform .12s ease,background .12s ease;
   }
   .card:hover{transform:translateY(-2px);background:rgba(255,255,255,.10)}
@@ -55,6 +55,14 @@
   .card .desc{font-size:13.5px;color:#c1cee7;margin-top:3px}
   .card .meta{font-size:12px;color:#9ca7c2;margin-top:6px}
   .card .arrow{flex:0 0 auto;color:var(--orange);font-size:22px;font-weight:800}
+  /* ウェブ版の印（アプリのアイコンの右上に「WEB」・下のロゴの文字を隠さない）＝アプリのカードと見分ける */
+  .card .nw{white-space:nowrap}
+  .card .iconwrap{position:relative;flex:0 0 auto;width:74px;height:74px}
+  .card .webtag{
+    position:absolute;right:-9px;top:-8px;background:var(--orange);color:#fff;
+    font-size:11px;font-weight:800;letter-spacing:.06em;line-height:1.5;
+    border-radius:8px;padding:1px 7px;border:2px solid var(--navy2);
+  }
 
   .blog-badge{
     width:74px;height:74px;border-radius:17px;flex:0 0 auto;
@@ -89,6 +97,19 @@
         <div class="name">とれはんっ！</div>
         <div class="desc">同人イベント攻略アプリ｜お品書きAI読み取り（任意）・サークル分担・会場マップ・軍資金/おつり計算</div>
         <div class="meta">App Store / Google Play 公開中・基本無料</div>
+      </div>
+      <div class="arrow">&rsaquo;</div>
+    </a>
+
+    {/* ウェブ版とれはんっ！の入口。行き先はサークルDB（上の切り替えでルートへ行ける）。
+        ?src=portal_web＝着いたページの閲覧記録（p_src）とストアリンクの ct／utm_source に載る＝ポータルのトップから来た分を見分ける。
+        トップ自体は計測対象外（analytics.js の TRACK_PREFIXES に無い）なので、数えるのは着いた側。 */}
+    <a class="card" id="webTorehan" href="/torehan/circle-db/?src=portal_web">
+      <span class="iconwrap"><img class="icon" src="/icon.png" alt="" onerror="this.style.visibility='hidden'"><span class="webtag" aria-hidden="true">WEB</span></span>
+      <div class="body">
+        <div class="name">ウェブ版 <span class="nw">とれはんっ！</span></div>
+        <div class="desc">ブラウザでそのまま使える｜サークルDB・会場のルート案内</div>
+        <div class="meta">インストール不要・無料</div>
       </div>
       <div class="arrow">&rsaquo;</div>
     </a>
